@@ -21,9 +21,6 @@ namespace Qlabs.Configurations
 
             builder.Property(r => r.Status)
                 .HasDefaultValue(true);
-
-            builder.Property(r => r.DepartmentId)
-                .IsRequired();
         }
     }
 }

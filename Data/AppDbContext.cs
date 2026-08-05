@@ -14,7 +14,6 @@ namespace Qlabs.API.Data
         public DbSet<Role> Roles { get; set; }
         public DbSet<Users> Users { get; set; }
         public DbSet<RoleMapping> RoleMappings { get; set; }
-        public DbSet<UserDepartment> UserDepartments { get; set; }
         public DbSet<CustomerReview> CustomerReviews { get; set; }
         public DbSet<SampleType> SampleTypes { get; set; }
         public DbSet<UnitMaster> UnitMasters { get; set; }

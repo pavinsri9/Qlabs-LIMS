@@ -21,11 +21,6 @@ namespace Qlabs.Configurations
 
             builder.Property(cr => cr.status)
                 .HasDefaultValue(true);
-
-            builder.Property(cr => cr.DepartmentId)
-                .IsRequired();
-
-            builder.HasIndex(cr => cr.DepartmentId);
         }
     }
 }

@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Threading.Tasks;
+using Qlabs.Models.DTOs;
 using Qlabs.Models.DTOs.AuthDto;
 using Qlabs.Services.Interface;
 using Microsoft.AspNetCore.Authorization;

@@ -18,9 +18,6 @@ namespace Qlabs.Configurations
             builder.Property(rm => rm.UserId)
                 .IsRequired();
 
-            builder.Property(rm => rm.DepartmentId)
-                .IsRequired();
-
             builder.Property(rm => rm.RoleId)
                 .IsRequired();
 
@@ -40,10 +37,6 @@ namespace Qlabs.Configurations
 
             // Index on UserId for fast lookups
             builder.HasIndex(rm => rm.UserId);
-
-            // Composite unique index to prevent duplicate assignments
-            builder.HasIndex(rm => new { rm.UserId, rm.DepartmentId })
-                .IsUnique();
         }
     }
 }

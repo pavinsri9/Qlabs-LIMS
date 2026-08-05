@@ -40,7 +40,6 @@ namespace Qlabs.Repositories.Implementation
         public async Task<Users?> GetByIdAsync(int id)
         {
             return await _context.Users
-                .Include(u => u.userDepartments)
                 .FirstOrDefaultAsync(u => u.UsersId == id && !u.IsDelete);
         }
 
@@ -49,19 +48,17 @@ namespace Qlabs.Repositories.Implementation
             try
             {    
                 return await _context.Users
-                    .Include(u => u.userDepartments)
                     .FirstOrDefaultAsync(u => u.UserBioId == userBioId && !u.IsDelete);
             }
             catch
             {
-                return null ;
+                return null;
             }
         }
 
         public async Task<IEnumerable<Users>> GetAllUsersAsync(UserFilterDTO filterDTO)
         {
             var query = _context.Users
-                .Include(u => u.userDepartments)
                 .Where(u => !u.IsDelete)
                 .AsQueryable();
 
@@ -95,11 +92,5 @@ namespace Qlabs.Repositories.Implementation
                 return Result.Fail($"Unexpected error while updating user: {ex.Message}");
             }
         }
-
-        // public Task<Users?> GetAllUserNameListAsync()
-        // {
-            
-        // }
-
     }
 }
