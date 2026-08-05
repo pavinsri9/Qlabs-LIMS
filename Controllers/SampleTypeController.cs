@@ -1,0 +1,91 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Qlabs.Models.DTOs.SampleTypeDto;
+using Qlabs.Services.Interface;
+
+namespace Qlabs.Controllers
+{
+    [Authorize]
+    [ApiController]
+    [Route("api/[controller]")]
+    public class SampleTypeController : BaseController
+    {
+        private readonly ISampleTypeService _service;
+
+        public SampleTypeController(ISampleTypeService service)
+        {
+            _service = service;
+        }
+
+        // POST /api/SampleType
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateSampleTypeDto dto)
+        {
+            var result = await _service.CreateAsync(dto, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(result.Value);
+        }
+
+        // GET /api/SampleType
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            var result = await _service.GetAllAsync();
+
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(result.Value);
+        }
+
+        // GET /api/SampleType/{id}
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            var result = await _service.GetByIdAsync(id);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Sample type not found."
+                });
+
+            return Ok(result.Value);
+        }
+
+        // PUT /api/SampleType/{id}
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateSampleTypeDto dto)
+        {
+            var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Sample type not found."
+                });
+
+            return Ok(result.Value);
+        }
+
+        // DELETE /api/SampleType/{id}
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> SoftDelete(int id)
+        {
+            var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Sample type not found."
+                });
+
+            return Ok(new { Message = "Sample type deleted successfully." });
+        }
+    }
+}
