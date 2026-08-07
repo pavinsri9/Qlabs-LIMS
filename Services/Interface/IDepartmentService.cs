@@ -8,5 +8,7 @@ namespace Qlabs.Services.Interface
     public interface IInternalAPIService
     {
         Task<Result<List<DepartmentDto>>> GetDepartmentsAsync();
+        Task<Result<JobNumberDto>> GetJobNumberAsync(string jobNumber);
+        Task<Result<List<BatchNoDto>>> GetBatchNoAsync();
     }
 }

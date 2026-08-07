@@ -1,0 +1,75 @@
+using Qlabs.Configurations.Common;
+using Qlabs.Models.Entity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Qlabs.Configurations
+{
+    public class TestRequestConfiguration : BaseEntityConfiguration<TestRequest>
+    {
+        public override void Configure(EntityTypeBuilder<TestRequest> builder)
+        {
+            base.Configure(builder);
+
+            builder.ToTable("TestRequests");
+
+            builder.HasKey(tr => tr.TestRequestId);
+
+            builder.Property(tr => tr.JobNo)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            builder.Property(tr => tr.SelectedColor)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            builder.Property(tr => tr.Brand)
+                .HasMaxLength(150);
+
+            builder.Property(tr => tr.EndUse)
+                .HasMaxLength(150);
+
+            builder.Property(tr => tr.Counts)
+                .HasMaxLength(100);
+
+            builder.Property(tr => tr.Dia)
+                .HasMaxLength(100);
+
+            builder.Property(tr => tr.Size)
+                .HasMaxLength(100);
+
+            builder.Property(tr => tr.BuyingOffice)
+                .HasMaxLength(150);
+
+            builder.Property(tr => tr.Lot)
+                .HasMaxLength(100);
+
+            builder.Property(tr => tr.Destination)
+                .HasMaxLength(150);
+
+            builder.Property(tr => tr.ProdTime)
+                .HasMaxLength(100);
+
+            builder.Property(tr => tr.Others)
+                .HasMaxLength(500);
+
+            builder.Property(tr => tr.FrabicContent)
+                .HasMaxLength(250);
+
+            // Relationships
+            builder.HasOne(tr => tr.SampleType)
+                .WithMany()
+                .HasForeignKey(tr => tr.SampleTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasMany(tr => tr.WashCares)
+                .WithMany();
+
+            builder.HasMany(tr => tr.Tests)
+                .WithMany();
+
+            builder.HasMany(tr => tr.CustomerReviews)
+                .WithMany();
+        }
+    }
+}

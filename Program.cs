@@ -37,6 +37,14 @@ builder.Services.AddScoped<IUnitMasterService, UnitMasterService>();
 builder.Services.AddScoped<ITestRepository, TestRepository>();
 builder.Services.AddScoped<ITestService, TestService>();
 
+builder.Services.AddScoped<IWashCareInstructionRepository, WashCareInstructionRepository>();
+builder.Services.AddScoped<IWashCareInstructionService, WashCareInstructionService>();
+
+builder.Services.AddScoped<ITestRequestRepository, TestRequestRepository>();
+builder.Services.AddScoped<ITestRequestService, TestRequestService>();
+
+builder.Services.AddHttpClient<IInternalAPIService, InternalAPIService>();
+
 
 // --- Menu permission feature ---
 builder.Services.AddScoped<IMenuRepository, MenuRepository>();

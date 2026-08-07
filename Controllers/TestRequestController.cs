@@ -1,0 +1,91 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Qlabs.Models.DTOs.TestRequestDto;
+using Qlabs.Services.Interface;
+
+namespace Qlabs.Controllers
+{
+    [Authorize]
+    [ApiController]
+    [Route("api/[controller]")]
+    public class TestRequestController : BaseController
+    {
+        private readonly ITestRequestService _service;
+
+        public TestRequestController(ITestRequestService service)
+        {
+            _service = service;
+        }
+
+        // POST /api/TestRequest
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateTestRequestDto dto)
+        {
+            var result = await _service.CreateAsync(dto, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(result.Value);
+        }
+
+        // GET /api/TestRequest
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            var result = await _service.GetAllAsync();
+
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(result.Value);
+        }
+
+        // GET /api/TestRequest/{id}
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            var result = await _service.GetByIdAsync(id);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Test request not found."
+                });
+
+            return Ok(result.Value);
+        }
+
+        // PUT /api/TestRequest/{id}
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateTestRequestDto dto)
+        {
+            var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Test request not found."
+                });
+
+            return Ok(result.Value);
+        }
+
+        // DELETE /api/TestRequest/{id}
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> SoftDelete(int id)
+        {
+            var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Test request not found."
+                });
+
+            return Ok(new { Message = "Test request soft-deleted successfully." });
+        }
+    }
+}

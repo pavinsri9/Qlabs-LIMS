@@ -18,6 +18,8 @@ namespace Qlabs.API.Data
         public DbSet<SampleType> SampleTypes { get; set; }
         public DbSet<UnitMaster> UnitMasters { get; set; }
         public DbSet<Test> Tests { get; set; }
+        public DbSet<WashCareInstruction> WashCareInstructions { get; set; }
+        public DbSet<TestRequest> TestRequests { get; set; }
 
         
         // --- Menu permission feature ---
