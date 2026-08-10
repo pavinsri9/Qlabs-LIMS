@@ -1,7 +1,91 @@
-namespace Qlabs_Api_main.Controllers
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Qlabs.Models.DTOs.TestStandardDto;
+using Qlabs.Services.Interface;
+
+namespace Qlabs.Controllers
 {
-    public class TestStandardController
+    [Authorize]
+    [ApiController]
+    [Route("api/[controller]")]
+    public class TestStandardController : BaseController
     {
-        
+        private readonly ITestStandardService _service;
+
+        public TestStandardController(ITestStandardService service)
+        {
+            _service = service;
+        }
+
+        // POST /api/TestStandard
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateTestStandardDto dto)
+        {
+            var result = await _service.CreateAsync(dto, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(result.Value);
+        }
+
+        // GET /api/TestStandard
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            var result = await _service.GetAllAsync();
+
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(result.Value);
+        }
+
+        // GET /api/TestStandard/{id}
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            var result = await _service.GetByIdAsync(id);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Test standard not found."
+                });
+
+            return Ok(result.Value);
+        }
+
+        // PUT /api/TestStandard/{id}
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateTestStandardDto dto)
+        {
+            var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Test standard not found."
+                });
+
+            return Ok(result.Value);
+        }
+
+        // DELETE /api/TestStandard/{id}
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> SoftDelete(int id)
+        {
+            var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Test standard not found."
+                });
+
+            return Ok(new { Message = "Test standard deleted successfully." });
+        }
     }
 }

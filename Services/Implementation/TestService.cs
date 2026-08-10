@@ -35,6 +35,7 @@ namespace Qlabs.Services.Implementation
                 var entity = new Test
                 {
                     TestName    = dto.TestName,
+                    Remarks     = dto.Remarks?.Trim(),
                     CreatedBy   = userBioId,
                     CreatedDate = DateTime.UtcNow,
                     IsDelete    = false
@@ -110,6 +111,7 @@ namespace Qlabs.Services.Implementation
                     return Result.Fail<TestResponseDto>("Test not found.");
 
                 entity.TestName   = dto.TestName.Trim();
+                entity.Remarks    = dto.Remarks?.Trim();
                 entity.UpdatedBy  = userBioId;
                 entity.UpdateDate = DateTime.UtcNow;
 

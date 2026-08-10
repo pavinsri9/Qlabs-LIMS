@@ -15,6 +15,10 @@ namespace Qlabs.Configurations
 
             builder.HasKey(tr => tr.TestRequestId);
 
+            builder.Property(tr => tr.BarCode)
+                .IsRequired()
+                .HasMaxLength(50);
+
             builder.Property(tr => tr.JobNo)
                 .IsRequired()
                 .HasMaxLength(100);
@@ -47,19 +51,18 @@ namespace Qlabs.Configurations
             builder.Property(tr => tr.Destination)
                 .HasMaxLength(150);
 
-            builder.Property(tr => tr.ProdTime)
-                .HasMaxLength(100);
-
             builder.Property(tr => tr.Others)
                 .HasMaxLength(500);
-
-            builder.Property(tr => tr.FrabicContent)
-                .HasMaxLength(250);
 
             // Relationships
             builder.HasOne(tr => tr.SampleType)
                 .WithMany()
                 .HasForeignKey(tr => tr.SampleTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(tr => tr.TestStandard)
+                .WithMany()
+                .HasForeignKey(tr => tr.TestStandardId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasMany(tr => tr.WashCares)

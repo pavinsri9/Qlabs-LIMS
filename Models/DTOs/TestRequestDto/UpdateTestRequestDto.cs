@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
+using Qlabs.Models.Enums;
 
 namespace Qlabs.Models.DTOs.TestRequestDto
 {
     public class UpdateTestRequestDto
     {
+        public TestRequestStatus Status { get; set; }
         public int SampleTypeId { get; set; }
+        public int TestStandardId { get; set; }
+        public string? BarCode { get; set; }
         public string JobNo { get; set; } = string.Empty;
         public string SelectedColor { get; set; } = string.Empty;
         public string? Brand { get; set; }
@@ -16,9 +20,7 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string? BuyingOffice { get; set; }
         public string? Lot { get; set; }
         public string? Destination { get; set; }
-        public string? ProdTime { get; set; }
         public string? Others { get; set; }
-        public string? FrabicContent { get; set; }
         public int ServiceTime { get; set; }
         public DateOnly RequireDate { get; set; }
         public TimeOnly RequireTime { get; set; }

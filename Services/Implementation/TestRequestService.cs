@@ -10,6 +10,7 @@ using Qlabs.Models.DTOs.TestDto;
 using Qlabs.Models.DTOs.TestRequestDto;
 using Qlabs.Models.DTOs.WashCareInstructionDto;
 using Qlabs.Models.Entity;
+using Qlabs.Models.Enums;
 using Qlabs.Repositories.Interface;
 using Qlabs.Services.Interface;
 
@@ -50,6 +51,11 @@ namespace Qlabs.Services.Implementation
                 if (!sampleTypeExists)
                     return Result.Fail<TestRequestResponseDto>($"SampleType with ID {dto.SampleTypeId} does not exist.");
 
+                // Validate TestStandard existence
+                var testStandardExists = await _context.TestStandards.AnyAsync(ts => ts.TestStandardId == dto.TestStandardId && !ts.IsDelete);
+                if (!testStandardExists)
+                    return Result.Fail<TestRequestResponseDto>($"TestStandard with ID {dto.TestStandardId} does not exist.");
+
                 // Call Internal API to fetch job details and validate selected color
                 var jobResult = await _internalApiService.GetJobNumberAsync(dto.JobNo);
                 if (jobResult.IsFailed)
@@ -82,9 +88,14 @@ namespace Qlabs.Services.Implementation
                     .Where(cr => dto.CustomerReviewIds.Contains(cr.CustomerReviewId) && !cr.IsDelete)
                     .ToListAsync();
 
+                var barCode = await GenerateBarCodeAsync();
+
                 var entity = new TestRequest
                 {
+                    Status             = TestRequestStatus.Draft,
+                    BarCode            = barCode,
                     SampleTypeId       = dto.SampleTypeId,
+                    TestStandardId     = dto.TestStandardId,
                     JobNo              = dto.JobNo.Trim(),
                     SelectedColor      = dto.SelectedColor.Trim(),
                     Brand              = dto.Brand,
@@ -95,9 +106,7 @@ namespace Qlabs.Services.Implementation
                     BuyingOffice       = dto.BuyingOffice,
                     Lot                = dto.Lot,
                     Destination        = dto.Destination,
-                    ProdTime           = dto.ProdTime,
                     Others             = dto.Others,
-                    FrabicContent      = dto.FrabicContent,
                     ServiceTime        = dto.ServiceTime,
                     RequireDate        = dto.RequireDate,
                     RequireTime        = dto.RequireTime,
@@ -198,6 +207,11 @@ namespace Qlabs.Services.Implementation
                 if (!sampleTypeExists)
                     return Result.Fail<TestRequestResponseDto>($"SampleType with ID {dto.SampleTypeId} does not exist.");
 
+                // Validate TestStandard existence
+                var testStandardExists = await _context.TestStandards.AnyAsync(ts => ts.TestStandardId == dto.TestStandardId && !ts.IsDelete);
+                if (!testStandardExists)
+                    return Result.Fail<TestRequestResponseDto>($"TestStandard with ID {dto.TestStandardId} does not exist.");
+
                 // Call Internal API to validate selected color
                 var jobResult = await _internalApiService.GetJobNumberAsync(dto.JobNo);
                 if (jobResult.IsFailed)
@@ -229,7 +243,12 @@ namespace Qlabs.Services.Implementation
                     .Where(cr => dto.CustomerReviewIds.Contains(cr.CustomerReviewId) && !cr.IsDelete)
                     .ToListAsync();
 
+                if (!string.IsNullOrWhiteSpace(dto.BarCode))
+                    entity.BarCode        = dto.BarCode.Trim();
+
+                entity.Status             = dto.Status;
                 entity.SampleTypeId       = dto.SampleTypeId;
+                entity.TestStandardId     = dto.TestStandardId;
                 entity.JobNo              = dto.JobNo.Trim();
                 entity.SelectedColor      = dto.SelectedColor.Trim();
                 entity.Brand              = dto.Brand;
@@ -240,9 +259,7 @@ namespace Qlabs.Services.Implementation
                 entity.BuyingOffice       = dto.BuyingOffice;
                 entity.Lot                = dto.Lot;
                 entity.Destination        = dto.Destination;
-                entity.ProdTime           = dto.ProdTime;
                 entity.Others             = dto.Others;
-                entity.FrabicContent      = dto.FrabicContent;
                 entity.ServiceTime        = dto.ServiceTime;
                 entity.RequireDate        = dto.RequireDate;
                 entity.RequireTime        = dto.RequireTime;
@@ -259,6 +276,37 @@ namespace Qlabs.Services.Implementation
             catch (Exception ex)
             {
                 return Result.Fail<TestRequestResponseDto>($"Unexpected error while updating test request: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        //  UPDATE STATUS
+        // ------------------------------------------------------------------ //
+
+        public async Task<Result<TestRequestResponseDto>> UpdateStatusAsync(int id, TestRequestStatus status, int userBioId)
+        {
+            try
+            {
+                var entity = await _repository.GetByIdAsync(id);
+                if (entity == null)
+                    return Result.Fail<TestRequestResponseDto>("Test request not found.");
+
+                entity.Status     = status;
+                entity.UpdatedBy  = userBioId;
+                entity.UpdateDate = DateTime.UtcNow;
+
+                var updateResult = await _repository.UpdateAsync(entity);
+                if (updateResult.IsFailed)
+                    return Result.Fail<TestRequestResponseDto>(updateResult.Errors);
+
+                var jobResult = await _internalApiService.GetJobNumberAsync(entity.JobNo);
+                var jobDetails = jobResult.IsSuccess ? jobResult.Value : null;
+
+                return Result.Ok(MapToResponseDto(entity, jobDetails));
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<TestRequestResponseDto>($"Unexpected error while updating test request status: {ex.Message}");
             }
         }
 
@@ -296,8 +344,12 @@ namespace Qlabs.Services.Implementation
             return new TestRequestResponseDto
             {
                 TestRequestId     = entity.TestRequestId,
+                Status            = entity.Status,
+                BarCode           = entity.BarCode,
                 SampleTypeId       = entity.SampleTypeId,
                 SampleTypeName     = entity.SampleType?.SampleName ?? string.Empty,
+                TestStandardId     = entity.TestStandardId,
+                TestStandardName   = entity.TestStandard?.TestStandardName ?? string.Empty,
                 JobNo              = entity.JobNo,
                 SelectedColor      = entity.SelectedColor,
                 Brand              = entity.Brand,
@@ -308,9 +360,7 @@ namespace Qlabs.Services.Implementation
                 BuyingOffice       = entity.BuyingOffice,
                 Lot                = entity.Lot,
                 Destination        = entity.Destination,
-                ProdTime           = entity.ProdTime,
                 Others             = entity.Others,
-                FrabicContent      = entity.FrabicContent,
                 ServiceTime        = entity.ServiceTime,
                 RequireDate        = entity.RequireDate,
                 RequireTime        = entity.RequireTime,
@@ -323,6 +373,9 @@ namespace Qlabs.Services.Implementation
                 AgeGroup        = jobDetails?.AgeGroup,
                 FabricType      = jobDetails?.FabricType,
                 RequiredGsm     = jobDetails?.RequiredGsm,
+                FrabicContent   = jobDetails?.FabricContent ?? jobDetails?.FrabicContent,
+                PrintType       = jobDetails?.PrintType ?? jobDetails?.Printype,
+                PrintColor      = jobDetails?.PrintColor,
                 AvailableColors = jobDetails?.Color ?? new List<string>(),
 
                 // Relationships
@@ -336,7 +389,8 @@ namespace Qlabs.Services.Implementation
                 Tests = entity.Tests.Select(t => new TestResponseDto
                 {
                     Id       = t.Id,
-                    TestName = t.TestName
+                    TestName = t.TestName,
+                    Remarks  = t.Remarks
                 }).ToList(),
 
                 CustomerReviews = entity.CustomerReviews.Select(cr => new CustomerReviewResponseDto
@@ -346,6 +400,29 @@ namespace Qlabs.Services.Implementation
                     Status           = cr.status
                 }).ToList()
             };
+        }
+
+        private async Task<string> GenerateBarCodeAsync()
+        {
+            var appId = "26";
+            var now = DateTime.UtcNow;
+            var yearStr = now.ToString("yy");
+            var monthStr = now.ToString("MM");
+            var prefix = $"{appId}{yearStr}{monthStr}";
+
+            var lastBarCode = await _repository.GetLastBarCodeAsync();
+            long nextSequence = 1;
+
+            if (!string.IsNullOrWhiteSpace(lastBarCode) && lastBarCode.Length >= 6)
+            {
+                var lastSeqStr = lastBarCode.Substring(lastBarCode.Length - 6);
+                if (long.TryParse(lastSeqStr, out var lastSeq))
+                {
+                    nextSequence = lastSeq + 1;
+                }
+            }
+
+            return $"{prefix}{nextSequence:D6}";
         }
     }
 }

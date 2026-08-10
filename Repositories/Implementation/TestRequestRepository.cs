@@ -52,6 +52,7 @@ namespace Qlabs.Repositories.Implementation
             return await _context.TestRequests
                 .Where(x => !x.IsDelete)
                 .Include(x => x.SampleType)
+                .Include(x => x.TestStandard)
                 .Include(x => x.WashCares)
                 .Include(x => x.Tests)
                 .Include(x => x.CustomerReviews)
@@ -68,6 +69,7 @@ namespace Qlabs.Repositories.Implementation
             return await _context.TestRequests
                 .Where(x => x.TestRequestId == id && !x.IsDelete)
                 .Include(x => x.SampleType)
+                .Include(x => x.TestStandard)
                 .Include(x => x.WashCares)
                 .Include(x => x.Tests)
                 .Include(x => x.CustomerReviews)
@@ -96,6 +98,14 @@ namespace Qlabs.Repositories.Implementation
                 return Result.Fail(
                     $"Unexpected error while updating test request: {ex.Message}");
             }
+        }
+
+        public async Task<string?> GetLastBarCodeAsync()
+        {
+            return await _context.TestRequests
+                .OrderByDescending(tr => tr.TestRequestId)
+                .Select(tr => tr.BarCode)
+                .FirstOrDefaultAsync();
         }
     }
 }

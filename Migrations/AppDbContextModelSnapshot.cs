@@ -22,6 +22,21 @@ namespace Qlabs.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CustomerReviewTestRequest", b =>
+                {
+                    b.Property<int>("CustomerReviewsCustomerReviewId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TestRequestId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("CustomerReviewsCustomerReviewId", "TestRequestId");
+
+                    b.HasIndex("TestRequestId");
+
+                    b.ToTable("CustomerReviewTestRequest");
+                });
+
             modelBuilder.Entity("Qlabs.API.Models.Entites.Role", b =>
                 {
                     b.Property<int>("RoleId")
@@ -35,9 +50,6 @@ namespace Qlabs.Migrations
 
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("DepartmentId")
-                        .HasColumnType("integer");
 
                     b.Property<bool>("IsDelete")
                         .ValueGeneratedOnAdd()
@@ -79,9 +91,6 @@ namespace Qlabs.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("DepartmentId")
-                        .HasColumnType("integer");
-
                     b.Property<bool>("IsDelete")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -104,8 +113,6 @@ namespace Qlabs.Migrations
                         .HasDefaultValue(true);
 
                     b.HasKey("CustomerReviewId");
-
-                    b.HasIndex("DepartmentId");
 
                     b.ToTable("CustomerReviews", (string)null);
                 });
@@ -220,9 +227,6 @@ namespace Qlabs.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("DepartmentId")
-                        .HasColumnType("integer");
-
                     b.Property<bool>("IsDelete")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -246,9 +250,6 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.HasIndex("UserId", "DepartmentId")
-                        .IsUnique();
-
                     b.ToTable("RoleMappings", (string)null);
                 });
 
@@ -265,9 +266,6 @@ namespace Qlabs.Migrations
 
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("DepartmentId")
-                        .HasColumnType("integer");
 
                     b.Property<bool>("IsDelete")
                         .ValueGeneratedOnAdd()
@@ -288,6 +286,189 @@ namespace Qlabs.Migrations
                     b.HasKey("SampleId");
 
                     b.ToTable("SampleTypes", (string)null);
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.Test", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("TestName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Tests", (string)null);
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.TestRequest", b =>
+                {
+                    b.Property<int>("TestRequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("TestRequestId"));
+
+                    b.Property<string>("BarCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Brand")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("BuyingOffice")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Counts")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Destination")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Dia")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("EndUse")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("JobNo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Lot")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Others")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("ReceivedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ReceivedUserBioId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("RequireDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("RequireTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<int>("SampleTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SelectedColor")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("ServiceTime")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Size")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TestStandardId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TestRequestId");
+
+                    b.HasIndex("SampleTypeId");
+
+                    b.HasIndex("TestStandardId");
+
+                    b.ToTable("TestRequests", (string)null);
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.TestStandard", b =>
+                {
+                    b.Property<int>("TestStandardId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("TestStandardId"));
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("TestStandardName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TestStandardId");
+
+                    b.ToTable("TestStandards", (string)null);
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.UnitMaster", b =>
@@ -333,47 +514,6 @@ namespace Qlabs.Migrations
                     b.ToTable("UnitMasters", (string)null);
                 });
 
-            modelBuilder.Entity("Qlabs.Models.Entity.UserDepartment", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("CreatedBy")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("DepartmentId")
-                        .HasColumnType("integer");
-
-                    b.Property<bool>("IsDelete")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
-                    b.Property<DateTime?>("UpdateDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int?>("UpdatedBy")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("UserId", "DepartmentId")
-                        .IsUnique();
-
-                    b.ToTable("UserDepartments", (string)null);
-                });
-
             modelBuilder.Entity("Qlabs.Models.Entity.Users", b =>
                 {
                     b.Property<int>("UsersId")
@@ -382,11 +522,23 @@ namespace Qlabs.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("UsersId"));
 
+                    b.Property<string>("Address")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ApplicantName")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ContactNumber")
+                        .HasColumnType("integer");
+
                     b.Property<int>("CreatedBy")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .HasColumnType("text");
 
                     b.Property<bool>("IsDelete")
                         .ValueGeneratedOnAdd()
@@ -423,6 +575,89 @@ namespace Qlabs.Migrations
                         .IsUnique();
 
                     b.ToTable("Users", (string)null);
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.WashCareInstruction", b =>
+                {
+                    b.Property<int>("WashCareInstructionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("WashCareInstructionId"));
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("GroupId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("WashCareInstructionName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.HasKey("WashCareInstructionId");
+
+                    b.ToTable("WashCareInstructions", (string)null);
+                });
+
+            modelBuilder.Entity("TestRequestWashCareInstruction", b =>
+                {
+                    b.Property<int>("TestRequestId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("WashCaresWashCareInstructionId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TestRequestId", "WashCaresWashCareInstructionId");
+
+                    b.HasIndex("WashCaresWashCareInstructionId");
+
+                    b.ToTable("TestRequestWashCareInstruction");
+                });
+
+            modelBuilder.Entity("TestTestRequest", b =>
+                {
+                    b.Property<int>("TestRequestId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TestsId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TestRequestId", "TestsId");
+
+                    b.HasIndex("TestsId");
+
+                    b.ToTable("TestTestRequest");
+                });
+
+            modelBuilder.Entity("CustomerReviewTestRequest", b =>
+                {
+                    b.HasOne("Qlabs.Models.Entity.CustomerReview", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerReviewsCustomerReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Qlabs.Models.Entity.TestRequest", null)
+                        .WithMany()
+                        .HasForeignKey("TestRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.MenuRoleMap", b =>
@@ -463,20 +698,53 @@ namespace Qlabs.Migrations
                     b.Navigation("user");
                 });
 
-            modelBuilder.Entity("Qlabs.Models.Entity.UserDepartment", b =>
+            modelBuilder.Entity("Qlabs.Models.Entity.TestRequest", b =>
                 {
-                    b.HasOne("Qlabs.Models.Entity.Users", "users")
-                        .WithMany("userDepartments")
-                        .HasForeignKey("UserId")
+                    b.HasOne("Qlabs.Models.Entity.SampleType", "SampleType")
+                        .WithMany()
+                        .HasForeignKey("SampleTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Qlabs.Models.Entity.TestStandard", "TestStandard")
+                        .WithMany()
+                        .HasForeignKey("TestStandardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("SampleType");
+
+                    b.Navigation("TestStandard");
+                });
+
+            modelBuilder.Entity("TestRequestWashCareInstruction", b =>
+                {
+                    b.HasOne("Qlabs.Models.Entity.TestRequest", null)
+                        .WithMany()
+                        .HasForeignKey("TestRequestId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("users");
+                    b.HasOne("Qlabs.Models.Entity.WashCareInstruction", null)
+                        .WithMany()
+                        .HasForeignKey("WashCaresWashCareInstructionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
-            modelBuilder.Entity("Qlabs.Models.Entity.Users", b =>
+            modelBuilder.Entity("TestTestRequest", b =>
                 {
-                    b.Navigation("userDepartments");
+                    b.HasOne("Qlabs.Models.Entity.TestRequest", null)
+                        .WithMany()
+                        .HasForeignKey("TestRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Qlabs.Models.Entity.Test", null)
+                        .WithMany()
+                        .HasForeignKey("TestsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

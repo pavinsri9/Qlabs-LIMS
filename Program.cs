@@ -40,6 +40,9 @@ builder.Services.AddScoped<ITestService, TestService>();
 builder.Services.AddScoped<IWashCareInstructionRepository, WashCareInstructionRepository>();
 builder.Services.AddScoped<IWashCareInstructionService, WashCareInstructionService>();
 
+builder.Services.AddScoped<ITestStandardRepository, TestStandardRepository>();
+builder.Services.AddScoped<ITestStandardService, TestStandardService>();
+
 builder.Services.AddScoped<ITestRequestRepository, TestRequestRepository>();
 builder.Services.AddScoped<ITestRequestService, TestRequestService>();
 

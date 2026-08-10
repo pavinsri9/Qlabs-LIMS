@@ -32,6 +32,29 @@ namespace Qlabs.Models.DTOs
         [JsonPropertyName("requiredGsm")]
         public string? RequiredGsm { get; set; }
 
+        [JsonPropertyName("fabricContent")]
+        public string? FabricContent { get; set; }
+
+        [JsonPropertyName("frabicContent")]
+        public string? FrabicContent
+        {
+            get => FabricContent;
+            set => FabricContent = value;
+        }
+
+        [JsonPropertyName("printType")]
+        public string? PrintType { get; set; }
+
+        [JsonPropertyName("printype")]
+        public string? Printype
+        {
+            get => PrintType;
+            set => PrintType = value;
+        }
+
+        [JsonPropertyName("printColor")]
+        public string? PrintColor { get; set; }
+
         [JsonPropertyName("color")]
         [JsonConverter(typeof(SingleOrListStringConverter))]
         public List<string> Color { get; set; } = new List<string>();

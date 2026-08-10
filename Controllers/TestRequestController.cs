@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Qlabs.Models.DTOs.TestRequestDto;
+using Qlabs.Models.Enums;
 using Qlabs.Services.Interface;
 
 namespace Qlabs.Controllers
@@ -63,6 +64,21 @@ namespace Qlabs.Controllers
         public async Task<IActionResult> Update(int id, [FromBody] UpdateTestRequestDto dto)
         {
             var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Test request not found."
+                });
+
+            return Ok(result.Value);
+        }
+
+        // PUT /api/TestRequest/{id}/status
+        [HttpPut("{id}/status")]
+        public async Task<IActionResult> UpdateStatus(int id, TestRequestStatus status)
+        {
+            var result = await _service.UpdateStatusAsync(id, status, CurrentUserBioId);
 
             if (result.IsFailed)
                 return NotFound(new

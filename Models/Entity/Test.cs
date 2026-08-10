@@ -6,5 +6,6 @@ namespace Qlabs.Models.Entity
     {
         public int Id { get; set; }
         public string TestName { get; set; } = string.Empty;
+        public string? Remarks { get; set; }
     }
 }

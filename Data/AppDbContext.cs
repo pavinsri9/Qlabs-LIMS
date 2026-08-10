@@ -19,6 +19,7 @@ namespace Qlabs.API.Data
         public DbSet<UnitMaster> UnitMasters { get; set; }
         public DbSet<Test> Tests { get; set; }
         public DbSet<WashCareInstruction> WashCareInstructions { get; set; }
+        public DbSet<TestStandard> TestStandards { get; set; }
         public DbSet<TestRequest> TestRequests { get; set; }
 
         

@@ -1,17 +1,23 @@
 using System;
 using System.Collections.Generic;
 using Qlabs.Models.Common;
+using Qlabs.Models.Enums;
 
 namespace Qlabs.Models.Entity
 {
     public class TestRequest : BaseEntity
     {
         public int TestRequestId { get; set; }
+        public TestRequestStatus Status { get; set; } = TestRequestStatus.Draft;
         
         public int SampleTypeId { get; set; }    
         public virtual SampleType? SampleType { get; set; }
+
+        public int TestStandardId { get; set; }
+        public virtual TestStandard? TestStandard { get; set; }
         
         // --- Information Required On Report ---
+        public string BarCode { get; set; } = string.Empty;
         public string JobNo { get; set; } = string.Empty;
         public string? Brand { get; set; }
         public string? EndUse { get; set; }
@@ -22,9 +28,7 @@ namespace Qlabs.Models.Entity
         public string? BuyingOffice { get; set; } = string.Empty;
         public string? Lot { get; set; } = string.Empty;
         public string? Destination { get; set; } = string.Empty;
-        public string? ProdTime { get; set; }
         public string? Others { get; set; }
-        public string? FrabicContent { get; set; } = string.Empty;
         public int ServiceTime { get; set; }        
         public DateOnly RequireDate { get; set; } 
         public TimeOnly RequireTime { get; set; } 

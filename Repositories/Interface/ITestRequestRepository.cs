@@ -11,5 +11,6 @@ namespace Qlabs.Repositories.Interface
         Task<IEnumerable<TestRequest>> GetAllAsync();
         Task<TestRequest?> GetByIdAsync(int id);
         Task<Result> UpdateAsync(TestRequest entity);
+        Task<string?> GetLastBarCodeAsync();
     }
 }

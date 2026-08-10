@@ -142,7 +142,8 @@ namespace Qlabs.Repositories.Implementation
             new TestResponseDto
             {
                 Id       = entity.Id,
-                TestName = entity.TestName
+                TestName = entity.TestName,
+                Remarks  = entity.Remarks
             };
     }
 }

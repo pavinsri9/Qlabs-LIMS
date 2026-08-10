@@ -6,5 +6,6 @@ namespace Qlabs.Models.DTOs.TestDto
     public class UpdateTestDto
     {
         public string TestName { get; set; } = string.Empty;
+        public string? Remarks { get; set; }
     }
 }

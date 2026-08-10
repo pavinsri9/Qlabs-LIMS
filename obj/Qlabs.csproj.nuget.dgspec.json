@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "D:\\SJ_Project\\Qlabs_Api-main\\Qlabs.csproj": {}
+    "D:\\OfficeProject\\Qlabs_Api-main\\Qlabs.csproj": {}
   },
   "projects": {
-    "D:\\SJ_Project\\Qlabs_Api-main\\Qlabs.csproj": {
+    "D:\\OfficeProject\\Qlabs_Api-main\\Qlabs.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\SJ_Project\\Qlabs_Api-main\\Qlabs.csproj",
+        "projectUniqueName": "D:\\OfficeProject\\Qlabs_Api-main\\Qlabs.csproj",
         "projectName": "Qlabs",
-        "projectPath": "D:\\SJ_Project\\Qlabs_Api-main\\Qlabs.csproj",
+        "projectPath": "D:\\OfficeProject\\Qlabs_Api-main\\Qlabs.csproj",
         "packagesPath": "C:\\Users\\20260383\\.nuget\\packages\\",
-        "outputPath": "D:\\SJ_Project\\Qlabs_Api-main\\obj\\",
+        "outputPath": "D:\\OfficeProject\\Qlabs_Api-main\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\20260383\\AppData\\Roaming\\NuGet\\NuGet.Config"
