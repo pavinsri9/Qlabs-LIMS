@@ -34,9 +34,9 @@ public class RoleController : BaseController
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(int roleId)
+    public async Task<IActionResult> GetById(int id)
     {
-        var result = await _roleService.GetByIdAsync(roleId);
+        var result = await _roleService.GetByIdAsync(id);
         if (result.IsFailed)
         {
             return NotFound(new
@@ -61,9 +61,9 @@ public class RoleController : BaseController
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int roleId, [FromBody] RoleDto role)
+    public async Task<IActionResult> Update(int id, [FromBody] RoleDto role)
     {
-        var result = await _roleService.UpdateRoleAsync(roleId, role, CurrentUserBioId);
+        var result = await _roleService.UpdateRoleAsync(id, role, CurrentUserBioId);
         if (result.IsFailed)
         {
             return NotFound(result.Errors.FirstOrDefault()?.Message ?? "Role not found.");
@@ -73,9 +73,9 @@ public class RoleController : BaseController
     }
     
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int roleId)
+    public async Task<IActionResult> Delete(int id)
     {
-        var result = await _roleService.DeleteRoleAsync(roleId, CurrentUserBioId);
+        var result = await _roleService.DeleteRoleAsync(id, CurrentUserBioId);
         if (result.IsFailed)
         {
             return NotFound(result.Errors.FirstOrDefault()?.Message ?? "Role not found.");

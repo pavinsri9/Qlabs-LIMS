@@ -29,6 +29,9 @@ namespace Qlabs.Models.Entity
         public string? Lot { get; set; } = string.Empty;
         public string? Destination { get; set; } = string.Empty;
         public string? Others { get; set; }
+        public string? PrintType { get; set; }
+        public string? PrintColor { get; set; }
+        public string? FusingSpecification { get; set; }
         public int ServiceTime { get; set; }        
         public DateOnly RequireDate { get; set; } 
         public TimeOnly RequireTime { get; set; } 

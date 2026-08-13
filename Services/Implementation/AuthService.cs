@@ -15,15 +15,18 @@ namespace Qlabs.Services.Implementation
         private readonly IUserRepository _userRepository;
         private readonly IRoleMappingService _roleMappingService;
         private readonly IJwtService _jwtService;
+        private readonly  IMenuRoleMapService _menuRoleMapService;
 
         public AuthService(
             IUserRepository userRepository,
             IRoleMappingService roleMappingService,
-            IJwtService jwtService)
+            IJwtService jwtService,
+            IMenuRoleMapService menuRoleMapService)
         {
             _userRepository = userRepository;
             _roleMappingService = roleMappingService;
             _jwtService = jwtService;
+            _menuRoleMapService = menuRoleMapService;
         }
 
         public async Task<Result<LoginResponseDto>> LoginAsync(LoginDTO loginDTO)
@@ -46,11 +49,17 @@ namespace Qlabs.Services.Implementation
                 // Generate token directly
                 var token = _jwtService.GenerateToken(user, roleId);
 
+                var MenuPermissionResult = await _menuRoleMapService.GetByRoleIdAsync(roleId);
+
                 return Result.Ok(new LoginResponseDto
                 {
                     UserId = user.UsersId,
                     UserBioId = user.UserBioId,
-                    Token = token
+                    Token = token,
+                    MenuPermissions = MenuPermissionResult.Value
+                    .Select(m => m.MenuId)
+                    .ToList()
+
                 });
             }
             catch (Exception ex)

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Qlabs.API.Models.Entites;
 using Qlabs.Models.Entity;
+using Testing_Module.Models.Entity;
 
 namespace Qlabs.API.Data
 {
@@ -16,7 +17,6 @@ namespace Qlabs.API.Data
         public DbSet<RoleMapping> RoleMappings { get; set; }
         public DbSet<CustomerReview> CustomerReviews { get; set; }
         public DbSet<SampleType> SampleTypes { get; set; }
-        public DbSet<UnitMaster> UnitMasters { get; set; }
         public DbSet<Test> Tests { get; set; }
         public DbSet<WashCareInstruction> WashCareInstructions { get; set; }
         public DbSet<TestStandard> TestStandards { get; set; }
@@ -26,6 +26,15 @@ namespace Qlabs.API.Data
         // --- Menu permission feature ---
         public DbSet<Menu> Menus { get; set; }
         public DbSet<MenuRoleMap> MenuRoleMaps { get; set; }
+
+        // --- Dynamic Test Report & Template Entities ---
+        public DbSet<ReportTemplate> ReportTemplates { get; set; }
+        public DbSet<TemplateColumn> TemplateColumns { get; set; }
+        public DbSet<TemplateRow> TemplateRows { get; set; }
+        public DbSet<TestReport> TestReports { get; set; }
+        public DbSet<ReportColumn> ReportColumns { get; set; }
+        public DbSet<ReportRow> ReportRows { get; set; }
+        public DbSet<ReportCell> ReportCells { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

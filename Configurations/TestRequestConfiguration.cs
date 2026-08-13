@@ -54,6 +54,15 @@ namespace Qlabs.Configurations
             builder.Property(tr => tr.Others)
                 .HasMaxLength(500);
 
+            builder.Property(tr => tr.PrintType)
+                .HasMaxLength(150);
+
+            builder.Property(tr => tr.PrintColor)
+                .HasMaxLength(150);
+
+            builder.Property(tr => tr.FusingSpecification)
+                .HasMaxLength(500);
+
             // Relationships
             builder.HasOne(tr => tr.SampleType)
                 .WithMany()

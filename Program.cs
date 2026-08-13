@@ -9,6 +9,10 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.Text;
+using Testing_Module.Repositories.Implementation;
+using Testing_Module.Repositories.Interface;
+using Testing_Module.Services.Implementation;
+using Testing_Module.Services.Interface;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,8 +35,7 @@ builder.Services.AddScoped<ICustomerReviewRepository, CustomerReviewRepository>(
 builder.Services.AddScoped<ISampleTypeRepository, SampleTypeRepository>();
 builder.Services.AddScoped<ISampleTypeService, SampleTypeService>();
 
-builder.Services.AddScoped<IUnitMasterRepository, UnitMasterRepository>();
-builder.Services.AddScoped<IUnitMasterService, UnitMasterService>();
+
 
 builder.Services.AddScoped<ITestRepository, TestRepository>();
 builder.Services.AddScoped<ITestService, TestService>();
@@ -54,6 +57,12 @@ builder.Services.AddScoped<IMenuRepository, MenuRepository>();
 builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IMenuRoleMapRepository, MenuRoleMapRepository>();
 builder.Services.AddScoped<IMenuRoleMapService, MenuRoleMapService>();
+
+// --- Dynamic Test Report & Template feature ---
+builder.Services.AddScoped<IReportTemplateRepository, ReportTemplateRepository>();
+builder.Services.AddScoped<ITemplateService, TemplateService>();
+builder.Services.AddScoped<ITestReportRepository, TestReportRepository>();
+builder.Services.AddScoped<IReportService, ReportService>();
 
 
 var jwtSettings = builder.Configuration.GetSection("Jwt");

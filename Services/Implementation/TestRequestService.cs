@@ -107,6 +107,9 @@ namespace Qlabs.Services.Implementation
                     Lot                = dto.Lot,
                     Destination        = dto.Destination,
                     Others             = dto.Others,
+                    PrintType          = dto.PrintType,
+                    PrintColor         = dto.PrintColor,
+                    FusingSpecification = dto.FusingSpecification,
                     ServiceTime        = dto.ServiceTime,
                     RequireDate        = dto.RequireDate,
                     RequireTime        = dto.RequireTime,
@@ -260,6 +263,9 @@ namespace Qlabs.Services.Implementation
                 entity.Lot                = dto.Lot;
                 entity.Destination        = dto.Destination;
                 entity.Others             = dto.Others;
+                entity.PrintType          = dto.PrintType;
+                entity.PrintColor         = dto.PrintColor;
+                entity.FusingSpecification = dto.FusingSpecification;
                 entity.ServiceTime        = dto.ServiceTime;
                 entity.RequireDate        = dto.RequireDate;
                 entity.RequireTime        = dto.RequireTime;
@@ -367,6 +373,11 @@ namespace Qlabs.Services.Implementation
                 ReceivedUserBioId = entity.ReceivedUserBioId,
                 ReceivedDate       = entity.ReceivedDate,
 
+                // DB-stored fields (NOT from Internal API)
+                PrintType       = entity.PrintType,
+                PrintColor      = entity.PrintColor,
+                FusingSpecification = entity.FusingSpecification,
+
                 // Merged Internal API fields
                 StyleNoName     = jobDetails?.StyleNoName,
                 Buyer           = jobDetails?.Buyer,
@@ -374,8 +385,6 @@ namespace Qlabs.Services.Implementation
                 FabricType      = jobDetails?.FabricType,
                 RequiredGsm     = jobDetails?.RequiredGsm,
                 FrabicContent   = jobDetails?.FabricContent ?? jobDetails?.FrabicContent,
-                PrintType       = jobDetails?.PrintType ?? jobDetails?.Printype,
-                PrintColor      = jobDetails?.PrintColor,
                 AvailableColors = jobDetails?.Color ?? new List<string>(),
 
                 // Relationships

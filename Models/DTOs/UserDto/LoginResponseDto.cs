@@ -10,5 +10,6 @@ namespace Qlabs.Models.DTOs
         public int UserId { get; set; }
         public int UserBioId { get; set; }
         public string Token { get; set; } = string.Empty;
+        public List<int> MenuPermissions { get; set; } = new List<int>();
     }
 }
