@@ -28,7 +28,7 @@ namespace Qlabs.Controllers
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 
-            return Ok(result.Value);
+            return Ok(new { Message = "Successfully saved" });
         }
 
         // GET /api/TestStandard
@@ -70,7 +70,7 @@ namespace Qlabs.Controllers
                     Message = result.Errors.FirstOrDefault()?.Message ?? "Test standard not found."
                 });
 
-            return Ok(result.Value);
+            return Ok(new { Message = "Successfully updated" });
         }
 
         // DELETE /api/TestStandard/{id}

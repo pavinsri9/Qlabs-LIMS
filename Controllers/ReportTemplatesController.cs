@@ -30,17 +30,17 @@ public class ReportTemplatesController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<ReportTemplateDetailDto>> CreateTemplate([FromBody] CreateTemplateDto dto)
+    public async Task<IActionResult> CreateTemplate([FromBody] CreateTemplateDto dto)
     {
         var template = await _templateService.CreateTemplateAsync(dto);
-        return CreatedAtAction(nameof(GetTemplateById), new { id = template.Id }, template);
+        return Ok(new { Message = "Successfully saved" });
     }
 
     [HttpPut("{id:int}")]
-    public async Task<ActionResult<ReportTemplateDetailDto>> UpdateTemplate(int id, [FromBody] UpdateTemplateDto dto)
+    public async Task<IActionResult> UpdateTemplate(int id, [FromBody] UpdateTemplateDto dto)
     {
         var template = await _templateService.UpdateTemplateAsync(id, dto);
-        return Ok(template);
+        return Ok(new { Message = "Successfully updated" });
     }
 
     [HttpDelete("{id:int}")]
@@ -52,17 +52,17 @@ public class ReportTemplatesController : ControllerBase
 
     // Column Management
     [HttpPost("{id:int}/columns")]
-    public async Task<ActionResult<TemplateColumnDto>> AddColumn(int id, [FromBody] CreateTemplateColumnDto dto)
+    public async Task<IActionResult> AddColumn(int id, [FromBody] CreateTemplateColumnDto dto)
     {
         var col = await _templateService.AddColumnAsync(id, dto);
-        return Ok(col);
+        return Ok(new { Message = "Successfully saved" });
     }
 
     [HttpPut("{id:int}/columns/{columnId:int}")]
-    public async Task<ActionResult<TemplateColumnDto>> UpdateColumn(int id, int columnId, [FromBody] UpdateTemplateColumnDto dto)
+    public async Task<IActionResult> UpdateColumn(int id, int columnId, [FromBody] UpdateTemplateColumnDto dto)
     {
         var col = await _templateService.UpdateColumnAsync(id, columnId, dto);
-        return Ok(col);
+        return Ok(new { Message = "Successfully updated" });
     }
 
     [HttpDelete("{id:int}/columns/{columnId:int}")]
@@ -76,22 +76,22 @@ public class ReportTemplatesController : ControllerBase
     public async Task<IActionResult> ReorderColumns(int id, [FromBody] List<ReorderItemDto> items)
     {
         await _templateService.ReorderColumnsAsync(id, items);
-        return NoContent();
+        return Ok(new { Message = "Successfully updated" });
     }
 
     // Row Management
     [HttpPost("{id:int}/rows")]
-    public async Task<ActionResult<TemplateRowDto>> AddRow(int id, [FromBody] CreateTemplateRowDto dto)
+    public async Task<IActionResult> AddRow(int id, [FromBody] CreateTemplateRowDto dto)
     {
         var row = await _templateService.AddRowAsync(id, dto);
-        return Ok(row);
+        return Ok(new { Message = "Successfully saved" });
     }
 
     [HttpPut("{id:int}/rows/{rowId:int}")]
-    public async Task<ActionResult<TemplateRowDto>> UpdateRow(int id, int rowId, [FromBody] UpdateTemplateRowDto dto)
+    public async Task<IActionResult> UpdateRow(int id, int rowId, [FromBody] UpdateTemplateRowDto dto)
     {
         var row = await _templateService.UpdateRowAsync(id, rowId, dto);
-        return Ok(row);
+        return Ok(new { Message = "Successfully updated" });
     }
 
     [HttpDelete("{id:int}/rows/{rowId:int}")]
@@ -105,6 +105,6 @@ public class ReportTemplatesController : ControllerBase
     public async Task<IActionResult> ReorderRows(int id, [FromBody] List<ReorderItemDto> items)
     {
         await _templateService.ReorderRowsAsync(id, items);
-        return NoContent();
+        return Ok(new { Message = "Successfully updated" });
     }
 }

@@ -20,12 +20,6 @@ namespace Qlabs.Controllers
             _service = service;
         }
 
-        // ------------------------------------------------------------------ //
-        //  POST /api/CustomerReview
-        // ------------------------------------------------------------------ //
-        /// <summary>
-        /// Create a new Customer Review.
-        /// </summary>
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateCustomerReviewDto dto)
         {
@@ -34,15 +28,9 @@ namespace Qlabs.Controllers
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 
-            return Ok(result.Value);
+            return Ok(new { Message = "Successfully saved" });
         }
 
-        // ------------------------------------------------------------------ //
-        //  GET /api/CustomerReview
-        // ------------------------------------------------------------------ //
-        /// <summary>
-        /// Get all Customer Reviews.
-        /// </summary>
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
@@ -54,12 +42,6 @@ namespace Qlabs.Controllers
             return Ok(result.Value);
         }
 
-        // ------------------------------------------------------------------ //
-        //  GET /api/CustomerReview/{id}
-        // ------------------------------------------------------------------ //
-        /// <summary>
-        /// Get a Customer Review by Id.
-        /// </summary>
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
@@ -75,12 +57,6 @@ namespace Qlabs.Controllers
             return Ok(result.Value);
         }
 
-        // ------------------------------------------------------------------ //
-        //  PUT /api/CustomerReview/{id}
-        // ------------------------------------------------------------------ //
-        /// <summary>
-        /// Update a Customer Review.
-        /// </summary>
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateCustomerReviewDto dto)
         {
@@ -93,15 +69,9 @@ namespace Qlabs.Controllers
                               ?? "Customer review not found."
                 });
 
-            return Ok(result.Value);
+            return Ok(new { Message = "Successfully updated" });
         }
 
-        // ------------------------------------------------------------------ //
-        //  DELETE /api/CustomerReview/{id}
-        // ------------------------------------------------------------------ //
-        /// <summary>
-        /// Soft-delete a Customer Review.
-        /// </summary>
         [HttpDelete("{id}")]
         public async Task<IActionResult> SoftDelete(int id)
         {

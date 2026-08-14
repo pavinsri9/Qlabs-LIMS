@@ -51,7 +51,7 @@ namespace Qlabs.Controllers
             {
                 return BadRequest(result.Errors.Select(e => e.Message));
             }
-            return Ok(result.Value);
+            return Ok(new { Message = "Successfully saved" });
         }
 
         [HttpPut("{id}")]
@@ -61,7 +61,7 @@ namespace Qlabs.Controllers
             if (result.IsFailed)
                 return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Menu not found" });
 
-            return Ok(result.Value);
+            return Ok(new { Message = "Successfully updated" });
         }
 
         [HttpDelete("{id}")]

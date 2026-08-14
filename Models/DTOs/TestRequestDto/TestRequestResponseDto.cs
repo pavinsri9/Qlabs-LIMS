@@ -17,8 +17,10 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string SampleTypeName { get; set; } = string.Empty;
         public int TestStandardId { get; set; }
         public string TestStandardName { get; set; } = string.Empty;
+        public int JobId { get; set; }
+        public string JobNoId { get; set; } = string.Empty;
+        public int FabricId { get; set; }
         public string JobNo { get; set; } = string.Empty;
-        public string SelectedColor { get; set; } = string.Empty;
         public string? Brand { get; set; }
         public string? EndUse { get; set; }
         public string? Counts { get; set; }
@@ -37,16 +39,16 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public int ReceivedUserBioId { get; set; }
         public DateTime ReceivedDate { get; set; }
 
-        // --- Internal API Fields (Merged on Get APIs, NOT stored in DB) ---
+        // --- Combined Internal API Responses ---
+        public List<FabricDetailsDto> FabricDetails { get; set; } = new List<FabricDetailsDto>();
+        public List<ComboDto> Combos { get; set; } = new List<ComboDto>();
+        public List<OrderSheetJobDetailDto> JobDetails { get; set; } = new List<OrderSheetJobDetailDto>();
+
+        // --- Helper Fields mapped from Internal API ---
+        public string? StyleNo { get; set; }
         public string? StyleNoName { get; set; }
         public string? Buyer { get; set; }
         public string? AgeGroup { get; set; }
-        public string? FabricType { get; set; }
-        public string? RequiredGsm { get; set; }
-        public string? FrabicContent { get; set; }
-        public string? PrintCover { get; set; }
-        public string? PrintContent { get; set; }
-        public List<string> AvailableColors { get; set; } = new List<string>();
 
         // --- Master Data Relationships ---
         public List<WashCareInstructionResponseDto> WashCares { get; set; } = new List<WashCareInstructionResponseDto>();

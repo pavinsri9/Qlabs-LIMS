@@ -17,10 +17,10 @@ public class TestReportsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<ReportDetailDto>> CreateReport([FromBody] CreateReportRequestDto dto)
+    public async Task<IActionResult> CreateReport([FromBody] CreateReportRequestDto dto)
     {
         var report = await _reportService.CreateReportAsync(dto);
-        return CreatedAtAction(nameof(GetReportById), new { id = report.ReportId }, report);
+        return Ok(new { Message = "Successfully saved" });
     }
 
     [HttpGet]
@@ -38,10 +38,10 @@ public class TestReportsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    public async Task<ActionResult<ReportDetailDto>> UpdateReportMetadata(int id, [FromBody] UpdateReportMetadataDto dto)
+    public async Task<IActionResult> UpdateReportMetadata(int id, [FromBody] UpdateReportMetadataDto dto)
     {
         var report = await _reportService.UpdateReportMetadataAsync(id, dto);
-        return Ok(report);
+        return Ok(new { Message = "Successfully updated" });
     }
 
     [HttpDelete("{id:int}")]
@@ -53,17 +53,17 @@ public class TestReportsController : ControllerBase
 
     // Secondary Columns
     [HttpPost("{id:int}/columns")]
-    public async Task<ActionResult<ReportColumnDto>> AddSecondaryColumn(int id, [FromBody] AddSecondaryColumnDto dto)
+    public async Task<IActionResult> AddSecondaryColumn(int id, [FromBody] AddSecondaryColumnDto dto)
     {
         var column = await _reportService.AddSecondaryColumnAsync(id, dto);
-        return Ok(column);
+        return Ok(new { Message = "Successfully saved" });
     }
 
     [HttpPut("{id:int}/columns/{columnId:int}")]
-    public async Task<ActionResult<ReportColumnDto>> UpdateReportColumn(int id, int columnId, [FromBody] UpdateReportColumnDto dto)
+    public async Task<IActionResult> UpdateReportColumn(int id, int columnId, [FromBody] UpdateReportColumnDto dto)
     {
         var column = await _reportService.UpdateReportColumnAsync(id, columnId, dto);
-        return Ok(column);
+        return Ok(new { Message = "Successfully updated" });
     }
 
     [HttpDelete("{id:int}/columns/{columnId:int}")]
@@ -75,17 +75,17 @@ public class TestReportsController : ControllerBase
 
     // Secondary Rows
     [HttpPost("{id:int}/rows")]
-    public async Task<ActionResult<ReportRowDto>> AddSecondaryRow(int id, [FromBody] AddSecondaryRowDto dto)
+    public async Task<IActionResult> AddSecondaryRow(int id, [FromBody] AddSecondaryRowDto dto)
     {
         var row = await _reportService.AddSecondaryRowAsync(id, dto);
-        return Ok(row);
+        return Ok(new { Message = "Successfully saved" });
     }
 
     [HttpPut("{id:int}/rows/{rowId:int}")]
-    public async Task<ActionResult<ReportRowDto>> UpdateReportRow(int id, int rowId, [FromBody] UpdateReportRowDto dto)
+    public async Task<IActionResult> UpdateReportRow(int id, int rowId, [FromBody] UpdateReportRowDto dto)
     {
         var row = await _reportService.UpdateReportRowAsync(id, rowId, dto);
-        return Ok(row);
+        return Ok(new { Message = "Successfully updated" });
     }
 
     [HttpDelete("{id:int}/rows/{rowId:int}")]
@@ -100,13 +100,13 @@ public class TestReportsController : ControllerBase
     public async Task<IActionResult> UpsertBulkCells(int id, [FromBody] BulkCellUpsertDto dto)
     {
         await _reportService.UpsertBulkCellsAsync(id, dto);
-        return NoContent();
+        return Ok(new { Message = "Successfully updated" });
     }
 
     [HttpPut("{id:int}/cells/{rowId:int}/{columnId:int}")]
     public async Task<IActionResult> UpsertSingleCell(int id, int rowId, int columnId, [FromBody] SingleCellUpsertDto dto)
     {
         await _reportService.UpsertSingleCellAsync(id, rowId, columnId, dto);
-        return NoContent();
+        return Ok(new { Message = "Successfully updated" });
     }
 }

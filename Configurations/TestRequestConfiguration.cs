@@ -19,11 +19,16 @@ namespace Qlabs.Configurations
                 .IsRequired()
                 .HasMaxLength(50);
 
-            builder.Property(tr => tr.JobNo)
-                .IsRequired()
+            builder.Property(tr => tr.JobId)
+                .IsRequired();
+
+            builder.Property(tr => tr.JobNoId)
                 .HasMaxLength(100);
 
-            builder.Property(tr => tr.SelectedColor)
+            builder.Property(tr => tr.FabricId)
+                .IsRequired();
+
+            builder.Property(tr => tr.JobNo)
                 .IsRequired()
                 .HasMaxLength(100);
 

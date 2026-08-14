@@ -21,16 +21,16 @@ namespace Qlabs.Controllers
             _InternalAPIService = InternalAPIService;
         }
 
-        [HttpGet("list")]
-        public async Task<IActionResult> GetDepartments()
+        [HttpGet("get-order-sheet-jobno-qlab")]
+        public async Task<IActionResult> GetOrderSheetJobNoList()
         {
-            var result = await _InternalAPIService.GetDepartmentsAsync();
+            var result = await _InternalAPIService.GetOrderSheetJobNoListAsync();
 
             if (result.IsFailed)
             {
                 if (result.Errors.Any(e => e.Message.Contains("unavailable")))
                 {
-                    return StatusCode(503, new { Message = result.Errors.FirstOrDefault()?.Message ?? "Department service is currently unavailable" });
+                    return StatusCode(503, new { Message = result.Errors.FirstOrDefault()?.Message ?? "JobNo list service is currently unavailable" });
                 }
                 return BadRequest(result.Errors.Select(e => e.Message));
             }
@@ -38,19 +38,19 @@ namespace Qlabs.Controllers
             return Ok(result.Value);
         }
 
-        [HttpGet("JobNumber")]
-        public async Task<IActionResult> GetJobDetails([FromQuery] string jobNumber)
+        [HttpGet("get-order-sheet-fabric-name-list")]
+        public async Task<IActionResult> GetFabricDetails([FromQuery] string jobId)
         {
-            if (string.IsNullOrWhiteSpace(jobNumber))
-                return BadRequest(new { Message = "Job number parameter is required." });
+            if (string.IsNullOrWhiteSpace(jobId))
+                return BadRequest(new { Message = "Job ID parameter (JobId) is required." });
 
-            var result = await _InternalAPIService.GetJobNumberAsync(jobNumber);
+            var result = await _InternalAPIService.GetFabricDetailsAsync(jobId);
 
             if (result.IsFailed)
             {
                 if (result.Errors.Any(e => e.Message.Contains("unavailable")))
                 {
-                    return StatusCode(503, new { Message = result.Errors.FirstOrDefault()?.Message ?? "Job number service is currently unavailable" });
+                    return StatusCode(503, new { Message = result.Errors.FirstOrDefault()?.Message ?? "Fabric details service is currently unavailable" });
                 }
                 return BadRequest(result.Errors.Select(e => e.Message));
             }
@@ -58,16 +58,19 @@ namespace Qlabs.Controllers
             return Ok(result.Value);
         }
 
-        [HttpGet("BatchNo")]
-        public async Task<IActionResult> GetBatchNo()
+        [HttpGet("get-order-sheet-ordercombo-color-name")]
+        public async Task<IActionResult> GetOrderCombo(
+            [FromQuery] string? jobId,
+            [FromQuery] string? jobNoId,
+            [FromQuery] string? fabricId)
         {
-            var result = await _InternalAPIService.GetBatchNoAsync();
+            var result = await _InternalAPIService.GetOrderComboAsync(jobId ?? "", jobNoId ?? "", fabricId ?? "");
 
             if (result.IsFailed)
             {
                 if (result.Errors.Any(e => e.Message.Contains("unavailable")))
                 {
-                    return StatusCode(503, new { Message = result.Errors.FirstOrDefault()?.Message ?? "Batch jobs service is currently unavailable" });
+                    return StatusCode(503, new { Message = result.Errors.FirstOrDefault()?.Message ?? "Order combo service is currently unavailable" });
                 }
                 return BadRequest(result.Errors.Select(e => e.Message));
             }

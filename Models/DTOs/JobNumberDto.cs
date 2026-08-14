@@ -7,8 +7,8 @@ namespace Qlabs.Models.DTOs
 {
     public class JobNumberDto
     {
-        [JsonPropertyName("jobNo")]
-        public string? JobNo { get; set; }
+        [JsonPropertyName("jobId")]
+        public string? JobId { get; set; }
 
         [JsonPropertyName("styleNo")]
         public string? StyleNo { get; set; }

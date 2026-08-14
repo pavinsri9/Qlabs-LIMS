@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using FluentResults;
 using Microsoft.EntityFrameworkCore;
 using Qlabs.API.Data;
+using Qlabs.Models.DTOs;
 using Qlabs.Models.DTOs.CustomerReviewDto;
 using Qlabs.Models.DTOs.TestDto;
 using Qlabs.Models.DTOs.TestRequestDto;
@@ -43,9 +44,6 @@ namespace Qlabs.Services.Implementation
                 if (string.IsNullOrWhiteSpace(dto.JobNo))
                     return Result.Fail<TestRequestResponseDto>("Job number is required.");
 
-                if (string.IsNullOrWhiteSpace(dto.SelectedColor))
-                    return Result.Fail<TestRequestResponseDto>("Selected color is required.");
-
                 // Validate SampleType existence
                 var sampleTypeExists = await _context.SampleTypes.AnyAsync(st => st.SampleId == dto.SampleTypeId && !st.IsDelete);
                 if (!sampleTypeExists)
@@ -55,25 +53,6 @@ namespace Qlabs.Services.Implementation
                 var testStandardExists = await _context.TestStandards.AnyAsync(ts => ts.TestStandardId == dto.TestStandardId && !ts.IsDelete);
                 if (!testStandardExists)
                     return Result.Fail<TestRequestResponseDto>($"TestStandard with ID {dto.TestStandardId} does not exist.");
-
-                // Call Internal API to fetch job details and validate selected color
-                var jobResult = await _internalApiService.GetJobNumberAsync(dto.JobNo);
-                if (jobResult.IsFailed)
-                {
-                    return Result.Fail<TestRequestResponseDto>(
-                        $"Internal API error: {string.Join(", ", jobResult.Errors.Select(e => e.Message))}");
-                }
-
-                var jobDetails = jobResult.Value;
-                var availableColors = jobDetails.Color ?? new List<string>();
-
-                // Validate that SelectedColor exists inside Internal API Color list
-                if (availableColors.Count > 0 &&
-                    !availableColors.Any(c => string.Equals(c?.Trim(), dto.SelectedColor?.Trim(), StringComparison.OrdinalIgnoreCase)))
-                {
-                    return Result.Fail<TestRequestResponseDto>(
-                        $"Selected color '{dto.SelectedColor}' is invalid for Job '{dto.JobNo}'. Available colors: [{string.Join(", ", availableColors)}]");
-                }
 
                 // Load relationships
                 var washCares = await _context.WashCareInstructions
@@ -92,44 +71,52 @@ namespace Qlabs.Services.Implementation
 
                 var entity = new TestRequest
                 {
-                    Status             = TestRequestStatus.Draft,
-                    BarCode            = barCode,
-                    SampleTypeId       = dto.SampleTypeId,
-                    TestStandardId     = dto.TestStandardId,
-                    JobNo              = dto.JobNo.Trim(),
-                    SelectedColor      = dto.SelectedColor.Trim(),
-                    Brand              = dto.Brand,
-                    EndUse             = dto.EndUse,
-                    Counts             = dto.Counts,
-                    Dia                = dto.Dia,
-                    Size               = dto.Size,
-                    BuyingOffice       = dto.BuyingOffice,
-                    Lot                = dto.Lot,
-                    Destination        = dto.Destination,
-                    Others             = dto.Others,
-                    PrintType          = dto.PrintType,
-                    PrintColor         = dto.PrintColor,
-                    FusingSpecification = dto.FusingSpecification,
-                    ServiceTime        = dto.ServiceTime,
-                    RequireDate        = dto.RequireDate,
-                    RequireTime        = dto.RequireTime,
-                    ReceivedUserBioId = dto.ReceivedUserBioId,
-                    ReceivedDate       = DateTime.UtcNow,
-                    CreatedBy          = userBioId,
-                    CreatedDate        = DateTime.UtcNow,
-                    IsDelete           = false,
-                    WashCares          = washCares,
-                    Tests              = tests,
-                    CustomerReviews    = customerReviews
+                    Status              = TestRequestStatus.Draft,
+                    BarCode             = barCode,
+                    SampleTypeId        = dto.SampleTypeId,
+                    TestStandardId      = dto.TestStandardId,
+                    JobId               = dto.JobId,
+                    JobNoId             = dto.JobNoId ?? string.Empty,
+                    FabricId            = dto.FabricId,
+                    JobNo               = dto.JobNo.Trim(),
+                    Brand               = dto.Brand,
+                    EndUse              = dto.EndUse,
+                    Counts              = dto.Counts,
+                    Dia                 = dto.Dia,
+                    Size                = dto.Size,
+                    BuyingOffice        = dto.BuyingOffice,
+                    Lot                 = dto.Lot,
+                    Destination         = dto.Destination,
+                    Others              = dto.Others,
+                    PrintType           = dto.PrintType,
+                    PrintColor          = dto.PrintColor,
+                    FusingSpecification  = dto.FusingSpecification,
+                    ServiceTime         = dto.ServiceTime,
+                    RequireDate         = dto.RequireDate,
+                    RequireTime         = dto.RequireTime,
+                    ReceivedUserBioId  = dto.ReceivedUserBioId,
+                    ReceivedDate        = DateTime.UtcNow,
+                    CreatedBy           = userBioId,
+                    CreatedDate         = DateTime.UtcNow,
+                    IsDelete            = false,
+                    WashCares           = washCares,
+                    Tests               = tests,
+                    CustomerReviews     = customerReviews
                 };
 
                 var createResult = await _repository.CreateAsync(entity);
                 if (createResult.IsFailed)
                     return Result.Fail<TestRequestResponseDto>(createResult.Errors);
 
-                // Fetch created entity to ensure fresh relationships
-                var createdEntity = await _repository.GetByIdAsync(createResult.Value.TestRequestId);
-                return Result.Ok(MapToResponseDto(createdEntity ?? createResult.Value, jobDetails));
+                var createdEntity = await _repository.GetByIdAsync(createResult.Value.TestRequestId) ?? createResult.Value;
+
+                var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
+                var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
+
+                return Result.Ok(MapToResponseDto(
+                    createdEntity,
+                    fabricResult.IsSuccess ? fabricResult.Value : null,
+                    comboResult.IsSuccess ? comboResult.Value : null));
             }
             catch (Exception ex)
             {
@@ -150,10 +137,17 @@ namespace Qlabs.Services.Implementation
 
                 foreach (var entity in entities)
                 {
-                    var jobResult = await _internalApiService.GetJobNumberAsync(entity.JobNo);
-                    var jobDetails = jobResult.IsSuccess ? jobResult.Value : null;
+                    var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
+                    var fabricList = fabricResult.IsSuccess && fabricResult.Value != null
+                        ? fabricResult.Value.Where(f => f.FabricId == entity.FabricId).ToList()
+                        : null;
 
-                    resultList.Add(MapToResponseDto(entity, jobDetails));
+                    var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
+
+                    resultList.Add(MapToResponseDto(
+                        entity,
+                        fabricList,
+                        comboResult.IsSuccess ? comboResult.Value : null));
                 }
 
                 return Result.Ok(resultList);
@@ -176,10 +170,17 @@ namespace Qlabs.Services.Implementation
                 if (entity == null)
                     return Result.Fail<TestRequestResponseDto>("Test request not found.");
 
-                var jobResult = await _internalApiService.GetJobNumberAsync(entity.JobNo);
-                var jobDetails = jobResult.IsSuccess ? jobResult.Value : null;
+                var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
+                var fabricList = fabricResult.IsSuccess && fabricResult.Value != null
+                    ? fabricResult.Value.Where(f => f.FabricId == entity.FabricId).ToList()
+                    : null;
 
-                return Result.Ok(MapToResponseDto(entity, jobDetails));
+                var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
+
+                return Result.Ok(MapToResponseDto(
+                    entity,
+                    fabricList,
+                    comboResult.IsSuccess ? comboResult.Value : null));
             }
             catch (Exception ex)
             {
@@ -198,9 +199,6 @@ namespace Qlabs.Services.Implementation
                 if (string.IsNullOrWhiteSpace(dto.JobNo))
                     return Result.Fail<TestRequestResponseDto>("Job number is required.");
 
-                if (string.IsNullOrWhiteSpace(dto.SelectedColor))
-                    return Result.Fail<TestRequestResponseDto>("Selected color is required.");
-
                 var entity = await _repository.GetByIdAsync(id);
                 if (entity == null)
                     return Result.Fail<TestRequestResponseDto>("Test request not found.");
@@ -214,24 +212,6 @@ namespace Qlabs.Services.Implementation
                 var testStandardExists = await _context.TestStandards.AnyAsync(ts => ts.TestStandardId == dto.TestStandardId && !ts.IsDelete);
                 if (!testStandardExists)
                     return Result.Fail<TestRequestResponseDto>($"TestStandard with ID {dto.TestStandardId} does not exist.");
-
-                // Call Internal API to validate selected color
-                var jobResult = await _internalApiService.GetJobNumberAsync(dto.JobNo);
-                if (jobResult.IsFailed)
-                {
-                    return Result.Fail<TestRequestResponseDto>(
-                        $"Internal API error: {string.Join(", ", jobResult.Errors.Select(e => e.Message))}");
-                }
-
-                var jobDetails = jobResult.Value;
-                var availableColors = jobDetails.Color ?? new List<string>();
-
-                if (availableColors.Count > 0 &&
-                    !availableColors.Any(c => string.Equals(c?.Trim(), dto.SelectedColor?.Trim(), StringComparison.OrdinalIgnoreCase)))
-                {
-                    return Result.Fail<TestRequestResponseDto>(
-                        $"Selected color '{dto.SelectedColor}' is invalid for Job '{dto.JobNo}'. Available colors: [{string.Join(", ", availableColors)}]");
-                }
 
                 // Update relationships
                 entity.WashCares = await _context.WashCareInstructions
@@ -247,37 +227,45 @@ namespace Qlabs.Services.Implementation
                     .ToListAsync();
 
                 if (!string.IsNullOrWhiteSpace(dto.BarCode))
-                    entity.BarCode        = dto.BarCode.Trim();
+                    entity.BarCode         = dto.BarCode.Trim();
 
-                entity.Status             = dto.Status;
-                entity.SampleTypeId       = dto.SampleTypeId;
-                entity.TestStandardId     = dto.TestStandardId;
-                entity.JobNo              = dto.JobNo.Trim();
-                entity.SelectedColor      = dto.SelectedColor.Trim();
-                entity.Brand              = dto.Brand;
-                entity.EndUse             = dto.EndUse;
-                entity.Counts             = dto.Counts;
-                entity.Dia                = dto.Dia;
-                entity.Size               = dto.Size;
-                entity.BuyingOffice       = dto.BuyingOffice;
-                entity.Lot                = dto.Lot;
-                entity.Destination        = dto.Destination;
-                entity.Others             = dto.Others;
-                entity.PrintType          = dto.PrintType;
-                entity.PrintColor         = dto.PrintColor;
-                entity.FusingSpecification = dto.FusingSpecification;
-                entity.ServiceTime        = dto.ServiceTime;
-                entity.RequireDate        = dto.RequireDate;
-                entity.RequireTime        = dto.RequireTime;
-                entity.ReceivedUserBioId = dto.ReceivedUserBioId;
-                entity.UpdatedBy          = userBioId;
-                entity.UpdateDate         = DateTime.UtcNow;
+                entity.Status              = dto.Status;
+                entity.SampleTypeId        = dto.SampleTypeId;
+                entity.TestStandardId      = dto.TestStandardId;
+                entity.JobId               = dto.JobId;
+                entity.JobNoId             = dto.JobNoId ?? string.Empty;
+                entity.FabricId            = dto.FabricId;
+                entity.JobNo               = dto.JobNo.Trim();
+                entity.Brand               = dto.Brand;
+                entity.EndUse              = dto.EndUse;
+                entity.Counts              = dto.Counts;
+                entity.Dia                 = dto.Dia;
+                entity.Size                = dto.Size;
+                entity.BuyingOffice        = dto.BuyingOffice;
+                entity.Lot                 = dto.Lot;
+                entity.Destination         = dto.Destination;
+                entity.Others              = dto.Others;
+                entity.PrintType           = dto.PrintType;
+                entity.PrintColor          = dto.PrintColor;
+                entity.FusingSpecification  = dto.FusingSpecification;
+                entity.ServiceTime         = dto.ServiceTime;
+                entity.RequireDate         = dto.RequireDate;
+                entity.RequireTime         = dto.RequireTime;
+                entity.ReceivedUserBioId   = dto.ReceivedUserBioId;
+                entity.UpdatedBy           = userBioId;
+                entity.UpdateDate          = DateTime.UtcNow;
 
                 var updateResult = await _repository.UpdateAsync(entity);
                 if (updateResult.IsFailed)
                     return Result.Fail<TestRequestResponseDto>(updateResult.Errors);
 
-                return Result.Ok(MapToResponseDto(entity, jobDetails));
+                var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
+                var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
+
+                return Result.Ok(MapToResponseDto(
+                    entity,
+                    fabricResult.IsSuccess ? fabricResult.Value : null,
+                    comboResult.IsSuccess ? comboResult.Value : null));
             }
             catch (Exception ex)
             {
@@ -305,10 +293,13 @@ namespace Qlabs.Services.Implementation
                 if (updateResult.IsFailed)
                     return Result.Fail<TestRequestResponseDto>(updateResult.Errors);
 
-                var jobResult = await _internalApiService.GetJobNumberAsync(entity.JobNo);
-                var jobDetails = jobResult.IsSuccess ? jobResult.Value : null;
+                var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
+                var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
 
-                return Result.Ok(MapToResponseDto(entity, jobDetails));
+                return Result.Ok(MapToResponseDto(
+                    entity,
+                    fabricResult.IsSuccess ? fabricResult.Value : null,
+                    comboResult.IsSuccess ? comboResult.Value : null));
             }
             catch (Exception ex)
             {
@@ -317,7 +308,7 @@ namespace Qlabs.Services.Implementation
         }
 
         // ------------------------------------------------------------------ //
-        //  SOFT DELETE (Uses repository.UpdateAsync instead of repository delete method)
+        //  SOFT DELETE
         // ------------------------------------------------------------------ //
 
         public async Task<Result> SoftDeleteAsync(int id, int userBioId)
@@ -345,47 +336,56 @@ namespace Qlabs.Services.Implementation
         //  PRIVATE HELPER FOR MERGING DB DATA & INTERNAL API RESPONSE
         // ------------------------------------------------------------------ //
 
-        private static TestRequestResponseDto MapToResponseDto(TestRequest entity, Models.DTOs.JobNumberDto? jobDetails)
+        private static TestRequestResponseDto MapToResponseDto(
+            TestRequest entity,
+            List<FabricDetailsDto>? fabricDetails,
+            OrderComboResponseDto? comboDetails)
         {
+            var header = comboDetails?.JobDetails?.FirstOrDefault();
+
             return new TestRequestResponseDto
             {
-                TestRequestId     = entity.TestRequestId,
-                Status            = entity.Status,
-                BarCode           = entity.BarCode,
-                SampleTypeId       = entity.SampleTypeId,
-                SampleTypeName     = entity.SampleType?.SampleName ?? string.Empty,
-                TestStandardId     = entity.TestStandardId,
-                TestStandardName   = entity.TestStandard?.TestStandardName ?? string.Empty,
-                JobNo              = entity.JobNo,
-                SelectedColor      = entity.SelectedColor,
-                Brand              = entity.Brand,
-                EndUse             = entity.EndUse,
-                Counts             = entity.Counts,
-                Dia                = entity.Dia,
-                Size               = entity.Size,
-                BuyingOffice       = entity.BuyingOffice,
-                Lot                = entity.Lot,
-                Destination        = entity.Destination,
-                Others             = entity.Others,
-                ServiceTime        = entity.ServiceTime,
-                RequireDate        = entity.RequireDate,
-                RequireTime        = entity.RequireTime,
-                ReceivedUserBioId = entity.ReceivedUserBioId,
-                ReceivedDate       = entity.ReceivedDate,
+                TestRequestId       = entity.TestRequestId,
+                Status              = entity.Status,
+                BarCode             = entity.BarCode,
+                SampleTypeId         = entity.SampleTypeId,
+                SampleTypeName       = entity.SampleType?.SampleName ?? string.Empty,
+                TestStandardId       = entity.TestStandardId,
+                TestStandardName     = entity.TestStandard?.TestStandardName ?? string.Empty,
+                JobId               = entity.JobId,
+                JobNoId             = entity.JobNoId,
+                FabricId            = entity.FabricId,
+                JobNo                = entity.JobNo,
+                Brand                = entity.Brand,
+                EndUse               = entity.EndUse,
+                Counts               = entity.Counts,
+                Dia                  = entity.Dia,
+                Size                 = entity.Size,
+                BuyingOffice         = entity.BuyingOffice,
+                Lot                  = entity.Lot,
+                Destination          = entity.Destination,
+                Others               = entity.Others,
+                ServiceTime          = entity.ServiceTime,
+                RequireDate          = entity.RequireDate,
+                RequireTime          = entity.RequireTime,
+                ReceivedUserBioId   = entity.ReceivedUserBioId,
+                ReceivedDate         = entity.ReceivedDate,
 
-                // DB-stored fields (NOT from Internal API)
-                PrintType       = entity.PrintType,
-                PrintColor      = entity.PrintColor,
+                // DB-stored fields
+                PrintType           = entity.PrintType,
+                PrintColor          = entity.PrintColor,
                 FusingSpecification = entity.FusingSpecification,
 
-                // Merged Internal API fields
-                StyleNoName     = jobDetails?.StyleNoName,
-                Buyer           = jobDetails?.Buyer,
-                AgeGroup        = jobDetails?.AgeGroup,
-                FabricType      = jobDetails?.FabricType,
-                RequiredGsm     = jobDetails?.RequiredGsm,
-                FrabicContent   = jobDetails?.FabricContent ?? jobDetails?.FrabicContent,
-                AvailableColors = jobDetails?.Color ?? new List<string>(),
+                // Combined Internal API Objects
+                FabricDetails       = fabricDetails ?? new List<FabricDetailsDto>(),
+                Combos              = comboDetails?.Combos ?? new List<ComboDto>(),
+                JobDetails          = comboDetails?.JobDetails ?? new List<OrderSheetJobDetailDto>(),
+
+                // Mapped helper fields from Internal API Header
+                StyleNo             = header?.StyleNo,
+                StyleNoName         = header?.StyleNo,
+                Buyer               = header?.Buyer,
+                AgeGroup            = header?.AgeGroup,
 
                 // Relationships
                 WashCares = entity.WashCares.Select(w => new WashCareInstructionResponseDto

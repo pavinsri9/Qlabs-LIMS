@@ -31,7 +31,7 @@ namespace Qlabs.Controllers
             }
             return Ok(new
             {
-                Message = "User created successfully",
+                Message = "Successfully saved",
             });
         }
 
@@ -72,7 +72,7 @@ namespace Qlabs.Controllers
                 return NotFound(result.Errors.FirstOrDefault()?.Message ?? "User not found.");
             }
 
-            return Ok(result.Value);
+            return Ok(new { Message = "Successfully updated" });
         }
 
         [HttpDelete("{id}")]
@@ -85,7 +85,7 @@ namespace Qlabs.Controllers
                 return NotFound(result.Errors.FirstOrDefault()?.Message ?? "User not found.");
             }
 
-            return Ok("User deleted successfully");
+            return Ok(new { Message = "User deleted successfully" });
         }
     }
 }

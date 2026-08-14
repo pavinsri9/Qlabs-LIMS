@@ -57,7 +57,7 @@ public class RoleController : BaseController
             return BadRequest(result.Errors.Select(e => e.Message));
         }
 
-        return Ok("Role Created Successfully");
+        return Ok(new { Message = "Successfully saved" });
     }
 
     [HttpPut("{id}")]
@@ -69,7 +69,7 @@ public class RoleController : BaseController
             return NotFound(result.Errors.FirstOrDefault()?.Message ?? "Role not found.");
         }
 
-        return Ok(result.Value);
+        return Ok(new { Message = "Successfully updated" });
     }
     
     [HttpDelete("{id}")]
@@ -81,6 +81,6 @@ public class RoleController : BaseController
             return NotFound(result.Errors.FirstOrDefault()?.Message ?? "Role not found.");
         }
 
-        return Ok("Role deleted successfully");
+        return Ok(new { Message = "Role deleted successfully" });
     }
 }

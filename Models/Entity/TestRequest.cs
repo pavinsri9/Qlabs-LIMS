@@ -18,10 +18,12 @@ namespace Qlabs.Models.Entity
         
         // --- Information Required On Report ---
         public string BarCode { get; set; } = string.Empty;
+        public int JobId { get; set; }
+        public string JobNoId { get; set; } = string.Empty;
+        public int FabricId { get; set; }
         public string JobNo { get; set; } = string.Empty;
         public string? Brand { get; set; }
         public string? EndUse { get; set; }
-        public string SelectedColor { get; set; } = string.Empty;
         public string? Counts { get; set; } = string.Empty;
         public string? Dia { get; set; } = string.Empty;
         public string? Size { get; set; } = string.Empty;

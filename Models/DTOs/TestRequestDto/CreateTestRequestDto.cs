@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
+
 namespace Qlabs.Models.DTOs.TestRequestDto
 {
     public class CreateTestRequestDto
     {
         public int SampleTypeId { get; set; }
         public int TestStandardId { get; set; }
+        public int JobId { get; set; }
+        public string JobNoId { get; set; } = string.Empty;
+        public int FabricId { get; set; }
         public string JobNo { get; set; } = string.Empty;
-        public string SelectedColor { get; set; } = string.Empty;
         public string? Brand { get; set; }
         public string? EndUse { get; set; }
         public string? Counts { get; set; }

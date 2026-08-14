@@ -370,6 +370,9 @@ namespace Qlabs.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<int>("FabricId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("FusingSpecification")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -379,7 +382,15 @@ namespace Qlabs.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
+                    b.Property<int>("JobId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("JobNo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("JobNoId")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -414,11 +425,6 @@ namespace Qlabs.Migrations
 
                     b.Property<int>("SampleTypeId")
                         .HasColumnType("integer");
-
-                    b.Property<string>("SelectedColor")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
 
                     b.Property<int>("ServiceTime")
                         .HasColumnType("integer");

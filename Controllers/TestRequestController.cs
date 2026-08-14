@@ -29,7 +29,7 @@ namespace Qlabs.Controllers
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 
-            return Ok(result.Value);
+            return Ok(new { Message = "Successfully saved" });
         }
 
         // GET /api/TestRequest
@@ -71,7 +71,7 @@ namespace Qlabs.Controllers
                     Message = result.Errors.FirstOrDefault()?.Message ?? "Test request not found."
                 });
 
-            return Ok(result.Value);
+            return Ok(new { Message = "Successfully updated" });
         }
 
         // PUT /api/TestRequest/{id}/status
@@ -86,7 +86,7 @@ namespace Qlabs.Controllers
                     Message = result.Errors.FirstOrDefault()?.Message ?? "Test request not found."
                 });
 
-            return Ok(result.Value);
+            return Ok(new { Message = "Successfully updated" });
         }
 
         // DELETE /api/TestRequest/{id}

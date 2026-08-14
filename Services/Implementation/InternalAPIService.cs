@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -14,8 +15,10 @@ namespace Qlabs.Services.Implementation
     {
         private readonly HttpClient _httpClient;
         private readonly string _departmentApiUrl;
-        private readonly string _jobNumberApiUrl;
-        private readonly string _jobNumberAccessKey;
+        private readonly string _jobNoListApiUrl;
+        private readonly string _fabricDetailsApiUrl;
+        private readonly string _orderComboApiUrl;
+        private readonly string _jobIdAccessKey;
         private readonly string _batchNoApiUrl;
         private readonly string _batchNoAccessKey;
 
@@ -31,17 +34,38 @@ namespace Qlabs.Services.Implementation
             _departmentApiUrl = configuration["InternalApis:DepartmentApiUrl"]
                 ?? "http://sky:777/GlobalData/getall-dept";
 
-            _jobNumberApiUrl = configuration["InternalApis:JobNumberApiUrl"]
-                ?? "http://sky:777/JobNumber";
+            _jobNoListApiUrl = configuration["InternalApis:JobNoListApiUrl"]
+                ?? "http://sky:1014/api/Qlabs/get-order-sheet-jobno-qlab";
 
-            _jobNumberAccessKey = configuration["InternalApis:JobNumberAccessKey"]
-                ?? "fhjbjhfbhjb";
+            _fabricDetailsApiUrl = configuration["InternalApis:FabricDetailsApiUrl"]
+                ?? "http://sky:1014/api/Qlabs/get-order-sheet-fabric-name-list";
+
+            _orderComboApiUrl = configuration["InternalApis:OrderComboApiUrl"]
+                ?? "http://sky:1014/api/Qlabs/get-order-sheet-ordercombo-color-name";
+
+            _jobIdAccessKey = configuration["InternalApis:JobIdAccessKey"]
+                ?? "sgsvfsvd";
 
             _batchNoApiUrl = configuration["InternalApis:BatchNoApiUrl"]
                 ?? "http://sky:1014/api/tna/Get-batch-jobs";
 
             _batchNoAccessKey = configuration["InternalApis:BatchNoAccessKey"]
                 ?? "$eYSdfe4#$$#%GDfw3fddfMySuperSecretSecureCode2024%%Dgrf$Zhirsfd!";
+        }
+
+        private void AddAccessKeyHeaders(HttpRequestMessage request, string accessKey)
+        {
+            if (string.IsNullOrWhiteSpace(accessKey))
+                return;
+
+            request.Headers.TryAddWithoutValidation("AccessKey", accessKey);
+            request.Headers.TryAddWithoutValidation("AccesKey", accessKey);
+            request.Headers.TryAddWithoutValidation("X-Security-Code", accessKey);
+
+            if (accessKey.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                request.Headers.TryAddWithoutValidation("Authorization", accessKey);
+            }
         }
 
         public async Task<Result<List<DepartmentDto>>> GetDepartmentsAsync()
@@ -70,27 +94,12 @@ namespace Qlabs.Services.Implementation
             }
         }
 
-        public async Task<Result<JobNumberDto>> GetJobNumberAsync(string jobNumber)
+        public async Task<Result<List<OrderSheetJobNoDto>>> GetOrderSheetJobNoListAsync()
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(jobNumber))
-                    return Result.Fail<JobNumberDto>("Job number parameter is required.");
-
-                var encoded = Uri.EscapeDataString(jobNumber.Trim());
-                var url = $"{_jobNumberApiUrl}?jobNo={encoded}&jobNumber={encoded}";
-
-                using var request = new HttpRequestMessage(HttpMethod.Get, url);
-                request.Headers.TryAddWithoutValidation("AccessKey", _jobNumberAccessKey);
-                request.Headers.TryAddWithoutValidation("AccesKey", _jobNumberAccessKey);
-                request.Headers.TryAddWithoutValidation("X-Security-Code", _jobNumberAccessKey);
-                if (!string.IsNullOrWhiteSpace(_jobNumberAccessKey))
-                {
-                    var bearerToken = _jobNumberAccessKey.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-                        ? _jobNumberAccessKey
-                        : $"Bearer {_jobNumberAccessKey}";
-                    request.Headers.TryAddWithoutValidation("Authorization", bearerToken);
-                }
+                using var request = new HttpRequestMessage(HttpMethod.Get, _jobNoListApiUrl);
+                AddAccessKeyHeaders(request, _jobIdAccessKey);
 
                 var response = await _httpClient.SendAsync(request);
                 response.EnsureSuccessStatusCode();
@@ -98,40 +107,152 @@ namespace Qlabs.Services.Implementation
                 var content = await response.Content.ReadAsStringAsync();
 
                 if (string.IsNullOrWhiteSpace(content))
-                    return Result.Fail<JobNumberDto>("Job details response was empty.");
+                    return Result.Ok(new List<OrderSheetJobNoDto>());
 
-                JobNumberDto? jobDetails = null;
+                var list = JsonSerializer.Deserialize<List<OrderSheetJobNoDto>>(content, _jsonOptions);
+
+                return Result.Ok(list ?? new List<OrderSheetJobNoDto>());
+            }
+            catch (HttpRequestException ex)
+            {
+                return Result.Fail<List<OrderSheetJobNoDto>>($"JobNo list service is currently unavailable: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<List<OrderSheetJobNoDto>>($"Unexpected error while fetching job number list: {ex.Message}");
+            }
+        }
+
+        public async Task<Result<List<FabricDetailsDto>>> GetFabricDetailsAsync(string jobId)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(jobId))
+                    return Result.Fail<List<FabricDetailsDto>>("Job ID parameter is required.");
+
+                var encodedJobId = Uri.EscapeDataString(jobId.Trim());
+                var url = $"{_fabricDetailsApiUrl}?JobId={encodedJobId}";
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                AddAccessKeyHeaders(request, _jobIdAccessKey);
+
+                var response = await _httpClient.SendAsync(request);
+                response.EnsureSuccessStatusCode();
+
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (string.IsNullOrWhiteSpace(content))
+                    return Result.Ok(new List<FabricDetailsDto>());
+
+                List<FabricDetailsDto> resultList = new List<FabricDetailsDto>();
 
                 using (var doc = JsonDocument.Parse(content))
                 {
                     var root = doc.RootElement;
                     if (root.ValueKind == JsonValueKind.Array)
                     {
-                        var list = JsonSerializer.Deserialize<List<JobNumberDto>>(content, _jsonOptions);
-                        if (list != null && list.Count > 0)
-                        {
-                            jobDetails = list[0];
-                            var allColors = list.Where(x => x.Color != null)
-                                                .SelectMany(x => x.Color)
-                                                .Where(c => !string.IsNullOrWhiteSpace(c))
-                                                .Distinct()
-                                                .ToList();
-                            jobDetails.Color = allColors;
-                        }
+                        var list = JsonSerializer.Deserialize<List<FabricDetailsDto>>(content, _jsonOptions);
+                        if (list != null)
+                            resultList = list;
                     }
                     else if (root.ValueKind == JsonValueKind.Object)
                     {
-                        jobDetails = JsonSerializer.Deserialize<JobNumberDto>(content, _jsonOptions);
+                        var single = JsonSerializer.Deserialize<FabricDetailsDto>(content, _jsonOptions);
+                        if (single != null)
+                            resultList.Add(single);
                     }
                 }
 
-                return jobDetails != null
-                    ? Result.Ok(jobDetails)
-                    : Result.Fail<JobNumberDto>("Failed to deserialize job details.");
+                return Result.Ok(resultList);
             }
             catch (HttpRequestException ex)
             {
-                return Result.Fail<JobNumberDto>($"Job number service is currently unavailable: {ex.Message}");
+                return Result.Fail<List<FabricDetailsDto>>($"Fabric details service is currently unavailable: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<List<FabricDetailsDto>>($"Unexpected error while fetching fabric details: {ex.Message}");
+            }
+        }
+
+        public async Task<Result<OrderComboResponseDto>> GetOrderComboAsync(string jobId, string jobNoId, string fabricId)
+        {
+            try
+            {
+                var queryParams = new List<string>();
+
+                if (!string.IsNullOrWhiteSpace(jobId))
+                    queryParams.Add($"JobId={Uri.EscapeDataString(jobId.Trim())}");
+
+                if (!string.IsNullOrWhiteSpace(jobNoId))
+                    queryParams.Add($"JobNoId={Uri.EscapeDataString(jobNoId.Trim())}");
+
+                if (!string.IsNullOrWhiteSpace(fabricId))
+                    queryParams.Add($"fabricid={Uri.EscapeDataString(fabricId.Trim())}");
+
+                var url = queryParams.Count > 0
+                    ? $"{_orderComboApiUrl}?{string.Join("&", queryParams)}"
+                    : _orderComboApiUrl;
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                AddAccessKeyHeaders(request, _jobIdAccessKey);
+
+                var response = await _httpClient.SendAsync(request);
+                response.EnsureSuccessStatusCode();
+
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (string.IsNullOrWhiteSpace(content))
+                    return Result.Ok(new OrderComboResponseDto());
+
+                var comboResponse = JsonSerializer.Deserialize<OrderComboResponseDto>(content, _jsonOptions);
+
+                return Result.Ok(comboResponse ?? new OrderComboResponseDto());
+            }
+            catch (HttpRequestException ex)
+            {
+                return Result.Fail<OrderComboResponseDto>($"Order combo service is currently unavailable: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<OrderComboResponseDto>($"Unexpected error while fetching order combo: {ex.Message}");
+            }
+        }
+
+        public async Task<Result<JobNumberDto>> GetJobNumberAsync(string jobId)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(jobId))
+                    return Result.Fail<JobNumberDto>("Job ID parameter is required.");
+
+                // Attempt to fetch from OrderCombo API using jobId
+                var comboResult = await GetOrderComboAsync(jobId, "", "");
+                if (comboResult.IsSuccess && comboResult.Value != null)
+                {
+                    var comboData = comboResult.Value;
+                    var detail = comboData.JobDetails?.FirstOrDefault();
+
+                    var colors = comboData.Combos?
+                        .Select(c => c.Name)
+                        .Where(n => !string.IsNullOrWhiteSpace(n))
+                        .Select(n => n!)
+                        .Distinct()
+                        .ToList() ?? new List<string>();
+
+                    var jobDto = new JobNumberDto
+                    {
+                        JobId = detail?.JobId.ToString() ?? jobId,
+                        StyleNo = detail?.StyleNo,
+                        Buyer = detail?.Buyer,
+                        AgeGroup = detail?.AgeGroup,
+                        Color = colors
+                    };
+
+                    return Result.Ok(jobDto);
+                }
+
+                return Result.Fail<JobNumberDto>("Failed to fetch job details from order combo service.");
             }
             catch (Exception ex)
             {
@@ -146,16 +267,7 @@ namespace Qlabs.Services.Implementation
                 var url = _batchNoApiUrl;
 
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
-                request.Headers.TryAddWithoutValidation("AccessKey", _batchNoAccessKey);
-                request.Headers.TryAddWithoutValidation("AccesKey", _batchNoAccessKey);
-                request.Headers.TryAddWithoutValidation("X-Security-Code", _batchNoAccessKey);
-                if (!string.IsNullOrWhiteSpace(_batchNoAccessKey))
-                {
-                    var bearerToken = _batchNoAccessKey.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-                        ? _batchNoAccessKey
-                        : $"Bearer {_batchNoAccessKey}";
-                    request.Headers.TryAddWithoutValidation("Authorization", bearerToken);
-                }
+                AddAccessKeyHeaders(request, _batchNoAccessKey);
 
                 var response = await _httpClient.SendAsync(request);
                 response.EnsureSuccessStatusCode();
