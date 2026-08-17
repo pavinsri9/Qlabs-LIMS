@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Qlabs.Models.Common;
 using Qlabs.Models.Enums;
@@ -15,7 +15,15 @@ namespace Qlabs.Models.Entity
 
         public int TestStandardId { get; set; }
         public virtual TestStandard? TestStandard { get; set; }
-        
+
+        // --- Customer Details ---
+        public int UserBioId { get; set; }
+        public string? ApplicantName { get; set; } = string.Empty;
+        public string? ContactPersonName { get; set; } = string.Empty;
+        public string? Address { get; set; } = string.Empty;
+        public string? Email { get; set; } = string.Empty;
+        public int? ContactNumber { get; set; }
+ 
         // --- Information Required On Report ---
         public string BarCode { get; set; } = string.Empty;
         public int JobId { get; set; }
@@ -34,6 +42,10 @@ namespace Qlabs.Models.Entity
         public string? PrintType { get; set; }
         public string? PrintColor { get; set; }
         public string? FusingSpecification { get; set; }
+        public int? GarmentCareId { get; set; }   
+        public string? GarmentCareValue { get; set; } = string.Empty;
+
+        //Test urgent status//
         public int ServiceTime { get; set; }        
         public DateOnly RequireDate { get; set; } 
         public TimeOnly RequireTime { get; set; } 
@@ -45,5 +57,6 @@ namespace Qlabs.Models.Entity
         public virtual ICollection<WashCareInstruction> WashCares { get; set; } = new List<WashCareInstruction>();
         public virtual ICollection<Test> Tests { get; set; } = new List<Test>();
         public virtual ICollection<CustomerReview> CustomerReviews { get; set; } = new List<CustomerReview>();   
+        public virtual ICollection<ColorFastness> ColorFastnesses { get; set; } = new List<ColorFastness>();
     }
 }

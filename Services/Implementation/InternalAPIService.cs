@@ -21,7 +21,8 @@ namespace Qlabs.Services.Implementation
         private readonly string _jobIdAccessKey;
         private readonly string _batchNoApiUrl;
         private readonly string _batchNoAccessKey;
-
+        private readonly string _usernameApiUrl;
+        private readonly string _usernameAccessKey;
         private static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true
@@ -51,6 +52,12 @@ namespace Qlabs.Services.Implementation
 
             _batchNoAccessKey = configuration["InternalApis:BatchNoAccessKey"]
                 ?? "$eYSdfe4#$$#%GDfw3fddfMySuperSecretSecureCode2024%%Dgrf$Zhirsfd!";
+
+            _usernameApiUrl = configuration["InternalApis:UsernameApiUrl"]
+                ?? "http://sky:290/Auth/get-validate-user-status";
+
+            _usernameAccessKey = configuration["InternalApis:UsernameAccessKey"]
+                ?? "X9K4M72Q8NL5D3VR8T2JA6Z7C";
         }
 
         private void AddAccessKeyHeaders(HttpRequestMessage request, string accessKey)
@@ -260,35 +267,78 @@ namespace Qlabs.Services.Implementation
             }
         }
 
-        public async Task<Result<List<BatchNoDto>>> GetBatchNoAsync()
+        public async Task<Result<UserDetailsDto>> GetNameByBioIdAsync(int userBioId)
         {
             try
             {
-                var url = _batchNoApiUrl;
+                // Param names must match the external API spec exactly: "bioid" and "accesskey" (lowercase)
+                var url = $"{_usernameApiUrl}?accesskey={Uri.EscapeDataString(_usernameAccessKey)}&bioid={userBioId}";
+                var response = await _httpClient.GetAsync(url);
 
-                using var request = new HttpRequestMessage(HttpMethod.Get, url);
-                AddAccessKeyHeaders(request, _batchNoAccessKey);
-
-                var response = await _httpClient.SendAsync(request);
-                response.EnsureSuccessStatusCode();
+                if (!response.IsSuccessStatusCode)
+                {
+                    var errorBody = await response.Content.ReadAsStringAsync();
+                    return Result.Fail<UserDetailsDto>(
+                        $"User service is currently unavailable: {(int)response.StatusCode} {response.ReasonPhrase}. URL: {url}. Body: {errorBody}");
+                }
 
                 var content = await response.Content.ReadAsStringAsync();
 
                 if (string.IsNullOrWhiteSpace(content))
-                    return Result.Ok(new List<BatchNoDto>());
+                    return Result.Ok(new UserDetailsDto());
 
-                var batchDetails = JsonSerializer.Deserialize<List<BatchNoDto>>(content, _jsonOptions);
+                var userDetails = JsonSerializer.Deserialize<UserDetailsDto>(content, _jsonOptions);
 
-                return Result.Ok(batchDetails ?? new List<BatchNoDto>());
+                if (userDetails == null)
+                    return Result.Ok(new UserDetailsDto());
+
+                // EmpStatus "Y" means the employee is inactive / resigned
+                if (string.Equals(userDetails.EmpStatus, "Y", StringComparison.OrdinalIgnoreCase))
+                    return Result.Fail<UserDetailsDto>("Inactive employee.");
+
+                return Result.Ok(userDetails);
             }
             catch (HttpRequestException ex)
             {
-                return Result.Fail<List<BatchNoDto>>($"Batch jobs service is currently unavailable: {ex.Message}");
+                return Result.Fail<UserDetailsDto>($"User service is currently unavailable: {ex.Message}");
             }
             catch (Exception ex)
             {
-                return Result.Fail<List<BatchNoDto>>($"Unexpected error while fetching batch jobs: {ex.Message}");
+                return Result.Fail<UserDetailsDto>($"Unexpected error while getting user details: {ex.Message}");
             }
         }
+
+        
+        // public async Task<Result<List<BatchNoDto>>> GetBatchNoAsync()
+        // {
+        //     try
+        //     {
+        //         var url = _batchNoApiUrl;
+
+        //         using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        //         AddAccessKeyHeaders(request, _batchNoAccessKey);
+
+        //         var response = await _httpClient.SendAsync(request);
+        //         response.EnsureSuccessStatusCode();
+
+        //         var content = await response.Content.ReadAsStringAsync();
+
+        //         if (string.IsNullOrWhiteSpace(content))
+        //             return Result.Ok(new List<BatchNoDto>());
+
+        //         var batchDetails = JsonSerializer.Deserialize<List<BatchNoDto>>(content, _jsonOptions);
+
+        //         return Result.Ok(batchDetails ?? new List<BatchNoDto>());
+        //     }
+        //     catch (HttpRequestException ex)
+        //     {
+        //         return Result.Fail<List<BatchNoDto>>($"Batch jobs service is currently unavailable: {ex.Message}");
+        //     }
+        //     catch (Exception ex)
+        //     {
+        //         return Result.Fail<List<BatchNoDto>>($"Unexpected error while fetching batch jobs: {ex.Message}");
+        //     }
+        // }
+
     }
 }

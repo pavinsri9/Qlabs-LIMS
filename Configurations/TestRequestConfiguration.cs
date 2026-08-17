@@ -1,4 +1,4 @@
-using Qlabs.Configurations.Common;
+﻿using Qlabs.Configurations.Common;
 using Qlabs.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -68,6 +68,22 @@ namespace Qlabs.Configurations
             builder.Property(tr => tr.FusingSpecification)
                 .HasMaxLength(500);
 
+            // Customer Details
+            builder.Property(tr => tr.ApplicantName)
+                .HasMaxLength(200);
+
+            builder.Property(tr => tr.ContactPersonName)
+                .HasMaxLength(200);
+
+            builder.Property(tr => tr.Address)
+                .HasMaxLength(500);
+
+            builder.Property(tr => tr.Email)
+                .HasMaxLength(200);
+
+            builder.Property(tr => tr.GarmentCareValue)
+                .HasMaxLength(500);
+
             // Relationships
             builder.HasOne(tr => tr.SampleType)
                 .WithMany()
@@ -86,6 +102,9 @@ namespace Qlabs.Configurations
                 .WithMany();
 
             builder.HasMany(tr => tr.CustomerReviews)
+                .WithMany();
+
+            builder.HasMany(tr => tr.ColorFastnesses)
                 .WithMany();
         }
     }

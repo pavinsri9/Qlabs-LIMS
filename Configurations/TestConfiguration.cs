@@ -1,4 +1,4 @@
-using Qlabs.Configurations.Common;
+﻿using Qlabs.Configurations.Common;
 using Qlabs.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -21,6 +21,14 @@ namespace Qlabs.Configurations
 
             builder.Property(t => t.Remarks)
                 .HasMaxLength(500);
+
+            // Many Tests can share one ReportTemplate (many-to-one).
+            // Deleting a ReportTemplate NULLs this FK rather than cascading.
+            builder.HasOne(t => t.ReportTemplate)
+                .WithMany()
+                .HasForeignKey(t => t.ReportTemplateId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

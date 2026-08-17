@@ -12,6 +12,7 @@ namespace Qlabs.Services.Interface
         Task<Result<List<FabricDetailsDto>>> GetFabricDetailsAsync(string jobId);
         Task<Result<OrderComboResponseDto>> GetOrderComboAsync(string jobId, string jobNoId, string fabricId);
         Task<Result<JobNumberDto>> GetJobNumberAsync(string jobId);
-        Task<Result<List<BatchNoDto>>> GetBatchNoAsync();
+        // Task<Result<List<BatchNoDto>>> GetBatchNoAsync();
+        Task<Result<UserDetailsDto>> GetNameByBioIdAsync(int userBioId);
     }
 }

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading.Tasks;
 using FluentResults;
 using Qlabs.Models.DTOs.TestDto;
@@ -20,5 +20,8 @@ namespace Qlabs.Repositories.Interface
         Task<Result> UpdateAsync(Test entity);
 
         Task<Result> SoftDeleteAsync(Test entity);
+
+        /// <summary>Returns true if an active (non-deleted) ReportTemplate with this ID exists.</summary>
+        Task<bool> ReportTemplateExistsAsync(int reportTemplateId);
     }
 }

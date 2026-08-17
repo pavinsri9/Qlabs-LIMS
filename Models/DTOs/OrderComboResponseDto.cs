@@ -20,9 +20,6 @@ namespace Qlabs.Models.DTOs
         [JsonPropertyName("jobNoId")]
         public int JobNoId { get; set; }
 
-        [JsonPropertyName("fabricId")]
-        public int FabricId { get; set; }
-
         [JsonPropertyName("jobNo")]
         public string? JobNo { get; set; }
 

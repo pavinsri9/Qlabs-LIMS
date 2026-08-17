@@ -77,5 +77,20 @@ namespace Qlabs.Controllers
 
             return Ok(result.Value);
         }
+
+        [HttpGet("User-name")]
+        public async Task<IActionResult> GetUserName(int userBioId)
+        {
+           
+            var result = await _InternalAPIService.GetNameByBioIdAsync(userBioId);
+
+            if(result.IsFailed)
+            {
+                if(result.Errors.Any(e => e.Message.Contains("unavailable")))
+                    return StatusCode(503, new {Message = result.Errors.FirstOrDefault()?.Message ?? "UserName Service is currently unavialable"});
+                return BadRequest(result.Errors.Select(x => x.Message));
+            }
+            return Ok(result.Value);
+        }
     }
 }

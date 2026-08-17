@@ -32,20 +32,20 @@ namespace Qlabs.Migrations
                 nullable: true);
         }
 
-        /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.DropColumn(
-                name: "FusingSpecification",
-                table: "TestRequests");
+        // /// <inheritdoc />
+        // protected override void Down(MigrationBuilder migrationBuilder)
+        // {
+        //     migrationBuilder.DropColumn(
+        //         name: "FusingSpecification",
+        //         table: "TestRequests");
 
-            migrationBuilder.DropColumn(
-                name: "PrintColor",
-                table: "TestRequests");
+        //     migrationBuilder.DropColumn(
+        //         name: "PrintColor",
+        //         table: "TestRequests");
 
-            migrationBuilder.DropColumn(
-                name: "PrintType",
-                table: "TestRequests");
-        }
+        //     migrationBuilder.DropColumn(
+        //         name: "PrintType",
+        //         table: "TestRequests");
+        // }
     }
 }

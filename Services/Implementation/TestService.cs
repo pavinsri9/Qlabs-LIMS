@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -32,13 +32,22 @@ namespace Qlabs.Services.Implementation
 
                 dto.TestName = dto.TestName.Trim().ToUpper();
 
+                // Validate ReportTemplateId if provided
+                if (dto.ReportTemplateId.HasValue)
+                {
+                    var templateExists = await _repository.ReportTemplateExistsAsync(dto.ReportTemplateId.Value);
+                    if (!templateExists)
+                        return Result.Fail<TestResponseDto>($"ReportTemplate with ID {dto.ReportTemplateId.Value} not found or is inactive.");
+                }
+
                 var entity = new Test
                 {
-                    TestName    = dto.TestName,
-                    Remarks     = dto.Remarks?.Trim(),
-                    CreatedBy   = userBioId,
-                    CreatedDate = DateTime.UtcNow,
-                    IsDelete    = false
+                    TestName         = dto.TestName,
+                    Remarks          = dto.Remarks?.Trim(),
+                    ReportTemplateId = dto.ReportTemplateId,
+                    CreatedBy        = userBioId,
+                    CreatedDate      = DateTime.UtcNow,
+                    IsDelete         = false
                 };
 
                 var createResult = await _repository.CreateAsync(entity);
@@ -110,10 +119,19 @@ namespace Qlabs.Services.Implementation
                 if (entity == null)
                     return Result.Fail<TestResponseDto>("Test not found.");
 
-                entity.TestName   = dto.TestName.Trim();
-                entity.Remarks    = dto.Remarks?.Trim();
-                entity.UpdatedBy  = userBioId;
-                entity.UpdateDate = DateTime.UtcNow;
+                // Validate ReportTemplateId if provided (null clears the mapping)
+                if (dto.ReportTemplateId.HasValue)
+                {
+                    var templateExists = await _repository.ReportTemplateExistsAsync(dto.ReportTemplateId.Value);
+                    if (!templateExists)
+                        return Result.Fail<TestResponseDto>($"ReportTemplate with ID {dto.ReportTemplateId.Value} not found or is inactive.");
+                }
+
+                entity.TestName         = dto.TestName.Trim();
+                entity.Remarks          = dto.Remarks?.Trim();
+                entity.ReportTemplateId = dto.ReportTemplateId;
+                entity.UpdatedBy        = userBioId;
+                entity.UpdateDate       = DateTime.UtcNow;
 
                 var updateResult = await _repository.UpdateAsync(entity);
                 if (updateResult.IsFailed)

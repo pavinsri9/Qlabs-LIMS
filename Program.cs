@@ -1,4 +1,4 @@
-using Qlabs.API.Data;
+﻿using Qlabs.API.Data;
 using Qlabs.Repositories.Implementation;
 using Qlabs.Repositories.Interface;
 using Qlabs.Services.Implementation;
@@ -35,8 +35,6 @@ builder.Services.AddScoped<ICustomerReviewRepository, CustomerReviewRepository>(
 builder.Services.AddScoped<ISampleTypeRepository, SampleTypeRepository>();
 builder.Services.AddScoped<ISampleTypeService, SampleTypeService>();
 
-
-
 builder.Services.AddScoped<ITestRepository, TestRepository>();
 builder.Services.AddScoped<ITestService, TestService>();
 
@@ -48,6 +46,9 @@ builder.Services.AddScoped<ITestStandardService, TestStandardService>();
 
 builder.Services.AddScoped<ITestRequestRepository, TestRequestRepository>();
 builder.Services.AddScoped<ITestRequestService, TestRequestService>();
+
+builder.Services.AddScoped<IColorFastnessRepository, ColorFastnessRepository>();
+builder.Services.AddScoped<IColorFastnessService, ColorFastnessService>();
 
 builder.Services.AddHttpClient<IInternalAPIService, InternalAPIService>();
 

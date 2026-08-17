@@ -1,4 +1,4 @@
-namespace Qlabs.Models.DTOs.TestDto
+﻿namespace Qlabs.Models.DTOs.TestDto
 {
     /// <summary>
     /// POST request body. DepartmentId is NOT accepted from the frontend —
@@ -8,5 +8,10 @@ namespace Qlabs.Models.DTOs.TestDto
     {
         public string TestName { get; set; } = string.Empty;
         public string? Remarks { get; set; }
+
+        /// <summary>
+        /// Optionally assign a ReportTemplate at creation time.
+        /// </summary>
+        public int? ReportTemplateId { get; set; }
     }
 }

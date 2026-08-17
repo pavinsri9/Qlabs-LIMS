@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -52,6 +52,7 @@ namespace Qlabs.Repositories.Implementation
         {
             var records = await _context.Tests
                 .Where(x => !x.IsDelete)
+                .Include(x => x.ReportTemplate)
                 .AsNoTracking()
                 .ToListAsync();
 
@@ -66,6 +67,7 @@ namespace Qlabs.Repositories.Implementation
         {
             var entity = await _context.Tests
                 .Where(x => x.Id == id && !x.IsDelete)
+                .Include(x => x.ReportTemplate)
                 .AsNoTracking()
                 .FirstOrDefaultAsync();
 
@@ -135,15 +137,27 @@ namespace Qlabs.Repositories.Implementation
         }
 
         // ------------------------------------------------------------------ //
+        //  REPORT TEMPLATE EXISTENCE CHECK
+        // ------------------------------------------------------------------ //
+
+        public async Task<bool> ReportTemplateExistsAsync(int reportTemplateId)
+        {
+            return await _context.ReportTemplates
+                .AnyAsync(t => t.Id == reportTemplateId && !t.IsDelete);
+        }
+
+        // ------------------------------------------------------------------ //
         //  PRIVATE HELPER
         // ------------------------------------------------------------------ //
 
         private static TestResponseDto MapToDto(Test entity) =>
             new TestResponseDto
             {
-                Id       = entity.Id,
-                TestName = entity.TestName,
-                Remarks  = entity.Remarks
+                Id                 = entity.Id,
+                TestName           = entity.TestName,
+                Remarks            = entity.Remarks,
+                ReportTemplateId   = entity.ReportTemplateId,
+                ReportTemplateName = entity.ReportTemplate?.Name
             };
     }
 }

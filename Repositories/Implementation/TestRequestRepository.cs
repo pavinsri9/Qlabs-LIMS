@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -18,10 +18,6 @@ namespace Qlabs.Repositories.Implementation
         {
             _context = context;
         }
-
-        // ------------------------------------------------------------------ //
-        //  CREATE
-        // ------------------------------------------------------------------ //
 
         public async Task<Result<TestRequest>> CreateAsync(TestRequest entity)
         {
@@ -43,10 +39,6 @@ namespace Qlabs.Repositories.Implementation
             }
         }
 
-        // ------------------------------------------------------------------ //
-        //  GET ALL
-        // ------------------------------------------------------------------ //
-
         public async Task<IEnumerable<TestRequest>> GetAllAsync()
         {
             return await _context.TestRequests
@@ -56,13 +48,10 @@ namespace Qlabs.Repositories.Implementation
                 .Include(x => x.WashCares)
                 .Include(x => x.Tests)
                 .Include(x => x.CustomerReviews)
+                .Include(x => x.ColorFastnesses)
                 .AsNoTracking()
                 .ToListAsync();
         }
-
-        // ------------------------------------------------------------------ //
-        //  GET BY ID
-        // ------------------------------------------------------------------ //
 
         public async Task<TestRequest?> GetByIdAsync(int id)
         {
@@ -73,12 +62,9 @@ namespace Qlabs.Repositories.Implementation
                 .Include(x => x.WashCares)
                 .Include(x => x.Tests)
                 .Include(x => x.CustomerReviews)
+                .Include(x => x.ColorFastnesses)
                 .FirstOrDefaultAsync();
         }
-
-        // ------------------------------------------------------------------ //
-        //  UPDATE (Used for both updates and soft-delete)
-        // ------------------------------------------------------------------ //
 
         public async Task<Result> UpdateAsync(TestRequest entity)
         {

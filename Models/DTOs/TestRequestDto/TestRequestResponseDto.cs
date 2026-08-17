@@ -1,5 +1,6 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using Qlabs.Models.DTOs.ColorFastnessDto;
 using Qlabs.Models.DTOs.CustomerReviewDto;
 using Qlabs.Models.DTOs.TestDto;
 using Qlabs.Models.DTOs.WashCareInstructionDto;
@@ -17,6 +18,15 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string SampleTypeName { get; set; } = string.Empty;
         public int TestStandardId { get; set; }
         public string TestStandardName { get; set; } = string.Empty;
+
+        // --- Customer Details ---
+        public int UserBioId { get; set; }
+        public string? ApplicantName { get; set; }
+        public string? ContactPersonName { get; set; }
+        public string? Address { get; set; }
+        public string? Email { get; set; }
+        public int? ContactNumber { get; set; }
+
         public int JobId { get; set; }
         public string JobNoId { get; set; } = string.Empty;
         public int FabricId { get; set; }
@@ -33,6 +43,8 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string? PrintType { get; set; }
         public string? PrintColor { get; set; }
         public string? FusingSpecification { get; set; }
+        public int? GarmentCareId { get; set; }
+        public string? GarmentCareValue { get; set; }
         public int ServiceTime { get; set; }
         public DateOnly RequireDate { get; set; }
         public TimeOnly RequireTime { get; set; }
@@ -54,5 +66,6 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public List<WashCareInstructionResponseDto> WashCares { get; set; } = new List<WashCareInstructionResponseDto>();
         public List<TestResponseDto> Tests { get; set; } = new List<TestResponseDto>();
         public List<CustomerReviewResponseDto> CustomerReviews { get; set; } = new List<CustomerReviewResponseDto>();
+        public List<ColorFastnessResponseDto> ColorFastnesses { get; set; } = new List<ColorFastnessResponseDto>();
     }
 }

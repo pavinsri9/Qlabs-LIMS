@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace Qlabs.Models.DTOs.TestRequestDto
@@ -7,6 +7,15 @@ namespace Qlabs.Models.DTOs.TestRequestDto
     {
         public int SampleTypeId { get; set; }
         public int TestStandardId { get; set; }
+
+        // --- Customer Details ---
+        public int UserBioId { get; set; }
+        public string? ApplicantName { get; set; }
+        public string? ContactPersonName { get; set; }
+        public string? Address { get; set; }
+        public string? Email { get; set; }
+        public int? ContactNumber { get; set; }
+
         public int JobId { get; set; }
         public string JobNoId { get; set; } = string.Empty;
         public int FabricId { get; set; }
@@ -23,6 +32,8 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string? PrintType { get; set; }
         public string? PrintColor { get; set; }
         public string? FusingSpecification { get; set; }
+        public int? GarmentCareId { get; set; }
+        public string? GarmentCareValue { get; set; }
         public int ServiceTime { get; set; }
         public DateOnly RequireDate { get; set; }
         public TimeOnly RequireTime { get; set; }
@@ -31,5 +42,6 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public List<int> WashCareIds { get; set; } = new List<int>();
         public List<int> TestIds { get; set; } = new List<int>();
         public List<int> CustomerReviewIds { get; set; } = new List<int>();
+        public List<int> ColorFastnessIds { get; set; } = new List<int>();
     }
 }

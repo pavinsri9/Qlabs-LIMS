@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Qlabs.API.Models.Entites;
 using Qlabs.Models.Entity;
 using Testing_Module.Models.Entity;
@@ -21,6 +21,7 @@ namespace Qlabs.API.Data
         public DbSet<WashCareInstruction> WashCareInstructions { get; set; }
         public DbSet<TestStandard> TestStandards { get; set; }
         public DbSet<TestRequest> TestRequests { get; set; }
+        public DbSet<ColorFastness> ColorFastnesses { get; set; }
 
         
         // --- Menu permission feature ---

@@ -22,6 +22,21 @@ namespace Qlabs.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ColorFastnessTestRequest", b =>
+                {
+                    b.Property<int>("ColorFastnessesColorFastnessId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TestRequestId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ColorFastnessesColorFastnessId", "TestRequestId");
+
+                    b.HasIndex("TestRequestId");
+
+                    b.ToTable("ColorFastnessTestRequest");
+                });
+
             modelBuilder.Entity("CustomerReviewTestRequest", b =>
                 {
                     b.Property<int>("CustomerReviewsCustomerReviewId")
@@ -75,6 +90,41 @@ namespace Qlabs.Migrations
                     b.HasKey("RoleId");
 
                     b.ToTable("Roles", (string)null);
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.ColorFastness", b =>
+                {
+                    b.Property<int>("ColorFastnessId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ColorFastnessId"));
+
+                    b.Property<string>("ColorFastnessName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ColorFastnessId");
+
+                    b.ToTable("ColorFastnesses", (string)null);
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.CustomerReview", b =>
@@ -311,6 +361,9 @@ namespace Qlabs.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<int?>("ReportTemplateId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("TestName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -324,6 +377,8 @@ namespace Qlabs.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ReportTemplateId");
+
                     b.ToTable("Tests", (string)null);
                 });
 
@@ -334,6 +389,14 @@ namespace Qlabs.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("TestRequestId"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ApplicantName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("BarCode")
                         .IsRequired()
@@ -347,6 +410,13 @@ namespace Qlabs.Migrations
                     b.Property<string>("BuyingOffice")
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
+
+                    b.Property<int?>("ContactNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ContactPersonName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("Counts")
                         .HasMaxLength(100)
@@ -366,6 +436,10 @@ namespace Qlabs.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("EndUse")
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
@@ -374,6 +448,13 @@ namespace Qlabs.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("FusingSpecification")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("GarmentCareId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("GarmentCareValue")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
@@ -445,6 +526,9 @@ namespace Qlabs.Migrations
                     b.Property<int?>("UpdatedBy")
                         .HasColumnType("integer");
 
+                    b.Property<int>("UserBioId")
+                        .HasColumnType("integer");
+
                     b.HasKey("TestRequestId");
 
                     b.HasIndex("SampleTypeId");
@@ -497,23 +581,11 @@ namespace Qlabs.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("UsersId"));
 
-                    b.Property<string>("Address")
-                        .HasColumnType("text");
-
-                    b.Property<string>("ApplicantName")
-                        .HasColumnType("text");
-
-                    b.Property<int?>("ContactNumber")
-                        .HasColumnType("integer");
-
                     b.Property<int>("CreatedBy")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Email")
-                        .HasColumnType("text");
 
                     b.Property<bool>("IsDelete")
                         .ValueGeneratedOnAdd()
@@ -973,6 +1045,21 @@ namespace Qlabs.Migrations
                     b.ToTable("TestReports", (string)null);
                 });
 
+            modelBuilder.Entity("ColorFastnessTestRequest", b =>
+                {
+                    b.HasOne("Qlabs.Models.Entity.ColorFastness", null)
+                        .WithMany()
+                        .HasForeignKey("ColorFastnessesColorFastnessId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Qlabs.Models.Entity.TestRequest", null)
+                        .WithMany()
+                        .HasForeignKey("TestRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CustomerReviewTestRequest", b =>
                 {
                     b.HasOne("Qlabs.Models.Entity.CustomerReview", null)
@@ -1024,6 +1111,16 @@ namespace Qlabs.Migrations
                     b.Navigation("role");
 
                     b.Navigation("user");
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.Test", b =>
+                {
+                    b.HasOne("Testing_Module.Models.Entity.ReportTemplate", "ReportTemplate")
+                        .WithMany()
+                        .HasForeignKey("ReportTemplateId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ReportTemplate");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.TestRequest", b =>
