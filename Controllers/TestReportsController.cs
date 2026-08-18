@@ -1,112 +1,97 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Qlabs.Controllers;
 using Testing_Module.Models.DTOs.TestReportDto;
-using Testing_Module.Models.Enums;
 using Testing_Module.Services.Interface;
 
-namespace Testing_Module.Controllers;
-
-[ApiController]
-[Route("api/test-reports")]
-public class TestReportsController : ControllerBase
+namespace Testing_Module.Controllers
 {
-    private readonly IReportService _reportService;
-
-    public TestReportsController(IReportService reportService)
+    // [Authorize]
+    [ApiController]
+    [Route("api/test-reports")]
+    public class TestReportsController : BaseController
     {
-        _reportService = reportService;
-    }
+        private readonly IReportService _reportService;
 
-    [HttpPost]
-    public async Task<IActionResult> CreateReport([FromBody] CreateReportRequestDto dto)
-    {
-        var report = await _reportService.CreateReportAsync(dto);
-        return Ok(new { Message = "Successfully saved" });
-    }
+        public TestReportsController(IReportService reportService)
+        {
+            _reportService = reportService;
+        }
 
-    [HttpGet]
-    public async Task<ActionResult<List<ReportSummaryDto>>> GetReports([FromQuery] int? templateId, [FromQuery] ReportStatus? status)
-    {
-        var reports = await _reportService.GetReportsAsync(templateId, status);
-        return Ok(reports);
-    }
+        // GET api/test-reports/by-barcode/{barCode}
+        [HttpGet("by-barcode/{barCode}")]
+        public async Task<IActionResult> GetReportByBarcode(string barCode)
+        {
+            var result = await _reportService.GetReportByBarcodeAsync(barCode);
+            if (result.IsFailed)
+                return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Test report not found." });
 
-    [HttpGet("{id:int}")]
-    public async Task<ActionResult<ReportDetailDto>> GetReportById(int id)
-    {
-        var report = await _reportService.GetReportByIdAsync(id);
-        return Ok(report);
-    }
+            return Ok(result.Value);
+        }
 
-    [HttpPut("{id:int}")]
-    public async Task<IActionResult> UpdateReportMetadata(int id, [FromBody] UpdateReportMetadataDto dto)
-    {
-        var report = await _reportService.UpdateReportMetadataAsync(id, dto);
-        return Ok(new { Message = "Successfully updated" });
-    }
+        // POST api/test-reports (Save Draft = 0 or Submit Pending = 1)
+        [HttpPost]
+        public async Task<IActionResult> SaveOrSubmitReport([FromBody] CreateOrUpdateTestReportRequestDto dto)
+        {
+            var result = await _reportService.SaveOrSubmitReportAsync(dto, CurrentUserBioId);
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
 
-    [HttpDelete("{id:int}")]
-    public async Task<IActionResult> DeleteReport(int id)
-    {
-        await _reportService.DeleteReportAsync(id);
-        return NoContent();
-    }
+            return Ok(new
+            {
+                Message = "Successfully saved",
+                Data = result.Value
+            });
+        }
 
-    // Secondary Columns
-    [HttpPost("{id:int}/columns")]
-    public async Task<IActionResult> AddSecondaryColumn(int id, [FromBody] AddSecondaryColumnDto dto)
-    {
-        var column = await _reportService.AddSecondaryColumnAsync(id, dto);
-        return Ok(new { Message = "Successfully saved" });
-    }
+        // GET api/test-reports/{id}
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetReportById(int id)
+        {
+            var result = await _reportService.GetReportByIdAsync(id);
+            if (result.IsFailed)
+                return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Test report not found." });
 
-    [HttpPut("{id:int}/columns/{columnId:int}")]
-    public async Task<IActionResult> UpdateReportColumn(int id, int columnId, [FromBody] UpdateReportColumnDto dto)
-    {
-        var column = await _reportService.UpdateReportColumnAsync(id, columnId, dto);
-        return Ok(new { Message = "Successfully updated" });
-    }
+            return Ok(result.Value);
+        }
 
-    [HttpDelete("{id:int}/columns/{columnId:int}")]
-    public async Task<IActionResult> DeleteReportColumn(int id, int columnId)
-    {
-        await _reportService.DeleteReportColumnAsync(id, columnId);
-        return NoContent();
-    }
+        // PATCH api/test-reports/{id}/status (Approve = 2 or Reject = 3)
+        [HttpPatch("{id:int}/status")]
+        public async Task<IActionResult> UpdateReportStatus(int id, [FromBody] UpdateTestReportStatusDto dto)
+        {
+            var result = await _reportService.UpdateReportStatusAsync(id, dto, CurrentUserBioId);
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
 
-    // Secondary Rows
-    [HttpPost("{id:int}/rows")]
-    public async Task<IActionResult> AddSecondaryRow(int id, [FromBody] AddSecondaryRowDto dto)
-    {
-        var row = await _reportService.AddSecondaryRowAsync(id, dto);
-        return Ok(new { Message = "Successfully saved" });
-    }
+            return Ok(new
+            {
+                Message = "Successfully updated status",
+                Data = result.Value
+            });
+        }
 
-    [HttpPut("{id:int}/rows/{rowId:int}")]
-    public async Task<IActionResult> UpdateReportRow(int id, int rowId, [FromBody] UpdateReportRowDto dto)
-    {
-        var row = await _reportService.UpdateReportRowAsync(id, rowId, dto);
-        return Ok(new { Message = "Successfully updated" });
-    }
+        // GET api/test-reports
+        [HttpGet]
+        public async Task<IActionResult> GetReports([FromQuery] int? status, [FromQuery] int? labLocation)
+        {
+            var result = await _reportService.GetReportsAsync(status, labLocation);
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
 
-    [HttpDelete("{id:int}/rows/{rowId:int}")]
-    public async Task<IActionResult> DeleteReportRow(int id, int rowId)
-    {
-        await _reportService.DeleteReportRowAsync(id, rowId);
-        return NoContent();
-    }
+            return Ok(result.Value);
+        }
 
-    // Cell Operations
-    [HttpPut("{id:int}/cells")]
-    public async Task<IActionResult> UpsertBulkCells(int id, [FromBody] BulkCellUpsertDto dto)
-    {
-        await _reportService.UpsertBulkCellsAsync(id, dto);
-        return Ok(new { Message = "Successfully updated" });
-    }
+        // DELETE api/test-reports/{id}
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> DeleteReport(int id)
+        {
+            var result = await _reportService.DeleteReportAsync(id, CurrentUserBioId);
+            if (result.IsFailed)
+                return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Test report not found." });
 
-    [HttpPut("{id:int}/cells/{rowId:int}/{columnId:int}")]
-    public async Task<IActionResult> UpsertSingleCell(int id, int rowId, int columnId, [FromBody] SingleCellUpsertDto dto)
-    {
-        await _reportService.UpsertSingleCellAsync(id, rowId, columnId, dto);
-        return Ok(new { Message = "Successfully updated" });
+            return NoContent();
+        }
     }
 }

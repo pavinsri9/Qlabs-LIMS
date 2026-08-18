@@ -30,9 +30,9 @@ namespace Qlabs.Configurations
                 .IsRequired()
                 .HasConversion<string>();
 
-            builder.HasOne(c => c.Report)
-                .WithMany(r => r.Columns)
-                .HasForeignKey(c => c.ReportId)
+            builder.HasOne(c => c.Section)
+                .WithMany(s => s.Columns)
+                .HasForeignKey(c => c.TestReportSectionId)
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.HasOne<TemplateColumn>()

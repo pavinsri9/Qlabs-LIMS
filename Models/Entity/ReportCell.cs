@@ -1,20 +1,23 @@
 using Qlabs.Models.Common;
 
-namespace Testing_Module.Models.Entity;
-
-public class ReportCell : BaseEntity
+namespace Testing_Module.Models.Entity
 {
-    public int Id { get; set; }
+    public class ReportCell : BaseEntity
+    {
+        public int Id { get; set; }
 
-    public int ReportId { get; set; }
+        public int TestReportSectionId { get; set; }
 
-    public int ReportRowId { get; set; }
+        public virtual TestReportSection Section { get; set; } = default!;
 
-    public ReportRow Row { get; set; } = default!;
+        public int ReportRowId { get; set; }
 
-    public int ReportColumnId { get; set; }
+        public virtual ReportRow Row { get; set; } = default!;
 
-    public ReportColumn Column { get; set; } = default!;
+        public int ReportColumnId { get; set; }
 
-    public string? Value { get; set; }
+        public virtual ReportColumn Column { get; set; } = default!;
+
+        public string? Value { get; set; }
+    }
 }

@@ -1,16 +1,20 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using FluentResults;
+using Qlabs.Models.Enums;
 using Testing_Module.Models.Entity;
-using Testing_Module.Models.Enums;
 
-namespace Testing_Module.Repositories.Interface;
-
-public interface ITestReportRepository
+namespace Testing_Module.Repositories.Interface
 {
-    Task<IEnumerable<TestReport>> GetAllAsync(int? templateId = null, ReportStatus? status = null);
-    Task<TestReport?> GetByIdWithDetailsAsync(int reportId);
-    Task<TestReport?> GetByIdAsync(int reportId);
-    Task<Result<TestReport>> CreateAsync(TestReport report);
-    Task<Result> UpdateAsync(TestReport report);
-    Task<Result> DeleteAsync(int reportId);
-    Task<Result> SaveChangesAsync();
+    public interface ITestReportRepository
+    {
+        Task<IEnumerable<TestReport>> GetAllAsync(TestReportStatus? status = null, LabLocation? labLocation = null);
+        Task<TestReport?> GetByIdWithDetailsAsync(int reportId);
+        Task<TestReport?> GetByBarcodeWithDetailsAsync(string barCode);
+        Task<TestReport?> GetByIdAsync(int reportId);
+        Task<Result<TestReport>> CreateAsync(TestReport report);
+        Task<Result> UpdateAsync(TestReport report);
+        Task<Result> DeleteAsync(int reportId, int userBioId);
+        Task<Result> SaveChangesAsync();
+    }
 }

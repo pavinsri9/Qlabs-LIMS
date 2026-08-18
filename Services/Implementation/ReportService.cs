@@ -1,356 +1,480 @@
-using Qlabs.Exceptions;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using FluentResults;
+using Microsoft.EntityFrameworkCore;
+using Qlabs.API.Data;
+using Qlabs.Models.DTOs;
+using Qlabs.Models.Entity;
+using Qlabs.Models.Enums;
+using Qlabs.Services.Interface;
 using Testing_Module.Models.DTOs.TestReportDto;
 using Testing_Module.Models.Entity;
 using Testing_Module.Models.Enums;
 using Testing_Module.Repositories.Interface;
 using Testing_Module.Services.Interface;
 
-namespace Testing_Module.Services.Implementation;
-
-public class ReportService : IReportService
+namespace Testing_Module.Services.Implementation
 {
-    private readonly ITestReportRepository _reportRepository;
-    private readonly IReportTemplateRepository _templateRepository;
-
-    public ReportService(ITestReportRepository reportRepository, IReportTemplateRepository templateRepository)
+    public class ReportService : IReportService
     {
-        _reportRepository = reportRepository;
-        _templateRepository = templateRepository;
-    }
+        private readonly ITestReportRepository _reportRepository;
+        private readonly IReportTemplateRepository _templateRepository;
+        private readonly IInternalAPIService _internalApiService;
+        private readonly AppDbContext _context;
 
-    public async Task<ReportDetailDto> CreateReportAsync(CreateReportRequestDto dto)
-    {
-        var template = await _templateRepository.GetByIdWithDetailsAsync(dto.TemplateId)
-            ?? throw new NotFoundException($"Template with ID {dto.TemplateId} was not found.");
-
-        var report = new TestReport
+        public ReportService(
+            ITestReportRepository reportRepository,
+            IReportTemplateRepository templateRepository,
+            IInternalAPIService internalApiService,
+            AppDbContext context)
         {
-            TemplateId = template.Id,
-            TemplateVersionUsed = template.Version,
-            Name = dto.Name,
-            CreatedBy = dto.CreatedBy,
-            CreatedDate = DateTime.UtcNow,
-            UpdateDate = DateTime.UtcNow,
-            Status = ReportStatus.Draft
-        };
+            _reportRepository = reportRepository;
+            _templateRepository = templateRepository;
+            _internalApiService = internalApiService;
+            _context = context;
+        }
 
-        // Snapshot clone active primary columns from template
-        report.Columns = template.Columns
-            .Where(c => c.IsActive && !c.IsDelete)
-            .OrderBy(c => c.Sequence)
-            .Select(c => new ReportColumn
+        // ------------------------------------------------------------------ //
+        //  GET REPORT BY BARCODE (With Live ERP & Mapped Templates)
+        // ------------------------------------------------------------------ //
+        public async Task<Result<TestReportDetailResponseDto>> GetReportByBarcodeAsync(string barCode)
+        {
+            try
             {
-                Name = c.Name,
-                DataType = c.DataType,
-                Sequence = c.Sequence,
-                FieldType = FieldType.Primary,
-                SourceTemplateColumnId = c.Id,
-                CreatedDate = DateTime.UtcNow
-            }).ToList();
+                if (string.IsNullOrWhiteSpace(barCode))
+                    return Result.Fail<TestReportDetailResponseDto>("Barcode is required.");
 
-        // Snapshot clone active primary rows from template
-        report.Rows = template.Rows
-            .Where(r => r.IsActive && !r.IsDelete)
-            .OrderBy(r => r.Sequence)
-            .Select(r => new ReportRow
-            {
-                Name = r.Name,
-                Sequence = r.Sequence,
-                FieldType = FieldType.Primary,
-                SourceTemplateRowId = r.Id,
-                CreatedDate = DateTime.UtcNow
-            }).ToList();
+                // 1. Fetch TestRequest with relationships
+                var testRequest = await _context.TestRequests
+                    .Include(tr => tr.SampleType)
+                    .Include(tr => tr.WashCares)
+                    .Include(tr => tr.Tests)
+                        .ThenInclude(t => t.ReportTemplate)
+                            .ThenInclude(tpl => tpl!.Columns)
+                    .Include(tr => tr.Tests)
+                        .ThenInclude(t => t.ReportTemplate)
+                            .ThenInclude(tpl => tpl!.Rows)
+                    .FirstOrDefaultAsync(tr => tr.BarCode == barCode && !tr.IsDelete);
 
-        await _reportRepository.CreateAsync(report);
+                if (testRequest == null)
+                    return Result.Fail<TestReportDetailResponseDto>($"Test request with barcode '{barCode}' was not found.");
 
-        return await GetReportByIdAsync(report.Id);
-    }
+                // 2. Fetch Live ERP Fabric & Combo Details
+                List<FabricDetailsDto>? fabricList = null;
+                OrderComboResponseDto? orderCombo = null;
 
-    public async Task<List<ReportSummaryDto>> GetReportsAsync(int? templateId = null, ReportStatus? status = null)
-    {
-        var reports = await _reportRepository.GetAllAsync(templateId, status);
-
-        return reports.Select(r => new ReportSummaryDto(
-            r.Id,
-            r.TemplateId,
-            r.TemplateVersionUsed,
-            r.Name,
-            r.Status.ToString(),
-            r.CreatedBy,
-            r.CreatedDate,
-            r.UpdateDate)).ToList();
-    }
-
-    public async Task<ReportDetailDto> GetReportByIdAsync(int reportId)
-    {
-        var report = await _reportRepository.GetByIdWithDetailsAsync(reportId)
-            ?? throw new NotFoundException($"Test report with ID {reportId} was not found.");
-
-        return new ReportDetailDto(
-            report.Id,
-            report.TemplateId,
-            report.TemplateVersionUsed,
-            report.Name,
-            report.Status.ToString(),
-            report.CreatedBy,
-            report.CreatedDate,
-            report.UpdateDate,
-            report.Columns.Where(c => !c.IsDelete).Select(c => new ReportColumnDto(c.Id, c.Name, c.DataType.ToString(), c.FieldType.ToString(), c.Sequence)).ToList(),
-            report.Rows.Where(r => !r.IsDelete).Select(r => new ReportRowDto(r.Id, r.Name, r.FieldType.ToString(), r.Sequence)).ToList(),
-            report.Cells.Where(c => !c.IsDelete).Select(c => new ReportCellDto(c.ReportRowId, c.ReportColumnId, c.Value)).ToList()
-        );
-    }
-
-    public async Task<ReportDetailDto> UpdateReportMetadataAsync(int reportId, UpdateReportMetadataDto dto)
-    {
-        var report = await _reportRepository.GetByIdAsync(reportId)
-            ?? throw new NotFoundException($"Test report with ID {reportId} was not found.");
-
-        report.Name = dto.Name;
-        report.Status = dto.Status;
-        report.UpdateDate = DateTime.UtcNow;
-
-        await _reportRepository.UpdateAsync(report);
-        return await GetReportByIdAsync(reportId);
-    }
-
-    public async Task DeleteReportAsync(int reportId)
-    {
-        var result = await _reportRepository.DeleteAsync(reportId);
-        if (result.IsFailed)
-        {
-            throw new NotFoundException(result.Errors.First().Message);
-        }
-    }
-
-    public async Task<ReportColumnDto> AddSecondaryColumnAsync(int reportId, AddSecondaryColumnDto dto)
-    {
-        var report = await _reportRepository.GetByIdWithDetailsAsync(reportId)
-            ?? throw new NotFoundException($"Test report with ID {reportId} was not found.");
-
-        if (report.Columns.Any(c => c.Name.Equals(dto.Name, StringComparison.OrdinalIgnoreCase) && !c.IsDelete))
-        {
-            throw new ConflictException($"Column with name '{dto.Name}' already exists in report.");
-        }
-
-        int maxSeq = report.Columns.Count > 0 ? report.Columns.Max(c => c.Sequence) : 0;
-
-        var column = new ReportColumn
-        {
-            ReportId = reportId,
-            Name = dto.Name,
-            DataType = dto.DataType,
-            Sequence = maxSeq + 1,
-            FieldType = FieldType.Secondary,
-            SourceTemplateColumnId = null,
-            CreatedDate = DateTime.UtcNow
-        };
-
-        report.Columns.Add(column);
-        report.UpdateDate = DateTime.UtcNow;
-
-        await _reportRepository.SaveChangesAsync();
-
-        return new ReportColumnDto(column.Id, column.Name, column.DataType.ToString(), column.FieldType.ToString(), column.Sequence);
-    }
-
-    public async Task<ReportColumnDto> UpdateReportColumnAsync(int reportId, int columnId, UpdateReportColumnDto dto)
-    {
-        var report = await _reportRepository.GetByIdWithDetailsAsync(reportId)
-            ?? throw new NotFoundException($"Test report with ID {reportId} was not found.");
-
-        var column = report.Columns.FirstOrDefault(c => c.Id == columnId && !c.IsDelete)
-            ?? throw new NotFoundException($"Column with ID {columnId} was not found in report {reportId}.");
-
-        if (report.Columns.Any(c => c.Id != columnId && c.Name.Equals(dto.Name, StringComparison.OrdinalIgnoreCase) && !c.IsDelete))
-        {
-            throw new ConflictException($"Column with name '{dto.Name}' already exists in report.");
-        }
-
-        column.Name = dto.Name;
-        column.DataType = dto.DataType;
-        column.Sequence = dto.Sequence;
-        column.UpdateDate = DateTime.UtcNow;
-        report.UpdateDate = DateTime.UtcNow;
-
-        await _reportRepository.SaveChangesAsync();
-
-        return new ReportColumnDto(column.Id, column.Name, column.DataType.ToString(), column.FieldType.ToString(), column.Sequence);
-    }
-
-    public async Task DeleteReportColumnAsync(int reportId, int columnId)
-    {
-        var report = await _reportRepository.GetByIdWithDetailsAsync(reportId)
-            ?? throw new NotFoundException($"Test report with ID {reportId} was not found.");
-
-        var column = report.Columns.FirstOrDefault(c => c.Id == columnId && !c.IsDelete)
-            ?? throw new NotFoundException($"Column with ID {columnId} was not found in report {reportId}.");
-
-        if (column.FieldType == FieldType.Primary)
-        {
-            throw new ConflictException($"Cannot delete primary column '{column.Name}'. Primary columns are cloned from template snapshot and cannot be removed.");
-        }
-
-        column.IsDelete = true;
-        column.UpdateDate = DateTime.UtcNow;
-        report.UpdateDate = DateTime.UtcNow;
-
-        await _reportRepository.SaveChangesAsync();
-    }
-
-    public async Task<ReportRowDto> AddSecondaryRowAsync(int reportId, AddSecondaryRowDto dto)
-    {
-        var report = await _reportRepository.GetByIdWithDetailsAsync(reportId)
-            ?? throw new NotFoundException($"Test report with ID {reportId} was not found.");
-
-        if (report.Rows.Any(r => r.Name.Equals(dto.Name, StringComparison.OrdinalIgnoreCase) && !r.IsDelete))
-        {
-            throw new ConflictException($"Row with name '{dto.Name}' already exists in report.");
-        }
-
-        int maxSeq = report.Rows.Count > 0 ? report.Rows.Max(r => r.Sequence) : 0;
-
-        var row = new ReportRow
-        {
-            ReportId = reportId,
-            Name = dto.Name,
-            Sequence = maxSeq + 1,
-            FieldType = FieldType.Secondary,
-            SourceTemplateRowId = null,
-            CreatedDate = DateTime.UtcNow
-        };
-
-        report.Rows.Add(row);
-        report.UpdateDate = DateTime.UtcNow;
-
-        await _reportRepository.SaveChangesAsync();
-
-        return new ReportRowDto(row.Id, row.Name, row.FieldType.ToString(), row.Sequence);
-    }
-
-    public async Task<ReportRowDto> UpdateReportRowAsync(int reportId, int rowId, UpdateReportRowDto dto)
-    {
-        var report = await _reportRepository.GetByIdWithDetailsAsync(reportId)
-            ?? throw new NotFoundException($"Test report with ID {reportId} was not found.");
-
-        var row = report.Rows.FirstOrDefault(r => r.Id == rowId && !r.IsDelete)
-            ?? throw new NotFoundException($"Row with ID {rowId} was not found in report {reportId}.");
-
-        if (report.Rows.Any(r => r.Id != rowId && r.Name.Equals(dto.Name, StringComparison.OrdinalIgnoreCase) && !r.IsDelete))
-        {
-            throw new ConflictException($"Row with name '{dto.Name}' already exists in report.");
-        }
-
-        row.Name = dto.Name;
-        row.Sequence = dto.Sequence;
-        row.UpdateDate = DateTime.UtcNow;
-        report.UpdateDate = DateTime.UtcNow;
-
-        await _reportRepository.SaveChangesAsync();
-
-        return new ReportRowDto(row.Id, row.Name, row.FieldType.ToString(), row.Sequence);
-    }
-
-    public async Task DeleteReportRowAsync(int reportId, int rowId)
-    {
-        var report = await _reportRepository.GetByIdWithDetailsAsync(reportId)
-            ?? throw new NotFoundException($"Test report with ID {reportId} was not found.");
-
-        var row = report.Rows.FirstOrDefault(r => r.Id == rowId && !r.IsDelete)
-            ?? throw new NotFoundException($"Row with ID {rowId} was not found in report {reportId}.");
-
-        if (row.FieldType == FieldType.Primary)
-        {
-            throw new ConflictException($"Cannot delete primary row '{row.Name}'. Primary rows are cloned from template snapshot and cannot be removed.");
-        }
-
-        row.IsDelete = true;
-        row.UpdateDate = DateTime.UtcNow;
-        report.UpdateDate = DateTime.UtcNow;
-
-        await _reportRepository.SaveChangesAsync();
-    }
-
-    public async Task UpsertBulkCellsAsync(int reportId, BulkCellUpsertDto dto)
-    {
-        var report = await _reportRepository.GetByIdWithDetailsAsync(reportId)
-            ?? throw new NotFoundException($"Test report with ID {reportId} was not found.");
-
-        var validRowIds = report.Rows.Where(r => !r.IsDelete).Select(r => r.Id).ToHashSet();
-        var columnsMap = report.Columns.Where(c => !c.IsDelete).ToDictionary(c => c.Id);
-
-        foreach (var item in dto.Cells)
-        {
-            if (!validRowIds.Contains(item.RowId))
-            {
-                throw new ValidationException($"Row ID {item.RowId} does not belong to report {reportId}.");
-            }
-
-            if (!columnsMap.TryGetValue(item.ColumnId, out var column))
-            {
-                throw new ValidationException($"Column ID {item.ColumnId} does not belong to report {reportId}.");
-            }
-
-            ValidateValueForDataType(item.Value, column.DataType, column.Name);
-
-            var cell = report.Cells.FirstOrDefault(c => c.ReportRowId == item.RowId && c.ReportColumnId == item.ColumnId && !c.IsDelete);
-            if (cell != null)
-            {
-                cell.Value = item.Value;
-                cell.UpdateDate = DateTime.UtcNow;
-            }
-            else
-            {
-                report.Cells.Add(new ReportCell
+                try
                 {
-                    ReportId = reportId,
-                    ReportRowId = item.RowId,
-                    ReportColumnId = item.ColumnId,
-                    Value = item.Value,
-                    CreatedDate = DateTime.UtcNow
-                });
-            }
-        }
+                    var fabricResult = await _internalApiService.GetFabricDetailsAsync(testRequest.JobId.ToString());
+                    if (fabricResult.IsSuccess)
+                        fabricList = fabricResult.Value;
 
-        report.UpdateDate = DateTime.UtcNow;
-        await _reportRepository.SaveChangesAsync();
-    }
-
-    public async Task UpsertSingleCellAsync(int reportId, int rowId, int columnId, SingleCellUpsertDto dto)
-    {
-        await UpsertBulkCellsAsync(reportId, new BulkCellUpsertDto(new List<BulkCellUpsertItemDto>
-        {
-            new BulkCellUpsertItemDto(rowId, columnId, dto.Value)
-        }));
-    }
-
-    private static void ValidateValueForDataType(string? value, ColumnDataType dataType, string colName)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return;
-
-        switch (dataType)
-        {
-            case ColumnDataType.Number:
-                if (!double.TryParse(value, out _))
-                {
-                    throw new ValidationException($"Value '{value}' is invalid for Number column '{colName}'.");
+                    var comboResult = await _internalApiService.GetOrderComboAsync(
+                        testRequest.JobId.ToString(),
+                        testRequest.JobNoId,
+                        testRequest.FabricId.ToString());
+                    if (comboResult.IsSuccess)
+                        orderCombo = comboResult.Value;
                 }
-                break;
-            case ColumnDataType.Date:
-                if (!DateTime.TryParse(value, out _))
+                catch
                 {
-                    throw new ValidationException($"Value '{value}' is invalid for Date column '{colName}'.");
+                    // Fallback gracefully if internal API is temporarily unavailable
                 }
-                break;
-            case ColumnDataType.Boolean:
-                if (!bool.TryParse(value, out _) && value != "0" && value != "1")
+
+                // 3. Match specific fabric details
+                var matchedFabric = fabricList?.FirstOrDefault(f => f.FabricId == testRequest.FabricId)
+                                    ?? fabricList?.FirstOrDefault();
+                var jobHeader = orderCombo?.JobDetails?.FirstOrDefault();
+
+                // 4. Check for existing TestReport in Database
+                var existingReport = await _reportRepository.GetByBarcodeWithDetailsAsync(barCode);
+
+                // 5. Construct Test Sections (from existing report or initialize from Test Templates)
+                var sectionDtos = new List<ReportSectionDetailDto>();
+
+                if (existingReport != null && existingReport.Sections.Any())
                 {
-                    throw new ValidationException($"Value '{value}' is invalid for Boolean column '{colName}'.");
+                    // Map saved sections
+                    foreach (var section in existingReport.Sections.OrderBy(s => s.DisplayOrder))
+                    {
+                        var colDtos = section.Columns
+                            .Where(c => !c.IsDelete)
+                            .OrderBy(c => c.Sequence)
+                            .Select(c => new ReportColumnDto(c.Id, c.Name, c.DataType.ToString(), c.FieldType.ToString(), c.Sequence))
+                            .ToList();
+
+                        var rowDtos = section.Rows
+                            .Where(r => !r.IsDelete)
+                            .OrderBy(r => r.Sequence)
+                            .Select(r => new ReportRowDto(r.Id, r.Name, r.FieldType.ToString(), r.Sequence))
+                            .ToList();
+
+                        var cellDtos = section.Cells
+                            .Where(c => !c.IsDelete)
+                            .Select(c => new ReportCellDto(c.ReportRowId, c.ReportColumnId, c.Value))
+                            .ToList();
+
+                        sectionDtos.Add(new ReportSectionDetailDto(
+                            section.Id,
+                            section.TestId,
+                            section.TestName,
+                            section.TemplateId,
+                            section.Description ?? section.Template?.Description,
+                            colDtos,
+                            rowDtos,
+                            cellDtos
+                        ));
+                    }
                 }
-                break;
-            case ColumnDataType.Text:
-            default:
-                break;
+                else
+                {
+                    // Pre-populate sections dynamically from TestRequest.Tests & mapped templates
+                    int displayOrder = 1;
+                    foreach (var test in testRequest.Tests.Where(t => !t.IsDelete))
+                    {
+                        var template = test.ReportTemplate;
+                        var colDtos = new List<ReportColumnDto>();
+                        var rowDtos = new List<ReportRowDto>();
+                        var cellDtos = new List<ReportCellDto>();
+
+                        if (template != null)
+                        {
+                            colDtos = template.Columns
+                                .Where(c => c.IsActive && !c.IsDelete)
+                                .OrderBy(c => c.Sequence)
+                                .Select(c => new ReportColumnDto(c.Id, c.Name, c.DataType.ToString(), FieldType.Primary.ToString(), c.Sequence))
+                                .ToList();
+
+                            rowDtos = template.Rows
+                                .Where(r => r.IsActive && !r.IsDelete)
+                                .OrderBy(r => r.Sequence)
+                                .Select(r => new ReportRowDto(r.Id, r.Name, FieldType.Primary.ToString(), r.Sequence))
+                                .ToList();
+                        }
+
+                        sectionDtos.Add(new ReportSectionDetailDto(
+                            null,
+                            test.Id,
+                            test.TestName,
+                            template?.Id,
+                            template?.Description,
+                            colDtos,
+                            rowDtos,
+                            cellDtos
+                        ));
+                        displayOrder++;
+                    }
+                }
+
+                // 6. Build Sample Details
+                var sampleDetailsDto = new ReportSampleDetailsDto(
+                    testRequest.JobNo,
+                    jobHeader?.StyleNo,
+                    jobHeader?.Buyer,
+                    jobHeader?.AgeGroup,
+                    orderCombo?.Combos ?? new List<ComboDto>(),
+                    matchedFabric?.Gsm,
+                    matchedFabric?.IsType,
+                    matchedFabric?.FabricFullName,
+                    matchedFabric?.Yarn ?? matchedFabric?.FabricYarn,
+                    matchedFabric?.Ratio,
+                    testRequest.PrintType,
+                    testRequest.WashCares.Select(w => new ReportWashCareDto(
+                        w.GroupId,
+                        w.WashCareInstructionId,
+                        w.WashCareInstructionName
+                    )).ToList()
+                );
+
+                // 7. Build Test Summary
+                var receivedDate = testRequest.ReceivedDate;
+                var approvedDate = existingReport?.ApprovedDate;
+                string testPeriod = approvedDate.HasValue
+                    ? $"{receivedDate:dd/MM/yyyy} to {approvedDate.Value:dd/MM/yyyy}"
+                    : $"In Progress (Received: {receivedDate:dd/MM/yyyy})";
+
+                var testSummaryDto = new ReportTestSummaryDto(
+                    receivedDate,
+                    approvedDate,
+                    testPeriod,
+                    testRequest.SampleType?.SampleName
+                );
+
+                // 8. Assemble Full Response
+                var status = existingReport?.Status ?? TestReportStatus.Draft;
+                var labLocation = existingReport?.LabLocation ?? LabLocation.PanickampalayamPerundurai;
+
+                var response = new TestReportDetailResponseDto(
+                    existingReport?.Id,
+                    testRequest.TestRequestId,
+                    testRequest.BarCode,
+                    (int)status,
+                    status.ToString(),
+                    new LabLocationDto((int)labLocation, "Panickampalayam, Perundurai"),
+                    new ReportCustomerDetailsDto(testRequest.ApplicantName, testRequest.ContactPersonName),
+                    sampleDetailsDto,
+                    testSummaryDto,
+                    existingReport?.CreatedBy ?? testRequest.UserBioId,
+                    existingReport?.ApprovedBy,
+                    existingReport?.ApprovedDate,
+                    sectionDtos
+                );
+
+                return Result.Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<TestReportDetailResponseDto>($"Error loading report by barcode: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        //  SAVE OR SUBMIT REPORT (Draft = 0, Pending = 1)
+        // ------------------------------------------------------------------ //
+        public async Task<Result<TestReportDetailResponseDto>> SaveOrSubmitReportAsync(CreateOrUpdateTestReportRequestDto dto, int userBioId)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(dto.BarCode))
+                    return Result.Fail<TestReportDetailResponseDto>("Barcode is required.");
+
+                var testRequest = await _context.TestRequests
+                    .Include(tr => tr.Tests)
+                        .ThenInclude(t => t.ReportTemplate)
+                            .ThenInclude(tpl => tpl!.Columns)
+                    .Include(tr => tr.Tests)
+                        .ThenInclude(t => t.ReportTemplate)
+                            .ThenInclude(tpl => tpl!.Rows)
+                    .FirstOrDefaultAsync(tr => tr.BarCode == dto.BarCode && !tr.IsDelete);
+
+                if (testRequest == null)
+                    return Result.Fail<TestReportDetailResponseDto>($"Test request with barcode '{dto.BarCode}' was not found.");
+
+                var existingReport = await _reportRepository.GetByBarcodeWithDetailsAsync(dto.BarCode);
+                TestReport report;
+
+                if (existingReport == null)
+                {
+                    report = new TestReport
+                    {
+                        TestRequestId = testRequest.TestRequestId,
+                        BarCode       = dto.BarCode,
+                        LabLocation   = dto.LabLocation,
+                        Status        = dto.Status,
+                        Remarks       = dto.Remarks,
+                        CreatedBy     = userBioId,
+                        CreatedDate   = DateTime.UtcNow,
+                        UpdateDate    = DateTime.UtcNow
+                    };
+                    await _context.TestReports.AddAsync(report);
+                    await _context.SaveChangesAsync();
+                }
+                else
+                {
+                    report = existingReport;
+                    report.LabLocation = dto.LabLocation;
+                    report.Status      = dto.Status;
+                    report.Remarks     = dto.Remarks;
+                    report.UpdatedBy   = userBioId;
+                    report.UpdateDate  = DateTime.UtcNow;
+                }
+
+                // Process Sections and Cells
+                if (dto.Sections != null && dto.Sections.Any())
+                {
+                    int order = 1;
+                    foreach (var sectionDto in dto.Sections)
+                    {
+                        var section = report.Sections.FirstOrDefault(s => s.TestId == sectionDto.TestId);
+                        var testEntity = testRequest.Tests.FirstOrDefault(t => t.Id == sectionDto.TestId);
+                        var template = testEntity?.ReportTemplate;
+
+                        if (section == null)
+                        {
+                            section = new TestReportSection
+                            {
+                                TestReportId         = report.Id,
+                                TestId               = sectionDto.TestId,
+                                TemplateId           = sectionDto.TemplateId ?? template?.Id,
+                                TemplateVersionUsed  = template?.Version ?? 1,
+                                TestName             = testEntity?.TestName ?? "Test",
+                                Description          = template?.Description,
+                                DisplayOrder         = order++,
+                                CreatedBy            = userBioId,
+                                CreatedDate          = DateTime.UtcNow,
+                                UpdateDate           = DateTime.UtcNow
+                            };
+
+                            // Clone columns from template if template exists
+                            if (template != null)
+                            {
+                                section.Columns = template.Columns
+                                    .Where(c => c.IsActive && !c.IsDelete)
+                                    .OrderBy(c => c.Sequence)
+                                    .Select(c => new ReportColumn
+                                    {
+                                        Name                   = c.Name,
+                                        DataType               = c.DataType,
+                                        Sequence               = c.Sequence,
+                                        FieldType              = FieldType.Primary,
+                                        SourceTemplateColumnId = c.Id,
+                                        CreatedBy              = userBioId,
+                                        CreatedDate            = DateTime.UtcNow
+                                    }).ToList();
+
+                                section.Rows = template.Rows
+                                    .Where(r => r.IsActive && !r.IsDelete)
+                                    .OrderBy(r => r.Sequence)
+                                    .Select(r => new ReportRow
+                                    {
+                                        Name                = r.Name,
+                                        Sequence            = r.Sequence,
+                                        FieldType           = FieldType.Primary,
+                                        SourceTemplateRowId = r.Id,
+                                        CreatedBy           = userBioId,
+                                        CreatedDate         = DateTime.UtcNow
+                                    }).ToList();
+                            }
+
+                            _context.TestReportSections.Add(section);
+                            await _context.SaveChangesAsync();
+                        }
+
+                        // Upsert Cells for this Section
+                        if (sectionDto.Cells != null && sectionDto.Cells.Any())
+                        {
+                            foreach (var cellItem in sectionDto.Cells)
+                            {
+                                var existingCell = section.Cells.FirstOrDefault(c =>
+                                    c.ReportRowId == cellItem.RowId && c.ReportColumnId == cellItem.ColumnId);
+
+                                if (existingCell != null)
+                                {
+                                    existingCell.Value      = cellItem.Value;
+                                    existingCell.UpdatedBy  = userBioId;
+                                    existingCell.UpdateDate = DateTime.UtcNow;
+                                }
+                                else
+                                {
+                                    section.Cells.Add(new ReportCell
+                                    {
+                                        TestReportSectionId = section.Id,
+                                        ReportRowId         = cellItem.RowId,
+                                        ReportColumnId      = cellItem.ColumnId,
+                                        Value               = cellItem.Value,
+                                        CreatedBy           = userBioId,
+                                        CreatedDate         = DateTime.UtcNow
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+                return await GetReportByBarcodeAsync(dto.BarCode);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<TestReportDetailResponseDto>($"Error saving report: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        //  GET REPORT BY ID
+        // ------------------------------------------------------------------ //
+        public async Task<Result<TestReportDetailResponseDto>> GetReportByIdAsync(int id)
+        {
+            var report = await _reportRepository.GetByIdAsync(id);
+            if (report == null)
+                return Result.Fail<TestReportDetailResponseDto>($"Test report with ID {id} was not found.");
+
+            return await GetReportByBarcodeAsync(report.BarCode);
+        }
+
+        // ------------------------------------------------------------------ //
+        //  UPDATE REPORT STATUS (Approve / Reject Workflow)
+        // ------------------------------------------------------------------ //
+        public async Task<Result<TestReportDetailResponseDto>> UpdateReportStatusAsync(int id, UpdateTestReportStatusDto dto, int userBioId)
+        {
+            try
+            {
+                var report = await _reportRepository.GetByIdAsync(id);
+                if (report == null)
+                    return Result.Fail<TestReportDetailResponseDto>($"Test report with ID {id} was not found.");
+
+                report.Status     = dto.Status;
+                report.UpdatedBy  = userBioId;
+                report.UpdateDate = DateTime.UtcNow;
+
+                if (!string.IsNullOrWhiteSpace(dto.Remarks))
+                    report.Remarks = dto.Remarks;
+
+                if (dto.Status == TestReportStatus.Approved)
+                {
+                    report.ApprovedBy   = userBioId;
+                    report.ApprovedDate = DateTime.UtcNow;
+                }
+                else if (dto.Status == TestReportStatus.Reject)
+                {
+                    report.ApprovedBy   = userBioId;
+                    report.ApprovedDate = DateTime.UtcNow;
+                }
+
+                await _reportRepository.UpdateAsync(report);
+                return await GetReportByBarcodeAsync(report.BarCode);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<TestReportDetailResponseDto>($"Error updating report status: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        //  GET ALL REPORTS LIST
+        // ------------------------------------------------------------------ //
+        public async Task<Result<List<ReportSummaryDto>>> GetReportsAsync(int? status = null, int? labLocation = null)
+        {
+            try
+            {
+                TestReportStatus? statusEnum = status.HasValue ? (TestReportStatus)status.Value : null;
+                LabLocation? locationEnum    = labLocation.HasValue ? (LabLocation)labLocation.Value : null;
+
+                var reports = await _reportRepository.GetAllAsync(statusEnum, locationEnum);
+
+                var list = reports.Select(r => new ReportSummaryDto(
+                    r.Id,
+                    r.TestRequestId,
+                    r.BarCode,
+                    (int)r.Status,
+                    r.Status.ToString(),
+                    (int)r.LabLocation,
+                    "Panickampalayam, Perundurai",
+                    r.TestRequest?.ApplicantName,
+                    r.TestRequest?.JobNo,
+                    r.CreatedBy,
+                    r.ApprovedBy,
+                    r.ApprovedDate,
+                    r.CreatedDate,
+                    r.UpdateDate
+                )).ToList();
+
+                return Result.Ok(list);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<List<ReportSummaryDto>>($"Error fetching reports: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        //  DELETE REPORT
+        // ------------------------------------------------------------------ //
+        public async Task<Result> DeleteReportAsync(int id, int userBioId)
+        {
+            return await _reportRepository.DeleteAsync(id, userBioId);
         }
     }
 }

@@ -15,32 +15,29 @@ namespace Qlabs.Configurations
 
             builder.HasKey(r => r.Id);
 
-            builder.Property(r => r.Name)
+            builder.Property(r => r.BarCode)
                 .IsRequired()
-                .HasMaxLength(200);
+                .HasMaxLength(100);
+
+            builder.HasIndex(r => r.BarCode);
+
+            builder.Property(r => r.LabLocation)
+                .IsRequired();
 
             builder.Property(r => r.Status)
-                .IsRequired()
-                .HasConversion<string>();
+                .IsRequired();
 
-            builder.HasOne(r => r.Template)
+            builder.Property(r => r.Remarks)
+                .HasMaxLength(1000);
+
+            builder.HasOne(r => r.TestRequest)
                 .WithMany()
-                .HasForeignKey(r => r.TemplateId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .HasForeignKey(r => r.TestRequestId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-            builder.HasMany(r => r.Columns)
-                .WithOne(c => c.Report)
-                .HasForeignKey(c => c.ReportId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            builder.HasMany(r => r.Rows)
-                .WithOne(row => row.Report)
-                .HasForeignKey(row => row.ReportId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            builder.HasMany(r => r.Cells)
-                .WithOne()
-                .HasForeignKey(cell => cell.ReportId)
+            builder.HasMany(r => r.Sections)
+                .WithOne(s => s.Report)
+                .HasForeignKey(s => s.TestReportId)
                 .OnDelete(DeleteBehavior.Cascade);
         }
     }

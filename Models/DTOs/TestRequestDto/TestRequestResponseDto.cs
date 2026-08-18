@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Qlabs.Models.DTOs.ColorFastnessDto;
 using Qlabs.Models.DTOs.CustomerReviewDto;
@@ -54,11 +54,9 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         // --- Combined Internal API Responses ---
         public List<FabricDetailsDto> FabricDetails { get; set; } = new List<FabricDetailsDto>();
         public List<ComboDto> Combos { get; set; } = new List<ComboDto>();
-        public List<OrderSheetJobDetailDto> JobDetails { get; set; } = new List<OrderSheetJobDetailDto>();
 
         // --- Helper Fields mapped from Internal API ---
         public string? StyleNo { get; set; }
-        public string? StyleNoName { get; set; }
         public string? Buyer { get; set; }
         public string? AgeGroup { get; set; }
 

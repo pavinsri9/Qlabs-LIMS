@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Qlabs.API.Models.Entites;
 using Qlabs.Models.Entity;
 using Testing_Module.Models.Entity;
@@ -33,6 +33,7 @@ namespace Qlabs.API.Data
         public DbSet<TemplateColumn> TemplateColumns { get; set; }
         public DbSet<TemplateRow> TemplateRows { get; set; }
         public DbSet<TestReport> TestReports { get; set; }
+        public DbSet<TestReportSection> TestReportSections { get; set; }
         public DbSet<ReportColumn> ReportColumns { get; set; }
         public DbSet<ReportRow> ReportRows { get; set; }
         public DbSet<ReportCell> ReportCells { get; set; }

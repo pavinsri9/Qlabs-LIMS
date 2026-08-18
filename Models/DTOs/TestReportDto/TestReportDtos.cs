@@ -1,95 +1,169 @@
+using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using Qlabs.Models.DTOs;
+using Qlabs.Models.Enums;
 using Testing_Module.Models.Enums;
 
-namespace Testing_Module.Models.DTOs.TestReportDto;
+namespace Testing_Module.Models.DTOs.TestReportDto
+{
+    // --- POST / PUT Request DTOs ---
+    public record CreateOrUpdateTestReportRequestDto(
+        [Required] string BarCode,
+        LabLocation LabLocation = LabLocation.PanickampalayamPerundurai,
+        TestReportStatus Status = TestReportStatus.Draft, // 0 = Draft, 1 = Pending
+        string? Remarks = null,
+        List<SaveTestReportSectionDto>? Sections = null
+    );
 
-public record CreateReportRequestDto(
-    int TemplateId,
-    [Required] [MaxLength(200)] string Name,
-    int CreatedBy = 0
-);
+    public record SaveTestReportSectionDto(
+        int TestId,
+        int? TemplateId,
+        List<BulkCellUpsertItemDto> Cells
+    );
 
-public record UpdateReportMetadataDto(
-    [Required] [MaxLength(200)] string Name,
-    ReportStatus Status
-);
+    public record UpdateTestReportStatusDto(
+        TestReportStatus Status, // 2 = Approved, 3 = Reject
+        string? Remarks = null
+    );
 
-public record AddSecondaryColumnDto(
-    [Required] string Name,
-    ColumnDataType DataType = ColumnDataType.Text
-);
+    public record AddSecondaryColumnDto(
+        [Required] string Name,
+        ColumnDataType DataType = ColumnDataType.Text
+    );
 
-public record UpdateReportColumnDto(
-    [Required] string Name,
-    ColumnDataType DataType,
-    int Sequence
-);
+    public record UpdateReportColumnDto(
+        [Required] string Name,
+        ColumnDataType DataType,
+        int Sequence
+    );
 
-public record AddSecondaryRowDto(
-    [Required] string Name
-);
+    public record AddSecondaryRowDto(
+        [Required] string Name
+    );
 
-public record UpdateReportRowDto(
-    [Required] string Name,
-    int Sequence
-);
+    public record UpdateReportRowDto(
+        [Required] string Name,
+        int Sequence
+    );
 
-public record BulkCellUpsertItemDto(
-    int RowId,
-    int ColumnId,
-    string? Value
-);
+    public record BulkCellUpsertItemDto(
+        int RowId,
+        int ColumnId,
+        string? Value
+    );
 
-public record BulkCellUpsertDto(
-    [Required] List<BulkCellUpsertItemDto> Cells
-);
+    public record BulkCellUpsertDto(
+        [Required] List<BulkCellUpsertItemDto> Cells
+    );
 
-public record SingleCellUpsertDto(
-    string? Value
-);
+    public record SingleCellUpsertDto(
+        string? Value
+    );
 
-public record ReportColumnDto(
-    int Id,
-    string Name,
-    string DataType,
-    string FieldType,
-    int Sequence
-);
+    // --- Detail / Grid Models ---
+    public record ReportColumnDto(
+        int Id,
+        string Name,
+        string DataType,
+        string FieldType,
+        int Sequence
+    );
 
-public record ReportRowDto(
-    int Id,
-    string Name,
-    string FieldType,
-    int Sequence
-);
+    public record ReportRowDto(
+        int Id,
+        string Name,
+        string FieldType,
+        int Sequence
+    );
 
-public record ReportCellDto(
-    int RowId,
-    int ColumnId,
-    string? Value
-);
+    public record ReportCellDto(
+        int RowId,
+        int ColumnId,
+        string? Value
+    );
 
-public record ReportDetailDto(
-    int ReportId,
-    int? TemplateId,
-    int TemplateVersionUsed,
-    string Name,
-    string Status,
-    int CreatedBy,
-    DateTime? CreatedDate,
-    DateTime? UpdateDate,
-    List<ReportColumnDto> Columns,
-    List<ReportRowDto> Rows,
-    List<ReportCellDto> Cells
-);
+    public record ReportSectionDetailDto(
+        int? SectionId,
+        int TestId,
+        string TestName,
+        int? TemplateId,
+        string? Description,
+        List<ReportColumnDto> Columns,
+        List<ReportRowDto> Rows,
+        List<ReportCellDto> Cells
+    );
 
-public record ReportSummaryDto(
-    int Id,
-    int? TemplateId,
-    int TemplateVersionUsed,
-    string Name,
-    string Status,
-    int CreatedBy,
-    DateTime? CreatedDate,
-    DateTime? UpdateDate
-);
+    public record LabLocationDto(
+        int Id,
+        string Name
+    );
+
+    public record ReportCustomerDetailsDto(
+        string? ApplicantName,
+        string? ContactPersonName
+    );
+
+    public record ReportWashCareDto(
+        int GroupId,
+        int WashCareInstructionId,
+        string? WashCareInstructionName
+    );
+
+    public record ReportSampleDetailsDto(
+        string? JobNo,
+        string? StyleNo,
+        string? Buyer,
+        string? AgeGroup,
+        List<ComboDto> Combos,
+        string? Gsm,
+        string? IsType,
+        string? FabricFullName,
+        string? Yarn,
+        string? Ratio,
+        string? PrintType,
+        List<ReportWashCareDto> WashCare
+    );
+
+    public record ReportTestSummaryDto(
+        DateTime ReceivedDate,
+        DateTime? ApprovedDate,
+        string TestPeriod,
+        string? TestStage
+    );
+
+    // --- Main GET Response DTO ---
+    public record TestReportDetailResponseDto(
+        int? ReportId,
+        int TestRequestId,
+        string BarCode,
+        int Status,
+        string StatusText,
+        LabLocationDto LabLocation,
+        ReportCustomerDetailsDto CustomerDetails,
+        ReportSampleDetailsDto SampleDetails,
+        ReportTestSummaryDto TestSummary,
+        int CreatedBy,
+        int? ApprovedBy,
+        DateTime? ApprovedDate,
+        List<ReportSectionDetailDto> TestSections
+    );
+
+    // --- Summary for List Endpoints ---
+    public record ReportSummaryDto(
+        int Id,
+        int TestRequestId,
+        string BarCode,
+        int Status,
+        string StatusText,
+        int LabLocation,
+        string LabLocationName,
+        string? ApplicantName,
+        string? JobNo,
+        int CreatedBy,
+        int? ApprovedBy,
+        DateTime? ApprovedDate,
+        DateTime? CreatedDate,
+        DateTime? UpdateDate
+    );
+}
