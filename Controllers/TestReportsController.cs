@@ -93,5 +93,95 @@ namespace Testing_Module.Controllers
 
             return NoContent();
         }
+
+        // ================================================================== //
+        //  SECONDARY COLUMNS ENDPOINTS
+        // ================================================================== //
+
+        // POST api/test-reports/{reportId}/sections/{sectionId}/columns
+        [HttpPost("{reportId:int}/sections/{sectionId:int}/columns")]
+        public async Task<IActionResult> AddSecondaryColumn(int reportId, int sectionId, [FromBody] AddSecondaryColumnDto dto)
+        {
+            var result = await _reportService.AddSecondaryColumnAsync(reportId, sectionId, dto, CurrentUserBioId);
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(new
+            {
+                Message = "Successfully saved",
+                Data = result.Value
+            });
+        }
+
+        // PUT api/test-reports/{reportId}/sections/{sectionId}/columns/{columnId}
+        [HttpPut("{reportId:int}/sections/{sectionId:int}/columns/{columnId:int}")]
+        public async Task<IActionResult> UpdateReportColumn(int reportId, int sectionId, int columnId, [FromBody] UpdateReportColumnDto dto)
+        {
+            var result = await _reportService.UpdateReportColumnAsync(reportId, sectionId, columnId, dto, CurrentUserBioId);
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(new
+            {
+                Message = "Successfully updated",
+                Data = result.Value
+            });
+        }
+
+        // DELETE api/test-reports/{reportId}/sections/{sectionId}/columns/{columnId}
+        [HttpDelete("{reportId:int}/sections/{sectionId:int}/columns/{columnId:int}")]
+        public async Task<IActionResult> DeleteReportColumn(int reportId, int sectionId, int columnId)
+        {
+            var result = await _reportService.DeleteReportColumnAsync(reportId, sectionId, columnId, CurrentUserBioId);
+            if (result.IsFailed)
+                return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Report column not found." });
+
+            return NoContent();
+        }
+
+        // ================================================================== //
+        //  SECONDARY ROWS ENDPOINTS
+        // ================================================================== //
+
+        // POST api/test-reports/{reportId}/sections/{sectionId}/rows
+        [HttpPost("{reportId:int}/sections/{sectionId:int}/rows")]
+        public async Task<IActionResult> AddSecondaryRow(int reportId, int sectionId, [FromBody] AddSecondaryRowDto dto)
+        {
+            var result = await _reportService.AddSecondaryRowAsync(reportId, sectionId, dto, CurrentUserBioId);
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(new
+            {
+                Message = "Successfully saved",
+                Data = result.Value
+            });
+        }
+
+        // PUT api/test-reports/{reportId}/sections/{sectionId}/rows/{rowId}
+        [HttpPut("{reportId:int}/sections/{sectionId:int}/rows/{rowId:int}")]
+        public async Task<IActionResult> UpdateReportRow(int reportId, int sectionId, int rowId, [FromBody] UpdateReportRowDto dto)
+        {
+            var result = await _reportService.UpdateReportRowAsync(reportId, sectionId, rowId, dto, CurrentUserBioId);
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(new
+            {
+                Message = "Successfully updated",
+                Data = result.Value
+            });
+        }
+
+        // DELETE api/test-reports/{reportId}/sections/{sectionId}/rows/{rowId}
+        [HttpDelete("{reportId:int}/sections/{sectionId:int}/rows/{rowId:int}")]
+        public async Task<IActionResult> DeleteReportRow(int reportId, int sectionId, int rowId)
+        {
+            var result = await _reportService.DeleteReportRowAsync(reportId, sectionId, rowId, CurrentUserBioId);
+            if (result.IsFailed)
+                return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Report row not found." });
+
+            return NoContent();
+        }
     }
 }

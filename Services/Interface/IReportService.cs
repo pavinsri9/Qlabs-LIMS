@@ -13,5 +13,15 @@ namespace Testing_Module.Services.Interface
         Task<Result<TestReportDetailResponseDto>> UpdateReportStatusAsync(int id, UpdateTestReportStatusDto dto, int userBioId);
         Task<Result<List<ReportSummaryDto>>> GetReportsAsync(int? status = null, int? labLocation = null);
         Task<Result> DeleteReportAsync(int id, int userBioId);
+
+        // Secondary Columns Management
+        Task<Result<ReportColumnDto>> AddSecondaryColumnAsync(int reportId, int sectionId, AddSecondaryColumnDto dto, int userBioId);
+        Task<Result<ReportColumnDto>> UpdateReportColumnAsync(int reportId, int sectionId, int columnId, UpdateReportColumnDto dto, int userBioId);
+        Task<Result> DeleteReportColumnAsync(int reportId, int sectionId, int columnId, int userBioId);
+
+        // Secondary Rows Management
+        Task<Result<ReportRowDto>> AddSecondaryRowAsync(int reportId, int sectionId, AddSecondaryRowDto dto, int userBioId);
+        Task<Result<ReportRowDto>> UpdateReportRowAsync(int reportId, int sectionId, int rowId, UpdateReportRowDto dto, int userBioId);
+        Task<Result> DeleteReportRowAsync(int reportId, int sectionId, int rowId, int userBioId);
     }
 }

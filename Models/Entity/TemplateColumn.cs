@@ -12,8 +12,8 @@ public class TemplateColumn : BaseEntity
 
     public ReportTemplate Template { get; set; } = default!;
 
-    [Required]
-    [MaxLength(200)]
+    // [Required]
+    // [MaxLength(200)]
     public string Name { get; set; } = default!;
 
     public ColumnDataType DataType { get; set; } = ColumnDataType.Text;

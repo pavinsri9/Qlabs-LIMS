@@ -714,10 +714,10 @@ namespace Qlabs.Migrations
                     b.Property<int>("ReportColumnId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("ReportId")
+                    b.Property<int>("ReportRowId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("ReportRowId")
+                    b.Property<int>("TestReportSectionId")
                         .HasColumnType("integer");
 
                     b.Property<DateTime?>("UpdateDate")
@@ -733,9 +733,9 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("ReportColumnId");
 
-                    b.HasIndex("ReportId");
+                    b.HasIndex("ReportRowId");
 
-                    b.HasIndex("ReportRowId", "ReportColumnId")
+                    b.HasIndex("TestReportSectionId", "ReportRowId", "ReportColumnId")
                         .IsUnique();
 
                     b.ToTable("ReportCells", (string)null);
@@ -773,13 +773,13 @@ namespace Qlabs.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<int>("ReportId")
-                        .HasColumnType("integer");
-
                     b.Property<int>("Sequence")
                         .HasColumnType("integer");
 
                     b.Property<int?>("SourceTemplateColumnId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TestReportSectionId")
                         .HasColumnType("integer");
 
                     b.Property<DateTime?>("UpdateDate")
@@ -790,9 +790,9 @@ namespace Qlabs.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ReportId");
-
                     b.HasIndex("SourceTemplateColumnId");
+
+                    b.HasIndex("TestReportSectionId");
 
                     b.ToTable("ReportColumns", (string)null);
                 });
@@ -825,13 +825,13 @@ namespace Qlabs.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<int>("ReportId")
-                        .HasColumnType("integer");
-
                     b.Property<int>("Sequence")
                         .HasColumnType("integer");
 
                     b.Property<int?>("SourceTemplateRowId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TestReportSectionId")
                         .HasColumnType("integer");
 
                     b.Property<DateTime?>("UpdateDate")
@@ -842,9 +842,9 @@ namespace Qlabs.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ReportId");
-
                     b.HasIndex("SourceTemplateRowId");
+
+                    b.HasIndex("TestReportSectionId");
 
                     b.ToTable("ReportRows", (string)null);
                 });
@@ -1006,6 +1006,17 @@ namespace Qlabs.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("ApprovedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ApprovedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("BarCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<int>("CreatedBy")
                         .HasColumnType("integer");
 
@@ -1017,19 +1028,75 @@ namespace Qlabs.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                    b.Property<int>("LabLocation")
+                        .HasColumnType("integer");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TestRequestId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BarCode");
+
+                    b.HasIndex("TestRequestId");
+
+                    b.ToTable("TestReports", (string)null);
+                });
+
+            modelBuilder.Entity("Testing_Module.Models.Entity.TestReportSection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<int?>("TemplateId")
                         .HasColumnType("integer");
 
                     b.Property<int>("TemplateVersionUsed")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TestId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TestName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("TestReportId")
                         .HasColumnType("integer");
 
                     b.Property<DateTime?>("UpdateDate")
@@ -1042,7 +1109,11 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("TemplateId");
 
-                    b.ToTable("TestReports", (string)null);
+                    b.HasIndex("TestId");
+
+                    b.HasIndex("TestReportId");
+
+                    b.ToTable("TestReportSections", (string)null);
                 });
 
             modelBuilder.Entity("ColorFastnessTestRequest", b =>
@@ -1180,53 +1251,55 @@ namespace Qlabs.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Testing_Module.Models.Entity.TestReport", null)
-                        .WithMany("Cells")
-                        .HasForeignKey("ReportId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("Testing_Module.Models.Entity.ReportRow", "Row")
                         .WithMany()
                         .HasForeignKey("ReportRowId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Testing_Module.Models.Entity.TestReportSection", "Section")
+                        .WithMany("Cells")
+                        .HasForeignKey("TestReportSectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("Column");
 
                     b.Navigation("Row");
+
+                    b.Navigation("Section");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.ReportColumn", b =>
                 {
-                    b.HasOne("Testing_Module.Models.Entity.TestReport", "Report")
-                        .WithMany("Columns")
-                        .HasForeignKey("ReportId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("Testing_Module.Models.Entity.TemplateColumn", null)
                         .WithMany()
                         .HasForeignKey("SourceTemplateColumnId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.Navigation("Report");
+                    b.HasOne("Testing_Module.Models.Entity.TestReportSection", "Section")
+                        .WithMany("Columns")
+                        .HasForeignKey("TestReportSectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Section");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.ReportRow", b =>
                 {
-                    b.HasOne("Testing_Module.Models.Entity.TestReport", "Report")
-                        .WithMany("Rows")
-                        .HasForeignKey("ReportId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("Testing_Module.Models.Entity.TemplateRow", null)
                         .WithMany()
                         .HasForeignKey("SourceTemplateRowId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.Navigation("Report");
+                    b.HasOne("Testing_Module.Models.Entity.TestReportSection", "Section")
+                        .WithMany("Rows")
+                        .HasForeignKey("TestReportSectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Section");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.TemplateColumn", b =>
@@ -1253,12 +1326,39 @@ namespace Qlabs.Migrations
 
             modelBuilder.Entity("Testing_Module.Models.Entity.TestReport", b =>
                 {
+                    b.HasOne("Qlabs.Models.Entity.TestRequest", "TestRequest")
+                        .WithMany()
+                        .HasForeignKey("TestRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("TestRequest");
+                });
+
+            modelBuilder.Entity("Testing_Module.Models.Entity.TestReportSection", b =>
+                {
                     b.HasOne("Testing_Module.Models.Entity.ReportTemplate", "Template")
                         .WithMany()
                         .HasForeignKey("TemplateId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Qlabs.Models.Entity.Test", "Test")
+                        .WithMany()
+                        .HasForeignKey("TestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Testing_Module.Models.Entity.TestReport", "Report")
+                        .WithMany("Sections")
+                        .HasForeignKey("TestReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Report");
+
                     b.Navigation("Template");
+
+                    b.Navigation("Test");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.ReportTemplate", b =>
@@ -1269,6 +1369,11 @@ namespace Qlabs.Migrations
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.TestReport", b =>
+                {
+                    b.Navigation("Sections");
+                });
+
+            modelBuilder.Entity("Testing_Module.Models.Entity.TestReportSection", b =>
                 {
                     b.Navigation("Cells");
 

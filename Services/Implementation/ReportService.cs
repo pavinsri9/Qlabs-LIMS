@@ -289,7 +289,18 @@ namespace Testing_Module.Services.Implementation
                     {
                         var section = report.Sections.FirstOrDefault(s => s.TestId == sectionDto.TestId);
                         var testEntity = testRequest.Tests.FirstOrDefault(t => t.Id == sectionDto.TestId);
-                        var template = testEntity?.ReportTemplate;
+                        
+                        // Resolve Template: from testEntity or from sectionDto.TemplateId
+                        var templateId = sectionDto.TemplateId ?? testEntity?.ReportTemplateId;
+                        ReportTemplate? template = testEntity?.ReportTemplate;
+
+                        if (template == null && templateId.HasValue)
+                        {
+                            template = await _context.ReportTemplates
+                                .Include(t => t.Columns)
+                                .Include(t => t.Rows)
+                                .FirstOrDefaultAsync(t => t.Id == templateId.Value && !t.IsDelete);
+                        }
 
                         if (section == null)
                         {
@@ -297,7 +308,7 @@ namespace Testing_Module.Services.Implementation
                             {
                                 TestReportId         = report.Id,
                                 TestId               = sectionDto.TestId,
-                                TemplateId           = sectionDto.TemplateId ?? template?.Id,
+                                TemplateId           = template?.Id ?? templateId,
                                 TemplateVersionUsed  = template?.Version ?? 1,
                                 TestName             = testEntity?.TestName ?? "Test",
                                 Description          = template?.Description,
@@ -308,7 +319,7 @@ namespace Testing_Module.Services.Implementation
                             };
 
                             // Clone columns from template if template exists
-                            if (template != null)
+                            if (template != null && template.Columns.Any())
                             {
                                 section.Columns = template.Columns
                                     .Where(c => c.IsActive && !c.IsDelete)
@@ -323,7 +334,11 @@ namespace Testing_Module.Services.Implementation
                                         CreatedBy              = userBioId,
                                         CreatedDate            = DateTime.UtcNow
                                     }).ToList();
+                            }
 
+                            // Clone rows from template if template exists
+                            if (template != null && template.Rows.Any())
+                            {
                                 section.Rows = template.Rows
                                     .Where(r => r.IsActive && !r.IsDelete)
                                     .OrderBy(r => r.Sequence)
@@ -341,14 +356,70 @@ namespace Testing_Module.Services.Implementation
                             _context.TestReportSections.Add(section);
                             await _context.SaveChangesAsync();
                         }
+                        else
+                        {
+                            // If section already exists but has no columns/rows, populate from template
+                            if (!section.Columns.Any(c => !c.IsDelete) && template != null && template.Columns.Any())
+                            {
+                                foreach (var c in template.Columns.Where(c => c.IsActive && !c.IsDelete).OrderBy(c => c.Sequence))
+                                {
+                                    section.Columns.Add(new ReportColumn
+                                    {
+                                        TestReportSectionId    = section.Id,
+                                        Name                   = c.Name,
+                                        DataType               = c.DataType,
+                                        Sequence               = c.Sequence,
+                                        FieldType              = FieldType.Primary,
+                                        SourceTemplateColumnId = c.Id,
+                                        CreatedBy              = userBioId,
+                                        CreatedDate            = DateTime.UtcNow
+                                    });
+                                }
+                            }
+
+                            if (!section.Rows.Any(r => !r.IsDelete) && template != null && template.Rows.Any())
+                            {
+                                foreach (var r in template.Rows.Where(r => r.IsActive && !r.IsDelete).OrderBy(r => r.Sequence))
+                                {
+                                    section.Rows.Add(new ReportRow
+                                    {
+                                        TestReportSectionId = section.Id,
+                                        Name                = r.Name,
+                                        Sequence            = r.Sequence,
+                                        FieldType           = FieldType.Primary,
+                                        SourceTemplateRowId = r.Id,
+                                        CreatedBy           = userBioId,
+                                        CreatedDate         = DateTime.UtcNow
+                                    });
+                                }
+                            }
+
+                            await _context.SaveChangesAsync();
+                        }
 
                         // Upsert Cells for this Section
                         if (sectionDto.Cells != null && sectionDto.Cells.Any())
                         {
+                            var activeRows = section.Rows.Where(r => !r.IsDelete).ToList();
+                            var activeCols = section.Columns.Where(c => !c.IsDelete).ToList();
+
                             foreach (var cellItem in sectionDto.Cells)
                             {
+                                // Resolve target row by ReportRowId or SourceTemplateRowId or Sequence
+                                var targetRow = activeRows.FirstOrDefault(r => r.Id == cellItem.RowId)
+                                             ?? activeRows.FirstOrDefault(r => r.SourceTemplateRowId == cellItem.RowId)
+                                             ?? activeRows.FirstOrDefault(r => r.Sequence == cellItem.RowId);
+
+                                // Resolve target column by ReportColumnId or SourceTemplateColumnId or Sequence
+                                var targetCol = activeCols.FirstOrDefault(c => c.Id == cellItem.ColumnId)
+                                             ?? activeCols.FirstOrDefault(c => c.SourceTemplateColumnId == cellItem.ColumnId)
+                                             ?? activeCols.FirstOrDefault(c => c.Sequence == cellItem.ColumnId);
+
+                                if (targetRow == null || targetCol == null)
+                                    continue; // Skip cell if row or column does not exist in section
+
                                 var existingCell = section.Cells.FirstOrDefault(c =>
-                                    c.ReportRowId == cellItem.RowId && c.ReportColumnId == cellItem.ColumnId);
+                                    c.ReportRowId == targetRow.Id && c.ReportColumnId == targetCol.Id && !c.IsDelete);
 
                                 if (existingCell != null)
                                 {
@@ -361,8 +432,8 @@ namespace Testing_Module.Services.Implementation
                                     section.Cells.Add(new ReportCell
                                     {
                                         TestReportSectionId = section.Id,
-                                        ReportRowId         = cellItem.RowId,
-                                        ReportColumnId      = cellItem.ColumnId,
+                                        ReportRowId         = targetRow.Id,
+                                        ReportColumnId      = targetCol.Id,
                                         Value               = cellItem.Value,
                                         CreatedBy           = userBioId,
                                         CreatedDate         = DateTime.UtcNow
@@ -378,7 +449,9 @@ namespace Testing_Module.Services.Implementation
             }
             catch (Exception ex)
             {
-                return Result.Fail<TestReportDetailResponseDto>($"Error saving report: {ex.Message}");
+                var innerMsg = ex.InnerException?.Message;
+                var detailedError = string.IsNullOrWhiteSpace(innerMsg) ? ex.Message : $"{ex.Message} -> {innerMsg}";
+                return Result.Fail<TestReportDetailResponseDto>($"Error saving report: {detailedError}");
             }
         }
 
@@ -475,6 +548,206 @@ namespace Testing_Module.Services.Implementation
         public async Task<Result> DeleteReportAsync(int id, int userBioId)
         {
             return await _reportRepository.DeleteAsync(id, userBioId);
+        }
+
+        // ------------------------------------------------------------------ //
+        //  SECONDARY COLUMNS MANAGEMENT
+        // ------------------------------------------------------------------ //
+        public async Task<Result<ReportColumnDto>> AddSecondaryColumnAsync(int reportId, int sectionId, AddSecondaryColumnDto dto, int userBioId)
+        {
+            try
+            {
+                var section = await _context.TestReportSections
+                    .Include(s => s.Columns)
+                    .FirstOrDefaultAsync(s => s.Id == sectionId && s.TestReportId == reportId && !s.IsDelete);
+
+                if (section == null)
+                    return Result.Fail<ReportColumnDto>($"Test report section with ID {sectionId} was not found.");
+
+                int nextSeq = section.Columns.Where(c => !c.IsDelete).Any()
+                    ? section.Columns.Where(c => !c.IsDelete).Max(c => c.Sequence) + 1
+                    : 1;
+
+                var col = new ReportColumn
+                {
+                    TestReportSectionId = sectionId,
+                    Name                = dto.Name,
+                    DataType            = dto.DataType,
+                    Sequence            = nextSeq,
+                    FieldType           = FieldType.Secondary,
+                    CreatedBy           = userBioId,
+                    CreatedDate         = DateTime.UtcNow
+                };
+
+                _context.ReportColumns.Add(col);
+                await _context.SaveChangesAsync();
+
+                return Result.Ok(new ReportColumnDto(col.Id, col.Name, col.DataType.ToString(), col.FieldType.ToString(), col.Sequence));
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<ReportColumnDto>($"Error adding secondary column: {ex.Message}");
+            }
+        }
+
+        public async Task<Result<ReportColumnDto>> UpdateReportColumnAsync(int reportId, int sectionId, int columnId, UpdateReportColumnDto dto, int userBioId)
+        {
+            try
+            {
+                var col = await _context.ReportColumns
+                    .FirstOrDefaultAsync(c => c.Id == columnId && c.TestReportSectionId == sectionId && !c.IsDelete);
+
+                if (col == null)
+                    return Result.Fail<ReportColumnDto>($"Report column with ID {columnId} was not found.");
+
+                col.Name       = dto.Name;
+                col.DataType   = dto.DataType;
+                col.Sequence   = dto.Sequence;
+                col.UpdatedBy  = userBioId;
+                col.UpdateDate = DateTime.UtcNow;
+
+                await _context.SaveChangesAsync();
+
+                return Result.Ok(new ReportColumnDto(col.Id, col.Name, col.DataType.ToString(), col.FieldType.ToString(), col.Sequence));
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<ReportColumnDto>($"Error updating report column: {ex.Message}");
+            }
+        }
+
+        public async Task<Result> DeleteReportColumnAsync(int reportId, int sectionId, int columnId, int userBioId)
+        {
+            try
+            {
+                var col = await _context.ReportColumns
+                    .FirstOrDefaultAsync(c => c.Id == columnId && c.TestReportSectionId == sectionId && !c.IsDelete);
+
+                if (col == null)
+                    return Result.Fail($"Report column with ID {columnId} was not found.");
+
+                col.IsDelete   = true;
+                col.UpdatedBy  = userBioId;
+                col.UpdateDate = DateTime.UtcNow;
+
+                // Also soft delete associated cells
+                var cells = await _context.ReportCells
+                    .Where(c => c.ReportColumnId == columnId && !c.IsDelete)
+                    .ToListAsync();
+
+                foreach (var cell in cells)
+                {
+                    cell.IsDelete   = true;
+                    cell.UpdatedBy  = userBioId;
+                    cell.UpdateDate = DateTime.UtcNow;
+                }
+
+                await _context.SaveChangesAsync();
+                return Result.Ok();
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail($"Error deleting report column: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        //  SECONDARY ROWS MANAGEMENT
+        // ------------------------------------------------------------------ //
+        public async Task<Result<ReportRowDto>> AddSecondaryRowAsync(int reportId, int sectionId, AddSecondaryRowDto dto, int userBioId)
+        {
+            try
+            {
+                var section = await _context.TestReportSections
+                    .Include(s => s.Rows)
+                    .FirstOrDefaultAsync(s => s.Id == sectionId && s.TestReportId == reportId && !s.IsDelete);
+
+                if (section == null)
+                    return Result.Fail<ReportRowDto>($"Test report section with ID {sectionId} was not found.");
+
+                int nextSeq = section.Rows.Where(r => !r.IsDelete).Any()
+                    ? section.Rows.Where(r => !r.IsDelete).Max(r => r.Sequence) + 1
+                    : 1;
+
+                var row = new ReportRow
+                {
+                    TestReportSectionId = sectionId,
+                    Name                = dto.Name,
+                    Sequence            = nextSeq,
+                    FieldType           = FieldType.Secondary,
+                    CreatedBy           = userBioId,
+                    CreatedDate         = DateTime.UtcNow
+                };
+
+                _context.ReportRows.Add(row);
+                await _context.SaveChangesAsync();
+
+                return Result.Ok(new ReportRowDto(row.Id, row.Name, row.FieldType.ToString(), row.Sequence));
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<ReportRowDto>($"Error adding secondary row: {ex.Message}");
+            }
+        }
+
+        public async Task<Result<ReportRowDto>> UpdateReportRowAsync(int reportId, int sectionId, int rowId, UpdateReportRowDto dto, int userBioId)
+        {
+            try
+            {
+                var row = await _context.ReportRows
+                    .FirstOrDefaultAsync(r => r.Id == rowId && r.TestReportSectionId == sectionId && !r.IsDelete);
+
+                if (row == null)
+                    return Result.Fail<ReportRowDto>($"Report row with ID {rowId} was not found.");
+
+                row.Name       = dto.Name;
+                row.Sequence   = dto.Sequence;
+                row.UpdatedBy  = userBioId;
+                row.UpdateDate = DateTime.UtcNow;
+
+                await _context.SaveChangesAsync();
+
+                return Result.Ok(new ReportRowDto(row.Id, row.Name, row.FieldType.ToString(), row.Sequence));
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<ReportRowDto>($"Error updating report row: {ex.Message}");
+            }
+        }
+
+        public async Task<Result> DeleteReportRowAsync(int reportId, int sectionId, int rowId, int userBioId)
+        {
+            try
+            {
+                var row = await _context.ReportRows
+                    .FirstOrDefaultAsync(r => r.Id == rowId && r.TestReportSectionId == sectionId && !r.IsDelete);
+
+                if (row == null)
+                    return Result.Fail($"Report row with ID {rowId} was not found.");
+
+                row.IsDelete   = true;
+                row.UpdatedBy  = userBioId;
+                row.UpdateDate = DateTime.UtcNow;
+
+                // Also soft delete associated cells
+                var cells = await _context.ReportCells
+                    .Where(c => c.ReportRowId == rowId && !c.IsDelete)
+                    .ToListAsync();
+
+                foreach (var cell in cells)
+                {
+                    cell.IsDelete   = true;
+                    cell.UpdatedBy  = userBioId;
+                    cell.UpdateDate = DateTime.UtcNow;
+                }
+
+                await _context.SaveChangesAsync();
+                return Result.Ok();
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail($"Error deleting report row: {ex.Message}");
+            }
         }
     }
 }
