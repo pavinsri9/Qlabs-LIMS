@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Qlabs.Models.Common;
 using Qlabs.Models.Enums;
+using Qlabs_Api_main.Models.Entity;
 
 namespace Qlabs.Models.Entity
 {
@@ -16,13 +17,17 @@ namespace Qlabs.Models.Entity
         public int TestStandardId { get; set; }
         public virtual TestStandard? TestStandard { get; set; }
 
+        public int? LevelId { get; set; }
+        public virtual Level? Level { get; set; }
+
         // --- Customer Details ---
         public int UserBioId { get; set; }
-        public string? ApplicantName { get; set; } = string.Empty;
+        public int? ApplicantId { get; set; }
+        public virtual Applicant? Applicant { get; set; }
         public string? ContactPersonName { get; set; } = string.Empty;
         public string? Address { get; set; } = string.Empty;
         public string? Email { get; set; } = string.Empty;
-        public int? ContactNumber { get; set; }
+        public long? ContactNumber { get; set; }
  
         // --- Information Required On Report ---
         public string BarCode { get; set; } = string.Empty;
@@ -44,7 +49,6 @@ namespace Qlabs.Models.Entity
         public string? FusingSpecification { get; set; }
         public int? GarmentCareId { get; set; }   
         public string? GarmentCareValue { get; set; } = string.Empty;
-
         //Test urgent status//
         public int ServiceTime { get; set; }        
         public DateOnly RequireDate { get; set; } 

@@ -6,6 +6,7 @@ using FluentResults;
 using Microsoft.EntityFrameworkCore;
 using Qlabs.API.Data;
 using Qlabs.Models.DTOs;
+using Qlabs.Models.DTOs.ColorFastnessDto;
 using Qlabs.Models.DTOs.CustomerReviewDto;
 using Qlabs.Models.DTOs.TestDto;
 using Qlabs.Models.DTOs.TestRequestDto;
@@ -54,6 +55,22 @@ namespace Qlabs.Services.Implementation
                 if (!testStandardExists)
                     return Result.Fail<TestRequestResponseDto>($"TestStandard with ID {dto.TestStandardId} does not exist.");
 
+                // Validate Level existence if provided
+                if (dto.LevelId.HasValue && dto.LevelId.Value > 0)
+                {
+                    var levelExists = await _context.Levels.AnyAsync(l => l.LevelId == dto.LevelId.Value && !l.IsDelete);
+                    if (!levelExists)
+                        return Result.Fail<TestRequestResponseDto>($"Level with ID {dto.LevelId.Value} does not exist.");
+                }
+
+                // Validate Applicant existence if provided
+                if (dto.ApplicantId.HasValue && dto.ApplicantId.Value > 0)
+                {
+                    var applicantExists = await _context.Applicants.AnyAsync(a => a.ApplicantId == dto.ApplicantId.Value && !a.IsDelete);
+                    if (!applicantExists)
+                        return Result.Fail<TestRequestResponseDto>($"Applicant with ID {dto.ApplicantId.Value} does not exist.");
+                }
+
                 // Load relationships
                 var washCares = await _context.WashCareInstructions
                     .Where(w => dto.WashCareIds.Contains(w.WashCareInstructionId) && !w.IsDelete)
@@ -67,6 +84,10 @@ namespace Qlabs.Services.Implementation
                     .Where(cr => dto.CustomerReviewIds.Contains(cr.CustomerReviewId) && !cr.IsDelete)
                     .ToListAsync();
 
+                var colorFastnesses = await _context.ColorFastnesses
+                    .Where(cf => dto.ColorFastnessIds.Contains(cf.ColorFastnessId) && !cf.IsDelete)
+                    .ToListAsync();
+
                 var barCode = await GenerateBarCodeAsync();
 
                 var entity = new TestRequest
@@ -75,6 +96,18 @@ namespace Qlabs.Services.Implementation
                     BarCode             = barCode,
                     SampleTypeId        = dto.SampleTypeId,
                     TestStandardId      = dto.TestStandardId,
+                    LevelId             = dto.LevelId > 0 ? dto.LevelId : null,
+
+                    // Customer Details
+                    UserBioId           = dto.UserBioId,
+                    ApplicantId         = dto.ApplicantId > 0 ? dto.ApplicantId : null,
+                    ContactPersonName   = dto.ContactPersonName,
+                    Address             = dto.Address,
+                    Email               = dto.Email,
+                    ContactNumber       = dto.ContactNumber,
+                    GarmentCareId       = dto.GarmentCareId,
+                    GarmentCareValue    = dto.GarmentCareValue,
+
                     JobId               = dto.JobId,
                     JobNoId             = dto.JobNoId ?? string.Empty,
                     FabricId            = dto.FabricId,
@@ -101,7 +134,8 @@ namespace Qlabs.Services.Implementation
                     IsDelete            = false,
                     WashCares           = washCares,
                     Tests               = tests,
-                    CustomerReviews     = customerReviews
+                    CustomerReviews     = customerReviews,
+                    ColorFastnesses     = colorFastnesses
                 };
 
                 var createResult = await _repository.CreateAsync(entity);
@@ -213,6 +247,22 @@ namespace Qlabs.Services.Implementation
                 if (!testStandardExists)
                     return Result.Fail<TestRequestResponseDto>($"TestStandard with ID {dto.TestStandardId} does not exist.");
 
+                // Validate Level existence if provided
+                if (dto.LevelId.HasValue && dto.LevelId.Value > 0)
+                {
+                    var levelExists = await _context.Levels.AnyAsync(l => l.LevelId == dto.LevelId.Value && !l.IsDelete);
+                    if (!levelExists)
+                        return Result.Fail<TestRequestResponseDto>($"Level with ID {dto.LevelId.Value} does not exist.");
+                }
+
+                // Validate Applicant existence if provided
+                if (dto.ApplicantId.HasValue && dto.ApplicantId.Value > 0)
+                {
+                    var applicantExists = await _context.Applicants.AnyAsync(a => a.ApplicantId == dto.ApplicantId.Value && !a.IsDelete);
+                    if (!applicantExists)
+                        return Result.Fail<TestRequestResponseDto>($"Applicant with ID {dto.ApplicantId.Value} does not exist.");
+                }
+
                 // Update relationships
                 entity.WashCares = await _context.WashCareInstructions
                     .Where(w => dto.WashCareIds.Contains(w.WashCareInstructionId) && !w.IsDelete)
@@ -226,12 +276,28 @@ namespace Qlabs.Services.Implementation
                     .Where(cr => dto.CustomerReviewIds.Contains(cr.CustomerReviewId) && !cr.IsDelete)
                     .ToListAsync();
 
+                entity.ColorFastnesses = await _context.ColorFastnesses
+                    .Where(cf => dto.ColorFastnessIds.Contains(cf.ColorFastnessId) && !cf.IsDelete)
+                    .ToListAsync();
+
                 if (!string.IsNullOrWhiteSpace(dto.BarCode))
                     entity.BarCode         = dto.BarCode.Trim();
 
                 entity.Status              = dto.Status;
                 entity.SampleTypeId        = dto.SampleTypeId;
                 entity.TestStandardId      = dto.TestStandardId;
+                entity.LevelId             = dto.LevelId > 0 ? dto.LevelId : null;
+
+                // Customer Details
+                entity.UserBioId           = dto.UserBioId;
+                entity.ApplicantId         = dto.ApplicantId > 0 ? dto.ApplicantId : null;
+                entity.ContactPersonName   = dto.ContactPersonName;
+                entity.Address             = dto.Address;
+                entity.Email               = dto.Email;
+                entity.ContactNumber       = dto.ContactNumber;
+                entity.GarmentCareId       = dto.GarmentCareId;
+                entity.GarmentCareValue    = dto.GarmentCareValue;
+
                 entity.JobId               = dto.JobId;
                 entity.JobNoId             = dto.JobNoId ?? string.Empty;
                 entity.FabricId            = dto.FabricId;
@@ -352,6 +418,20 @@ namespace Qlabs.Services.Implementation
                 SampleTypeName       = entity.SampleType?.SampleName ?? string.Empty,
                 TestStandardId       = entity.TestStandardId,
                 TestStandardName     = entity.TestStandard?.TestStandardName ?? string.Empty,
+                LevelId             = entity.LevelId,
+                LevelName           = entity.Level?.LevelName ?? string.Empty,
+
+                // Customer Details
+                UserBioId           = entity.UserBioId,
+                ApplicantId         = entity.ApplicantId,
+                ApplicantName       = entity.Applicant?.ApplicantName ?? string.Empty,
+                ContactPersonName   = entity.ContactPersonName,
+                Address             = entity.Address,
+                Email               = entity.Email,
+                ContactNumber       = entity.ContactNumber,
+                GarmentCareId       = entity.GarmentCareId,
+                GarmentCareValue    = entity.GarmentCareValue,
+
                 JobId               = entity.JobId,
                 JobNoId             = entity.JobNoId,
                 FabricId            = entity.FabricId,
@@ -405,6 +485,12 @@ namespace Qlabs.Services.Implementation
                     CustomerReviewId = cr.CustomerReviewId,
                     Review           = cr.Review,
                     Status           = cr.status
+                }).ToList(),
+
+                ColorFastnesses = entity.ColorFastnesses.Select(cf => new ColorFastnessResponseDto
+                {
+                    ColorFastnessId   = cf.ColorFastnessId,
+                    ColorFastnessName = cf.ColorFastnessName
                 }).ToList()
             };
         }

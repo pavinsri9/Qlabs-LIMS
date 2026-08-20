@@ -10,6 +10,7 @@ namespace Testing_Module.Models.DTOs.TestReportDto
     // --- POST / PUT Request DTOs ---
     public record CreateOrUpdateTestReportRequestDto(
         [Required] string BarCode,
+        string? TestReportNo = null,
         LabLocation LabLocation = LabLocation.PanickampalayamPerundurai,
         TestReportStatus Status = TestReportStatus.Draft, // 0 = Draft, 1 = Pending
         string? Remarks = null,
@@ -137,7 +138,8 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         int? ReportId,
         int TestRequestId,
         string BarCode,
-        int Status,
+        string? TestReportNo,
+        TestReportStatus Status,
         string StatusText,
         LabLocationDto LabLocation,
         ReportCustomerDetailsDto CustomerDetails,
@@ -154,9 +156,10 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         int Id,
         int TestRequestId,
         string BarCode,
-        int Status,
+        string? TestReportNo,
+        TestReportStatus Status,
         string StatusText,
-        int LabLocation,
+        LabLocation LabLocation,
         string LabLocationName,
         string? ApplicantName,
         string? JobNo,

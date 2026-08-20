@@ -18,14 +18,17 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string SampleTypeName { get; set; } = string.Empty;
         public int TestStandardId { get; set; }
         public string TestStandardName { get; set; } = string.Empty;
+        public int? LevelId { get; set; }
+        public string? LevelName { get; set; } = string.Empty;
 
         // --- Customer Details ---
         public int UserBioId { get; set; }
+        public int? ApplicantId { get; set; }
         public string? ApplicantName { get; set; }
         public string? ContactPersonName { get; set; }
         public string? Address { get; set; }
         public string? Email { get; set; }
-        public int? ContactNumber { get; set; }
+        public long? ContactNumber { get; set; }
 
         public int JobId { get; set; }
         public string JobNoId { get; set; } = string.Empty;

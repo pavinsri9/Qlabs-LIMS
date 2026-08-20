@@ -1,4 +1,4 @@
-﻿using Qlabs.Configurations.Common;
+using Qlabs.Configurations.Common;
 using Qlabs.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -30,48 +30,45 @@ namespace Qlabs.Configurations
 
             builder.Property(tr => tr.JobNo)
                 .IsRequired()
-                .HasMaxLength(100);
+                .HasMaxLength(250);
 
             builder.Property(tr => tr.Brand)
-                .HasMaxLength(150);
+                .HasMaxLength(250);
 
             builder.Property(tr => tr.EndUse)
-                .HasMaxLength(150);
+                .HasMaxLength(250);
 
             builder.Property(tr => tr.Counts)
-                .HasMaxLength(100);
+                .HasMaxLength(250);
 
             builder.Property(tr => tr.Dia)
-                .HasMaxLength(100);
+                .HasMaxLength(250);
 
             builder.Property(tr => tr.Size)
-                .HasMaxLength(100);
+                .HasMaxLength(250);
 
             builder.Property(tr => tr.BuyingOffice)
-                .HasMaxLength(150);
+                .HasMaxLength(250);
 
             builder.Property(tr => tr.Lot)
-                .HasMaxLength(100);
+                .HasMaxLength(250);
 
             builder.Property(tr => tr.Destination)
-                .HasMaxLength(150);
+                .HasMaxLength(250);
 
             builder.Property(tr => tr.Others)
                 .HasMaxLength(500);
 
             builder.Property(tr => tr.PrintType)
-                .HasMaxLength(150);
+                .HasMaxLength(250);
 
             builder.Property(tr => tr.PrintColor)
-                .HasMaxLength(150);
+                .HasMaxLength(250);
 
             builder.Property(tr => tr.FusingSpecification)
                 .HasMaxLength(500);
 
             // Customer Details
-            builder.Property(tr => tr.ApplicantName)
-                .HasMaxLength(200);
-
             builder.Property(tr => tr.ContactPersonName)
                 .HasMaxLength(200);
 
@@ -85,6 +82,11 @@ namespace Qlabs.Configurations
                 .HasMaxLength(500);
 
             // Relationships
+            builder.HasOne(tr => tr.Applicant)
+                .WithMany()
+                .HasForeignKey(tr => tr.ApplicantId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             builder.HasOne(tr => tr.SampleType)
                 .WithMany()
                 .HasForeignKey(tr => tr.SampleTypeId)
@@ -93,6 +95,11 @@ namespace Qlabs.Configurations
             builder.HasOne(tr => tr.TestStandard)
                 .WithMany()
                 .HasForeignKey(tr => tr.TestStandardId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(tr => tr.Level)
+                .WithMany()
+                .HasForeignKey(tr => tr.LevelId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasMany(tr => tr.WashCares)

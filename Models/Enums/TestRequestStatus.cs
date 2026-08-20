@@ -3,10 +3,9 @@ namespace Qlabs.Models.Enums
     public enum TestRequestStatus
     {
         Draft = 0,
-        SampleAwait = 1,
-        Received = 2,
-        Rejected = 3,
-        InProcess = 4,
-        Completed = 5 
+        Received = 1,
+        Rejected = 2,
+        InProcess = 3,
+        Completed = 4,
     }
 }

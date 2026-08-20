@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Qlabs.API.Models.Entites;
 using Qlabs.Models.Entity;
+using Qlabs_Api_main.Models.Entity;
 using Testing_Module.Models.Entity;
 
 namespace Qlabs.API.Data
@@ -22,7 +23,8 @@ namespace Qlabs.API.Data
         public DbSet<TestStandard> TestStandards { get; set; }
         public DbSet<TestRequest> TestRequests { get; set; }
         public DbSet<ColorFastness> ColorFastnesses { get; set; }
-
+        public DbSet<Level> Levels {get; set; }
+        public DbSet<Applicant> Applicants { get; set; }
         
         // --- Menu permission feature ---
         public DbSet<Menu> Menus { get; set; }

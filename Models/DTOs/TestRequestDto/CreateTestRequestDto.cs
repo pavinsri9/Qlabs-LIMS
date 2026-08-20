@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Qlabs.Models.DTOs.TestRequestDto
@@ -7,14 +7,15 @@ namespace Qlabs.Models.DTOs.TestRequestDto
     {
         public int SampleTypeId { get; set; }
         public int TestStandardId { get; set; }
+        public int? LevelId { get; set; }
 
         // --- Customer Details ---
         public int UserBioId { get; set; }
-        public string? ApplicantName { get; set; }
+        public int? ApplicantId { get; set; }
         public string? ContactPersonName { get; set; }
         public string? Address { get; set; }
         public string? Email { get; set; }
-        public int? ContactNumber { get; set; }
+        public long? ContactNumber { get; set; }
 
         public int JobId { get; set; }
         public string JobNoId { get; set; } = string.Empty;

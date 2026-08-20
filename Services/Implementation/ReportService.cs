@@ -48,7 +48,10 @@ namespace Testing_Module.Services.Implementation
 
                 // 1. Fetch TestRequest with relationships
                 var testRequest = await _context.TestRequests
+                    .Include(tr => tr.Applicant)
                     .Include(tr => tr.SampleType)
+                    .Include(tr => tr.TestStandard)
+                    .Include(tr => tr.Level)
                     .Include(tr => tr.WashCares)
                     .Include(tr => tr.Tests)
                         .ThenInclude(t => t.ReportTemplate)
@@ -210,10 +213,11 @@ namespace Testing_Module.Services.Implementation
                     existingReport?.Id,
                     testRequest.TestRequestId,
                     testRequest.BarCode,
-                    (int)status,
+                    existingReport?.TestReportNo,
+                    status,
                     status.ToString(),
                     new LabLocationDto((int)labLocation, "Panickampalayam, Perundurai"),
-                    new ReportCustomerDetailsDto(testRequest.ApplicantName, testRequest.ContactPersonName),
+                    new ReportCustomerDetailsDto(testRequest.Applicant?.ApplicantName, testRequest.ContactPersonName),
                     sampleDetailsDto,
                     testSummaryDto,
                     existingReport?.CreatedBy ?? testRequest.UserBioId,
@@ -261,6 +265,7 @@ namespace Testing_Module.Services.Implementation
                     {
                         TestRequestId = testRequest.TestRequestId,
                         BarCode       = dto.BarCode,
+                        TestReportNo  = dto.TestReportNo ?? string.Empty,
                         LabLocation   = dto.LabLocation,
                         Status        = dto.Status,
                         Remarks       = dto.Remarks,
@@ -274,6 +279,10 @@ namespace Testing_Module.Services.Implementation
                 else
                 {
                     report = existingReport;
+                    if (!string.IsNullOrWhiteSpace(dto.TestReportNo))
+                    {
+                        report.TestReportNo = dto.TestReportNo;
+                    }
                     report.LabLocation = dto.LabLocation;
                     report.Status      = dto.Status;
                     report.Remarks     = dto.Remarks;
@@ -521,11 +530,12 @@ namespace Testing_Module.Services.Implementation
                     r.Id,
                     r.TestRequestId,
                     r.BarCode,
-                    (int)r.Status,
+                    r.TestReportNo,
+                    r.Status,
                     r.Status.ToString(),
-                    (int)r.LabLocation,
+                    r.LabLocation,
                     "Panickampalayam, Perundurai",
-                    r.TestRequest?.ApplicantName,
+                    r.TestRequest?.Applicant?.ApplicantName,
                     r.TestRequest?.JobNo,
                     r.CreatedBy,
                     r.ApprovedBy,

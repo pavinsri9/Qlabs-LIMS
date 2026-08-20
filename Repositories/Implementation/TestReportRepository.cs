@@ -50,7 +50,13 @@ namespace Testing_Module.Repositories.Implementation
         {
             return await _context.TestReports
                 .Include(r => r.TestRequest)
+                    .ThenInclude(tr => tr!.Applicant)
+                .Include(r => r.TestRequest)
                     .ThenInclude(tr => tr!.SampleType)
+                .Include(r => r.TestRequest)
+                    .ThenInclude(tr => tr!.TestStandard)
+                .Include(r => r.TestRequest)
+                    .ThenInclude(tr => tr!.Level)
                 .Include(r => r.TestRequest)
                     .ThenInclude(tr => tr!.WashCares)
                 .Include(r => r.TestRequest)
@@ -74,7 +80,13 @@ namespace Testing_Module.Repositories.Implementation
         {
             return await _context.TestReports
                 .Include(r => r.TestRequest)
+                    .ThenInclude(tr => tr!.Applicant)
+                .Include(r => r.TestRequest)
                     .ThenInclude(tr => tr!.SampleType)
+                .Include(r => r.TestRequest)
+                    .ThenInclude(tr => tr!.TestStandard)
+                .Include(r => r.TestRequest)
+                    .ThenInclude(tr => tr!.Level)
                 .Include(r => r.TestRequest)
                     .ThenInclude(tr => tr!.WashCares)
                 .Include(r => r.TestRequest)

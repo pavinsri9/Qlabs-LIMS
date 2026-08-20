@@ -92,6 +92,41 @@ namespace Qlabs.Migrations
                     b.ToTable("Roles", (string)null);
                 });
 
+            modelBuilder.Entity("Qlabs.Models.Entity.Applicant", b =>
+                {
+                    b.Property<int>("ApplicantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ApplicantId"));
+
+                    b.Property<string>("ApplicantName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ApplicantId");
+
+                    b.ToTable("Applicants", (string)null);
+                });
+
             modelBuilder.Entity("Qlabs.Models.Entity.ColorFastness", b =>
                 {
                     b.Property<int>("ColorFastnessId")
@@ -394,9 +429,8 @@ namespace Qlabs.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<string>("ApplicantName")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                    b.Property<int?>("ApplicantId")
+                        .HasColumnType("integer");
 
                     b.Property<string>("BarCode")
                         .IsRequired()
@@ -404,23 +438,23 @@ namespace Qlabs.Migrations
                         .HasColumnType("character varying(50)");
 
                     b.Property<string>("Brand")
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)");
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
                     b.Property<string>("BuyingOffice")
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)");
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
-                    b.Property<int?>("ContactNumber")
-                        .HasColumnType("integer");
+                    b.Property<long?>("ContactNumber")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("ContactPersonName")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
                     b.Property<string>("Counts")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
                     b.Property<int>("CreatedBy")
                         .HasColumnType("integer");
@@ -429,20 +463,20 @@ namespace Qlabs.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Destination")
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)");
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
                     b.Property<string>("Dia")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
                     b.Property<string>("Email")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
                     b.Property<string>("EndUse")
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)");
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
                     b.Property<int>("FabricId")
                         .HasColumnType("integer");
@@ -468,29 +502,32 @@ namespace Qlabs.Migrations
 
                     b.Property<string>("JobNo")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
                     b.Property<string>("JobNoId")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int?>("LevelId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Lot")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
                     b.Property<string>("Others")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
                     b.Property<string>("PrintColor")
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)");
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
                     b.Property<string>("PrintType")
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)");
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
                     b.Property<DateTime>("ReceivedDate")
                         .HasColumnType("timestamp with time zone");
@@ -511,8 +548,8 @@ namespace Qlabs.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("Size")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -530,6 +567,10 @@ namespace Qlabs.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("TestRequestId");
+
+                    b.HasIndex("ApplicantId");
+
+                    b.HasIndex("LevelId");
 
                     b.HasIndex("SampleTypeId");
 
@@ -660,6 +701,41 @@ namespace Qlabs.Migrations
                     b.HasKey("WashCareInstructionId");
 
                     b.ToTable("WashCareInstructions", (string)null);
+                });
+
+            modelBuilder.Entity("Qlabs_Api_main.Models.Entity.Level", b =>
+                {
+                    b.Property<int>("LevelId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("LevelId"));
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("LevelName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("LevelId");
+
+                    b.ToTable("Levels", (string)null);
                 });
 
             modelBuilder.Entity("TestRequestWashCareInstruction", b =>
@@ -1038,6 +1114,11 @@ namespace Qlabs.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
+                    b.Property<string>("TestReportNo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<int>("TestRequestId")
                         .HasColumnType("integer");
 
@@ -1196,6 +1277,16 @@ namespace Qlabs.Migrations
 
             modelBuilder.Entity("Qlabs.Models.Entity.TestRequest", b =>
                 {
+                    b.HasOne("Qlabs.Models.Entity.Applicant", "Applicant")
+                        .WithMany()
+                        .HasForeignKey("ApplicantId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Qlabs_Api_main.Models.Entity.Level", "Level")
+                        .WithMany()
+                        .HasForeignKey("LevelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Qlabs.Models.Entity.SampleType", "SampleType")
                         .WithMany()
                         .HasForeignKey("SampleTypeId")
@@ -1207,6 +1298,10 @@ namespace Qlabs.Migrations
                         .HasForeignKey("TestStandardId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Applicant");
+
+                    b.Navigation("Level");
 
                     b.Navigation("SampleType");
 

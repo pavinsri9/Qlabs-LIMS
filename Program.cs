@@ -1,4 +1,4 @@
-﻿using Qlabs.API.Data;
+using Qlabs.API.Data;
 using Qlabs.Repositories.Implementation;
 using Qlabs.Repositories.Interface;
 using Qlabs.Services.Implementation;
@@ -14,9 +14,15 @@ using Testing_Module.Repositories.Interface;
 using Testing_Module.Services.Implementation;
 using Testing_Module.Services.Interface;
 
+using System.Text.Json.Serialization;
+
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();
 builder.Services.AddScoped<IRoleService, RoleService>();
@@ -49,6 +55,12 @@ builder.Services.AddScoped<ITestRequestService, TestRequestService>();
 
 builder.Services.AddScoped<IColorFastnessRepository, ColorFastnessRepository>();
 builder.Services.AddScoped<IColorFastnessService, ColorFastnessService>();
+
+builder.Services.AddScoped<ILevelRepository, LevelRepository>();
+builder.Services.AddScoped<ILevelService, LevelService>();
+
+builder.Services.AddScoped<IApplicantRepository, ApplicantRepository>();
+builder.Services.AddScoped<IApplicantService, ApplicantService>();
 
 builder.Services.AddHttpClient<IInternalAPIService, InternalAPIService>();
 
