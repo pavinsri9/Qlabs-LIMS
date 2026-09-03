@@ -554,6 +554,11 @@ namespace Qlabs.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
+                    b.Property<string>("TestReportNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<int>("TestStandardId")
                         .HasColumnType("integer");
 
@@ -1113,11 +1118,6 @@ namespace Qlabs.Migrations
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
-
-                    b.Property<string>("TestReportNo")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
 
                     b.Property<int>("TestRequestId")
                         .HasColumnType("integer");

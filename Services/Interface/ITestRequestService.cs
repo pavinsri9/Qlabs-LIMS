@@ -14,5 +14,6 @@ namespace Qlabs.Services.Interface
         Task<Result<TestRequestResponseDto>> UpdateAsync(int id, UpdateTestRequestDto dto, int userBioId);
         Task<Result<TestRequestResponseDto>> UpdateStatusAsync(int id, TestRequestStatus status, int userBioId);
         Task<Result> SoftDeleteAsync(int id, int userBioId);
+        Task<Result<List<TestReportNumberLookupDto>>> GetAllTestReportNumbersAsync();
     }
 }

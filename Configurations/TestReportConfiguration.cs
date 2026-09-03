@@ -21,9 +21,6 @@ namespace Qlabs.Configurations
 
             builder.HasIndex(r => r.BarCode);
 
-            builder.Property(r => r.TestReportNo)
-                .HasMaxLength(100);
-
             builder.Property(r => r.LabLocation)
                 .IsRequired();
 

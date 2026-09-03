@@ -78,7 +78,12 @@ namespace Testing_Module.Repositories.Implementation
 
         public async Task<TestReport?> GetByBarcodeWithDetailsAsync(string barCode)
         {
-            return await _context.TestReports
+            return await GetByBarcodeOrRequestIdWithDetailsAsync(barCode, null);
+        }
+
+        public async Task<TestReport?> GetByBarcodeOrRequestIdWithDetailsAsync(string? barCode, int? testRequestId)
+        {
+            var query = _context.TestReports
                 .Include(r => r.TestRequest)
                     .ThenInclude(tr => tr!.Applicant)
                 .Include(r => r.TestRequest)
@@ -103,7 +108,19 @@ namespace Testing_Module.Repositories.Implementation
                     .ThenInclude(s => s.Rows.OrderBy(row => row.Sequence))
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
                     .ThenInclude(s => s.Cells)
-                .FirstOrDefaultAsync(r => r.BarCode == barCode && !r.IsDelete);
+                .Where(r => !r.IsDelete);
+
+            if (testRequestId.HasValue && testRequestId.Value > 0)
+            {
+                return await query.FirstOrDefaultAsync(r => r.TestRequestId == testRequestId.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(barCode))
+            {
+                return await query.FirstOrDefaultAsync(r => r.BarCode == barCode || (r.TestRequest != null && r.TestRequest.BarCode == barCode));
+            }
+
+            return null;
         }
 
         public async Task<Result<TestReport>> CreateAsync(TestReport report)

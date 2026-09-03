@@ -19,6 +19,9 @@ namespace Qlabs.Configurations
                 .IsRequired()
                 .HasMaxLength(50);
 
+            builder.Property(tr => tr.TestReportNo)
+                .HasMaxLength(50);
+
             builder.Property(tr => tr.JobId)
                 .IsRequired();
 

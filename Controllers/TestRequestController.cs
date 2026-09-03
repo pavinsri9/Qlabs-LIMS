@@ -44,6 +44,19 @@ namespace Qlabs.Controllers
             return Ok(result.Value);
         }
 
+        // GET /api/TestRequest/test-report-numbers
+        [HttpGet("test-report-numbers")]
+        [HttpGet("report-numbers")]
+        public async Task<IActionResult> GetTestReportNumbers()
+        {
+            var result = await _service.GetAllTestReportNumbersAsync();
+
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(result.Value);
+        }
+
         // GET /api/TestRequest/{id}
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)

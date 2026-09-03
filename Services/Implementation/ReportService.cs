@@ -37,17 +37,22 @@ namespace Testing_Module.Services.Implementation
         }
 
         // ------------------------------------------------------------------ //
-        //  GET REPORT BY BARCODE (With Live ERP & Mapped Templates)
+        //  GET REPORT BY BARCODE / TEST REQUEST ID (With Live ERP & Mapped Templates)
         // ------------------------------------------------------------------ //
         public async Task<Result<TestReportDetailResponseDto>> GetReportByBarcodeAsync(string barCode)
         {
+            return await GetReportByBarcodeOrRequestIdAsync(barCode, null);
+        }
+
+        public async Task<Result<TestReportDetailResponseDto>> GetReportByBarcodeOrRequestIdAsync(string? barCode, int? testRequestId)
+        {
             try
             {
-                if (string.IsNullOrWhiteSpace(barCode))
-                    return Result.Fail<TestReportDetailResponseDto>("Barcode is required.");
+                if (string.IsNullOrWhiteSpace(barCode) && (!testRequestId.HasValue || testRequestId.Value <= 0))
+                    return Result.Fail<TestReportDetailResponseDto>("Barcode or Test Request ID is required.");
 
                 // 1. Fetch TestRequest with relationships
-                var testRequest = await _context.TestRequests
+                var query = _context.TestRequests
                     .Include(tr => tr.Applicant)
                     .Include(tr => tr.SampleType)
                     .Include(tr => tr.TestStandard)
@@ -59,10 +64,25 @@ namespace Testing_Module.Services.Implementation
                     .Include(tr => tr.Tests)
                         .ThenInclude(t => t.ReportTemplate)
                             .ThenInclude(tpl => tpl!.Rows)
-                    .FirstOrDefaultAsync(tr => tr.BarCode == barCode && !tr.IsDelete);
+                    .Where(tr => !tr.IsDelete);
+
+                TestRequest? testRequest = null;
+                if (testRequestId.HasValue && testRequestId.Value > 0)
+                {
+                    testRequest = await query.FirstOrDefaultAsync(tr => tr.TestRequestId == testRequestId.Value);
+                }
+                else if (!string.IsNullOrWhiteSpace(barCode))
+                {
+                    testRequest = await query.FirstOrDefaultAsync(tr => tr.BarCode == barCode);
+                }
 
                 if (testRequest == null)
-                    return Result.Fail<TestReportDetailResponseDto>($"Test request with barcode '{barCode}' was not found.");
+                {
+                    var identifier = testRequestId.HasValue && testRequestId.Value > 0 
+                        ? $"test request ID '{testRequestId.Value}'" 
+                        : $"barcode '{barCode}'";
+                    return Result.Fail<TestReportDetailResponseDto>($"Test request with {identifier} was not found.");
+                }
 
                 // 2. Fetch Live ERP Fabric & Combo Details
                 List<FabricDetailsDto>? fabricList = null;
@@ -92,7 +112,7 @@ namespace Testing_Module.Services.Implementation
                 var jobHeader = orderCombo?.JobDetails?.FirstOrDefault();
 
                 // 4. Check for existing TestReport in Database
-                var existingReport = await _reportRepository.GetByBarcodeWithDetailsAsync(barCode);
+                var existingReport = await _reportRepository.GetByBarcodeOrRequestIdWithDetailsAsync(testRequest.BarCode, testRequest.TestRequestId);
 
                 // 5. Construct Test Sections (from existing report or initialize from Test Templates)
                 var sectionDtos = new List<ReportSectionDetailDto>();
@@ -213,7 +233,7 @@ namespace Testing_Module.Services.Implementation
                     existingReport?.Id,
                     testRequest.TestRequestId,
                     testRequest.BarCode,
-                    existingReport?.TestReportNo,
+                    testRequest.TestReportNo,
                     status,
                     status.ToString(),
                     new LabLocationDto((int)labLocation, "Panickampalayam, Perundurai"),
@@ -265,7 +285,6 @@ namespace Testing_Module.Services.Implementation
                     {
                         TestRequestId = testRequest.TestRequestId,
                         BarCode       = dto.BarCode,
-                        TestReportNo  = dto.TestReportNo ?? string.Empty,
                         LabLocation   = dto.LabLocation,
                         Status        = dto.Status,
                         Remarks       = dto.Remarks,
@@ -279,10 +298,6 @@ namespace Testing_Module.Services.Implementation
                 else
                 {
                     report = existingReport;
-                    if (!string.IsNullOrWhiteSpace(dto.TestReportNo))
-                    {
-                        report.TestReportNo = dto.TestReportNo;
-                    }
                     report.LabLocation = dto.LabLocation;
                     report.Status      = dto.Status;
                     report.Remarks     = dto.Remarks;
@@ -530,7 +545,7 @@ namespace Testing_Module.Services.Implementation
                     r.Id,
                     r.TestRequestId,
                     r.BarCode,
-                    r.TestReportNo,
+                    r.TestRequest?.TestReportNo ?? string.Empty,
                     r.Status,
                     r.Status.ToString(),
                     r.LabLocation,

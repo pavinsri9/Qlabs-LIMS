@@ -20,11 +20,16 @@ namespace Testing_Module.Controllers
             _reportService = reportService;
         }
 
-        // GET api/test-reports/by-barcode/{barCode}
-        [HttpGet("by-barcode/{barCode}")]
-        public async Task<IActionResult> GetReportByBarcode(string barCode)
+        // GET api/test-reports/by-barcode?barcode=...&testRequestId=...
+        [HttpGet("by-barcode")]
+        public async Task<IActionResult> GetReportByBarcode(
+            [FromQuery] string? barcode = null,
+            [FromQuery] int? testRequestId = null)
         {
-            var result = await _reportService.GetReportByBarcodeAsync(barCode);
+            if (string.IsNullOrWhiteSpace(barcode) && (!testRequestId.HasValue || testRequestId.Value <= 0))
+                return BadRequest(new { Message = "Either barcode or testRequestId must be provided." });
+
+            var result = await _reportService.GetReportByBarcodeOrRequestIdAsync(barcode, testRequestId);
             if (result.IsFailed)
                 return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Test report not found." });
 

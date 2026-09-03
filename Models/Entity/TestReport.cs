@@ -17,7 +17,6 @@ namespace Testing_Module.Models.Entity
         [Required]
         [MaxLength(100)]
         public string BarCode { get; set; } = string.Empty;
-        public string TestReportNo {get; set;} = string.Empty;
 
         public LabLocation LabLocation { get; set; } = LabLocation.PanickampalayamPerundurai;
 

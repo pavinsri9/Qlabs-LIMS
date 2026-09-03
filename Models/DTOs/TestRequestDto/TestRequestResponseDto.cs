@@ -14,6 +14,7 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public int TestRequestId { get; set; }
         public TestRequestStatus Status { get; set; }
         public string BarCode { get; set; } = string.Empty;
+        public string TestReportNo { get; set; } = string.Empty;
         public int SampleTypeId { get; set; }
         public string SampleTypeName { get; set; } = string.Empty;
         public int TestStandardId { get; set; }

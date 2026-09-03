@@ -89,11 +89,13 @@ namespace Qlabs.Services.Implementation
                     .ToListAsync();
 
                 var barCode = await GenerateBarCodeAsync();
+                var testReportNo = await GenerateTestReportNoAsync();
 
                 var entity = new TestRequest
                 {
                     Status              = TestRequestStatus.Draft,
                     BarCode             = barCode,
+                    TestReportNo        = testReportNo,
                     SampleTypeId        = dto.SampleTypeId,
                     TestStandardId      = dto.TestStandardId,
                     LevelId             = dto.LevelId > 0 ? dto.LevelId : null,
@@ -414,6 +416,7 @@ namespace Qlabs.Services.Implementation
                 TestRequestId       = entity.TestRequestId,
                 Status              = entity.Status,
                 BarCode             = entity.BarCode,
+                TestReportNo        = entity.TestReportNo,
                 SampleTypeId         = entity.SampleTypeId,
                 SampleTypeName       = entity.SampleType?.SampleName ?? string.Empty,
                 TestStandardId       = entity.TestStandardId,
@@ -516,6 +519,48 @@ namespace Qlabs.Services.Implementation
             }
 
             return $"{prefix}{nextSequence:D6}";
+        }
+
+        private async Task<string> GenerateTestReportNoAsync()
+        {
+            var prefix = "THM/SIT/TR/S";
+            var lastReportNo = await _repository.GetLastTestReportNoAsync();
+            long nextSequence = 1;
+
+            if (!string.IsNullOrWhiteSpace(lastReportNo))
+            {
+                if (lastReportNo.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    var lastSeqStr = lastReportNo.Substring(prefix.Length);
+                    if (long.TryParse(lastSeqStr, out var lastSeq))
+                    {
+                        nextSequence = lastSeq + 1;
+                    }
+                }
+                else if (lastReportNo.Length >= 5)
+                {
+                    var lastSeqStr = lastReportNo.Substring(lastReportNo.Length - 5);
+                    if (long.TryParse(lastSeqStr, out var lastSeq))
+                    {
+                        nextSequence = lastSeq + 1;
+                    }
+                }
+            }
+
+            return $"{prefix}{nextSequence:D5}";
+        }
+
+        public async Task<Result<List<TestReportNumberLookupDto>>> GetAllTestReportNumbersAsync()
+        {
+            try
+            {
+                var numbers = await _repository.GetAllTestReportNumbersAsync();
+                return Result.Ok(numbers);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<List<TestReportNumberLookupDto>>($"Error retrieving test report numbers: {ex.Message}");
+            }
         }
     }
 }

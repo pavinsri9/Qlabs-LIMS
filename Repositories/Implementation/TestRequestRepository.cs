@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using FluentResults;
 using Microsoft.EntityFrameworkCore;
 using Qlabs.API.Data;
+using Qlabs.Models.DTOs.TestRequestDto;
 using Qlabs.Models.Entity;
 using Qlabs.Repositories.Interface;
 
@@ -96,6 +97,36 @@ namespace Qlabs.Repositories.Implementation
                 .OrderByDescending(tr => tr.TestRequestId)
                 .Select(tr => tr.BarCode)
                 .FirstOrDefaultAsync();
+        }
+
+        public async Task<string?> GetLastTestReportNoAsync()
+        {
+            return await _context.TestRequests
+                .Where(tr => !string.IsNullOrEmpty(tr.TestReportNo))
+                .OrderByDescending(tr => tr.TestRequestId)
+                .Select(tr => tr.TestReportNo)
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task<List<TestReportNumberLookupDto>> GetAllTestReportNumbersAsync()
+        {
+            var existingReportRequestIds = _context.TestReports
+                .Where(r => !r.IsDelete)
+                .Select(r => r.TestRequestId);
+
+            var existingReportBarcodes = _context.TestReports
+                .Where(r => !r.IsDelete && !string.IsNullOrEmpty(r.BarCode))
+                .Select(r => r.BarCode);
+
+            return await _context.TestRequests
+                .Where(tr => !tr.IsDelete 
+                          && !string.IsNullOrEmpty(tr.TestReportNo)
+                          && !existingReportRequestIds.Contains(tr.TestRequestId)
+                          && !existingReportBarcodes.Contains(tr.BarCode))
+                .OrderByDescending(tr => tr.TestRequestId)
+                .Select(tr => new TestReportNumberLookupDto(tr.TestRequestId, tr.TestReportNo))
+                .Distinct()
+                .ToListAsync();
         }
     }
 }
