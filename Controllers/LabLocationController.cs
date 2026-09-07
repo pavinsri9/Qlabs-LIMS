@@ -1,0 +1,91 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Qlabs.Models.DTOs.LabLocationDto;
+using Qlabs.Services.Interface;
+
+namespace Qlabs.Controllers
+{
+    [Authorize]
+    [ApiController]
+    [Route("api/[controller]")]
+    public class LabLocationController : BaseController
+    {
+        private readonly ILabLocationService _service;
+
+        public LabLocationController(ILabLocationService service)
+        {
+            _service = service;
+        }
+
+        // POST /api/LabLocation
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateLabLocationDto dto)
+        {
+            var result = await _service.CreateAsync(dto, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(new { Message = "Successfully saved", Data = result.Value });
+        }
+
+        // GET /api/LabLocation
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            var result = await _service.GetAllAsync();
+
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(result.Value);
+        }
+
+        // GET /api/LabLocation/{id}
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            var result = await _service.GetByIdAsync(id);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Lab location not found."
+                });
+
+            return Ok(result.Value);
+        }
+
+        // PUT /api/LabLocation/{id}
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateLabLocationDto dto)
+        {
+            var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Lab location not found."
+                });
+
+            return Ok(new { Message = "Successfully updated", Data = result.Value });
+        }
+
+        // DELETE /api/LabLocation/{id}
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> SoftDelete(int id)
+        {
+            var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Lab location not found."
+                });
+
+            return Ok(new { Message = "Lab location deleted successfully." });
+        }
+    }
+}

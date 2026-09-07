@@ -62,6 +62,12 @@ builder.Services.AddScoped<ILevelService, LevelService>();
 builder.Services.AddScoped<IApplicantRepository, ApplicantRepository>();
 builder.Services.AddScoped<IApplicantService, ApplicantService>();
 
+builder.Services.AddScoped<ILabLocationRepository, LabLocationRepository>();
+builder.Services.AddScoped<ILabLocationService, LabLocationService>();
+
+builder.Services.AddScoped<ITestMethodRepository, TestMethodRepository>();
+builder.Services.AddScoped<ITestMethodService, TestMethodService>();
+
 builder.Services.AddHttpClient<IInternalAPIService, InternalAPIService>();
 
 

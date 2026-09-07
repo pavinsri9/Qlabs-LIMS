@@ -227,7 +227,116 @@ namespace Testing_Module.Services.Implementation
 
                 // 8. Assemble Full Response
                 var status = existingReport?.Status ?? TestReportStatus.Draft;
-                var labLocation = existingReport?.LabLocation ?? LabLocation.PanickampalayamPerundurai;
+
+                LabLocationDto? labLocationDto = null;
+                var loc = existingReport?.LabLocation;
+                if (loc == null && existingReport?.LabLocationId != null)
+                {
+                    loc = await _context.LabLocations
+                        .FirstOrDefaultAsync(l => l.LabLocationId == existingReport.LabLocationId.Value && !l.IsDelete);
+                }
+
+                if (loc != null)
+                {
+                    string? concernName = null;
+                    string? concernAddress = null;
+
+                    try
+                    {
+                        var concernsResult = await _internalApiService.GetConcernDetailsAsync();
+                        if (concernsResult.IsSuccess && concernsResult.Value != null)
+                        {
+                            var match = concernsResult.Value.FirstOrDefault(c => c.ConcernId == loc.ConcernId);
+                            if (match != null)
+                            {
+                                concernName = !string.IsNullOrWhiteSpace(match.ConcernName)
+                                    ? match.ConcernName
+                                    : match.DisplayName;
+                            }
+                        }
+                    }
+                    catch { }
+
+                    try
+                    {
+                        var addressResult = await _internalApiService.GetConcernAddressAsync(loc.ConcernId, loc.ConcernAddressId);
+                        if (addressResult.IsSuccess && addressResult.Value != null)
+                        {
+                            var match = addressResult.Value.FirstOrDefault(a => a.AddressId == loc.ConcernAddressId);
+                            if (match != null)
+                            {
+                                concernAddress = match.FullAddress;
+                            }
+                        }
+                    }
+                    catch { }
+
+                    labLocationDto = new LabLocationDto(
+                        loc.LabLocationId,
+                        loc.LabName,
+                        loc.ShortCode,
+                        loc.ConcernId,
+                        concernName,
+                        loc.ConcernAddressId,
+                        concernAddress,
+                        loc.Email,
+                        loc.Phone,
+                        loc.Mobile,
+                        loc.Fax
+                    );
+                }
+
+                // Resolve TestMethod Details
+                TestMethodSummaryDto? testMethodDto = null;
+                var method = existingReport?.TestMethod;
+                if (method == null && existingReport?.TestMethodId != null)
+                {
+                    method = await _context.TestMethods
+                        .Include(tm => tm.TestStandard)
+                        .FirstOrDefaultAsync(m => m.TestMethodId == existingReport.TestMethodId.Value && !m.IsDelete);
+                }
+
+                if (method != null)
+                {
+                    testMethodDto = new TestMethodSummaryDto(
+                        method.TestMethodId,
+                        method.TestMethodName,
+                        method.TestStandardId,
+                        method.TestStandard?.TestStandardName,
+                        method.Description
+                    );
+                }
+
+                // Resolve CreatedBy & ApprovedBy names via Internal API
+                int createdBioId = existingReport?.CreatedBy ?? testRequest.UserBioId;
+                string? createdByName = createdBioId > 0 ? createdBioId.ToString() : null;
+                if (createdBioId > 0)
+                {
+                    try
+                    {
+                        var userRes = await _internalApiService.GetNameByBioIdAsync(createdBioId);
+                        if (userRes.IsSuccess && !string.IsNullOrWhiteSpace(userRes.Value?.EmpName))
+                        {
+                            createdByName = userRes.Value.EmpName;
+                        }
+                    }
+                    catch { }
+                }
+
+                string? approvedByName = null;
+                if (existingReport?.ApprovedBy != null && existingReport.ApprovedBy.Value > 0)
+                {
+                    approvedByName = existingReport.ApprovedBy.Value.ToString();
+                    try
+                    {
+                        var appRes = await _internalApiService.GetNameByBioIdAsync(existingReport.ApprovedBy.Value);
+                        if (appRes.IsSuccess && !string.IsNullOrWhiteSpace(appRes.Value?.EmpName))
+                        {
+                            approvedByName = appRes.Value.EmpName;
+                        }
+                    }
+                    catch { }
+                }
 
                 var response = new TestReportDetailResponseDto(
                     existingReport?.Id,
@@ -236,12 +345,13 @@ namespace Testing_Module.Services.Implementation
                     testRequest.TestReportNo,
                     status,
                     status.ToString(),
-                    new LabLocationDto((int)labLocation, "Panickampalayam, Perundurai"),
+                    labLocationDto,
+                    testMethodDto,
                     new ReportCustomerDetailsDto(testRequest.Applicant?.ApplicantName, testRequest.ContactPersonName),
                     sampleDetailsDto,
                     testSummaryDto,
-                    existingReport?.CreatedBy ?? testRequest.UserBioId,
-                    existingReport?.ApprovedBy,
+                    createdByName,
+                    approvedByName,
                     existingReport?.ApprovedDate,
                     sectionDtos
                 );
@@ -285,7 +395,8 @@ namespace Testing_Module.Services.Implementation
                     {
                         TestRequestId = testRequest.TestRequestId,
                         BarCode       = dto.BarCode,
-                        LabLocation   = dto.LabLocation,
+                        LabLocationId = dto.LabLocationId,
+                        TestMethodId  = dto.TestMethodId,
                         Status        = dto.Status,
                         Remarks       = dto.Remarks,
                         CreatedBy     = userBioId,
@@ -298,11 +409,12 @@ namespace Testing_Module.Services.Implementation
                 else
                 {
                     report = existingReport;
-                    report.LabLocation = dto.LabLocation;
-                    report.Status      = dto.Status;
-                    report.Remarks     = dto.Remarks;
-                    report.UpdatedBy   = userBioId;
-                    report.UpdateDate  = DateTime.UtcNow;
+                    report.LabLocationId = dto.LabLocationId;
+                    report.TestMethodId  = dto.TestMethodId;
+                    report.Status        = dto.Status;
+                    report.Remarks       = dto.Remarks;
+                    report.UpdatedBy     = userBioId;
+                    report.UpdateDate    = DateTime.UtcNow;
                 }
 
                 // Process Sections and Cells
@@ -532,14 +644,41 @@ namespace Testing_Module.Services.Implementation
         // ------------------------------------------------------------------ //
         //  GET ALL REPORTS LIST
         // ------------------------------------------------------------------ //
-        public async Task<Result<List<ReportSummaryDto>>> GetReportsAsync(int? status = null, int? labLocation = null)
+        public async Task<Result<List<ReportSummaryDto>>> GetReportsAsync(int? status = null, int? labLocationId = null)
         {
             try
             {
                 TestReportStatus? statusEnum = status.HasValue ? (TestReportStatus)status.Value : null;
-                LabLocation? locationEnum    = labLocation.HasValue ? (LabLocation)labLocation.Value : null;
 
-                var reports = await _reportRepository.GetAllAsync(statusEnum, locationEnum);
+                var reports = await _reportRepository.GetAllAsync(statusEnum, labLocationId);
+
+                // Collect unique BioIds for CreatedBy and ApprovedBy to batch resolve names
+                var userBioIds = reports.Select(r => r.CreatedBy)
+                    .Concat(reports.Where(r => r.ApprovedBy.HasValue).Select(r => r.ApprovedBy!.Value))
+                    .Where(id => id > 0)
+                    .Distinct()
+                    .ToList();
+
+                var bioIdToNameMap = new Dictionary<int, string>();
+                foreach (var bioId in userBioIds)
+                {
+                    try
+                    {
+                        var userRes = await _internalApiService.GetNameByBioIdAsync(bioId);
+                        if (userRes.IsSuccess && !string.IsNullOrWhiteSpace(userRes.Value?.EmpName))
+                        {
+                            bioIdToNameMap[bioId] = userRes.Value.EmpName;
+                        }
+                        else
+                        {
+                            bioIdToNameMap[bioId] = bioId.ToString();
+                        }
+                    }
+                    catch
+                    {
+                        bioIdToNameMap[bioId] = bioId.ToString();
+                    }
+                }
 
                 var list = reports.Select(r => new ReportSummaryDto(
                     r.Id,
@@ -548,12 +687,14 @@ namespace Testing_Module.Services.Implementation
                     r.TestRequest?.TestReportNo ?? string.Empty,
                     r.Status,
                     r.Status.ToString(),
-                    r.LabLocation,
-                    "Panickampalayam, Perundurai",
+                    r.LabLocationId,
+                    r.LabLocation?.LabName,
+                    r.TestMethodId,
+                    r.TestMethod?.TestMethodName,
                     r.TestRequest?.Applicant?.ApplicantName,
                     r.TestRequest?.JobNo,
-                    r.CreatedBy,
-                    r.ApprovedBy,
+                    bioIdToNameMap.TryGetValue(r.CreatedBy, out var cName) ? cName : (r.CreatedBy > 0 ? r.CreatedBy.ToString() : null),
+                    r.ApprovedBy.HasValue && bioIdToNameMap.TryGetValue(r.ApprovedBy.Value, out var aName) ? aName : r.ApprovedBy?.ToString(),
                     r.ApprovedDate,
                     r.CreatedDate,
                     r.UpdateDate

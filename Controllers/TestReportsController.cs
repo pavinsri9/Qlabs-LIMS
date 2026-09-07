@@ -79,9 +79,9 @@ namespace Testing_Module.Controllers
 
         // GET api/test-reports
         [HttpGet]
-        public async Task<IActionResult> GetReports([FromQuery] int? status, [FromQuery] int? labLocation)
+        public async Task<IActionResult> GetReports([FromQuery] int? status, [FromQuery] int? labLocationId)
         {
-            var result = await _reportService.GetReportsAsync(status, labLocation);
+            var result = await _reportService.GetReportsAsync(status, labLocationId);
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 

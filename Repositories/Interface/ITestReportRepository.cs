@@ -8,7 +8,7 @@ namespace Testing_Module.Repositories.Interface
 {
     public interface ITestReportRepository
     {
-        Task<IEnumerable<TestReport>> GetAllAsync(TestReportStatus? status = null, LabLocation? labLocation = null);
+        Task<IEnumerable<TestReport>> GetAllAsync(TestReportStatus? status = null, int? labLocationId = null);
         Task<TestReport?> GetByIdWithDetailsAsync(int reportId);
         Task<TestReport?> GetByBarcodeWithDetailsAsync(string barCode);
         Task<TestReport?> GetByBarcodeOrRequestIdWithDetailsAsync(string? barCode, int? testRequestId);

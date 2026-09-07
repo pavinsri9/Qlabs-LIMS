@@ -12,7 +12,7 @@ namespace Testing_Module.Services.Interface
         Task<Result<TestReportDetailResponseDto>> SaveOrSubmitReportAsync(CreateOrUpdateTestReportRequestDto dto, int userBioId);
         Task<Result<TestReportDetailResponseDto>> GetReportByIdAsync(int id);
         Task<Result<TestReportDetailResponseDto>> UpdateReportStatusAsync(int id, UpdateTestReportStatusDto dto, int userBioId);
-        Task<Result<List<ReportSummaryDto>>> GetReportsAsync(int? status = null, int? labLocation = null);
+        Task<Result<List<ReportSummaryDto>>> GetReportsAsync(int? status = null, int? labLocationId = null);
         Task<Result> DeleteReportAsync(int id, int userBioId);
 
         // Secondary Columns Management

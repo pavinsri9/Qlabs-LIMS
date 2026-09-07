@@ -11,7 +11,8 @@ namespace Testing_Module.Models.DTOs.TestReportDto
     public record CreateOrUpdateTestReportRequestDto(
         [Required] string BarCode,
         string? TestReportNo = null,
-        LabLocation LabLocation = LabLocation.PanickampalayamPerundurai,
+        int? LabLocationId = null,
+        int? TestMethodId = null,
         TestReportStatus Status = TestReportStatus.Draft, // 0 = Draft, 1 = Pending
         string? Remarks = null,
         List<SaveTestReportSectionDto>? Sections = null
@@ -96,8 +97,25 @@ namespace Testing_Module.Models.DTOs.TestReportDto
     );
 
     public record LabLocationDto(
-        int Id,
-        string Name
+        int? LabLocationId,
+        string? LabName,
+        string? ShortCode = null,
+        int? ConcernId = null,
+        string? ConcernName = null,
+        int? ConcernAddressId = null,
+        string? ConcernAddress = null,
+        string? Email = null,
+        string? Phone = null,
+        string? Mobile = null,
+        string? Fax = null
+    );
+
+    public record TestMethodSummaryDto(
+        int? TestMethodId,
+        string? TestMethodName,
+        int? TestStandardId = null,
+        string? TestStandardName = null,
+        string? Description = null
     );
 
     public record ReportCustomerDetailsDto(
@@ -141,12 +159,13 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? TestReportNo,
         TestReportStatus Status,
         string StatusText,
-        LabLocationDto LabLocation,
+        LabLocationDto? LabLocation,
+        TestMethodSummaryDto? TestMethod,
         ReportCustomerDetailsDto CustomerDetails,
         ReportSampleDetailsDto SampleDetails,
         ReportTestSummaryDto TestSummary,
-        int CreatedBy,
-        int? ApprovedBy,
+        string? CreatedBy,
+        string? ApprovedBy,
         DateTime? ApprovedDate,
         List<ReportSectionDetailDto> TestSections
     );
@@ -159,12 +178,14 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? TestReportNo,
         TestReportStatus Status,
         string StatusText,
-        LabLocation LabLocation,
-        string LabLocationName,
+        int? LabLocationId,
+        string? LabLocationName,
+        int? TestMethodId,
+        string? TestMethodName,
         string? ApplicantName,
         string? JobNo,
-        int CreatedBy,
-        int? ApprovedBy,
+        string? CreatedBy,
+        string? ApprovedBy,
         DateTime? ApprovedDate,
         DateTime? CreatedDate,
         DateTime? UpdateDate

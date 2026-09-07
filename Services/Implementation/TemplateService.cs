@@ -23,6 +23,7 @@ public class TemplateService : ITemplateService
             t.Id,
             t.Name,
             t.Description,
+            t.Note,
             t.Version,
             t.IsActive,
             t.CreatedDate,
@@ -48,6 +49,7 @@ public class TemplateService : ITemplateService
         {
             Name = dto.Name,
             Description = dto.Description,
+            Note = dto.Note,
             Version = 1,
             IsActive = true,
             CreatedDate = DateTime.UtcNow,
@@ -101,6 +103,7 @@ public class TemplateService : ITemplateService
 
         template.Name = dto.Name;
         template.Description = dto.Description;
+        template.Note = dto.Note;
         template.IsActive = dto.IsActive;
         template.UpdateDate = DateTime.UtcNow;
 
@@ -307,6 +310,7 @@ public class TemplateService : ITemplateService
             template.Id,
             template.Name,
             template.Description,
+            template.Note,
             template.Version,
             template.IsActive,
             template.CreatedDate,

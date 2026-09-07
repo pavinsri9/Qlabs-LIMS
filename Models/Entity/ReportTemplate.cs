@@ -13,6 +13,8 @@ public class ReportTemplate : BaseEntity
 
     public string? Description { get; set; }
 
+    public string? Note { get; set; }
+
     public int Version { get; set; } = 1;
 
     public bool IsActive { get; set; } = true;

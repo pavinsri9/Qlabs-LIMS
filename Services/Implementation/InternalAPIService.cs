@@ -23,6 +23,9 @@ namespace Qlabs.Services.Implementation
         private readonly string _batchNoAccessKey;
         private readonly string _usernameApiUrl;
         private readonly string _usernameAccessKey;
+        private readonly string _concernDetailsApiUrl;
+        private readonly string _concernAddressApiUrl;
+        private readonly string _concernAccessKey;
         private static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true
@@ -58,6 +61,15 @@ namespace Qlabs.Services.Implementation
 
             _usernameAccessKey = configuration["InternalApis:UsernameAccessKey"]
                 ?? "X9K4M72Q8NL5D3VR8T2JA6Z7C";
+
+            _concernDetailsApiUrl = configuration["InternalApis:ConcernDetailsApiUrl"]
+                ?? "http://sky:777/GlobalData/getall-concern-details";
+
+            _concernAddressApiUrl = configuration["InternalApis:ConcernAddressApiUrl"]
+                ?? "http://sky:777/GlobalData/getall-vendor-address";
+
+            _concernAccessKey = configuration["InternalApis:ConcernAccessKey"]
+                ?? "Basic A7fK9xP2vL4qR8sW1zY6nB3cD5eT0mH";
         }
 
         private void AddAccessKeyHeaders(HttpRequestMessage request, string accessKey)
@@ -65,13 +77,23 @@ namespace Qlabs.Services.Implementation
             if (string.IsNullOrWhiteSpace(accessKey))
                 return;
 
-            request.Headers.TryAddWithoutValidation("AccessKey", accessKey);
-            request.Headers.TryAddWithoutValidation("AccesKey", accessKey);
-            request.Headers.TryAddWithoutValidation("X-Security-Code", accessKey);
+            string fullKey = accessKey.Trim();
 
-            if (accessKey.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            // Set x-api-key and variants with the exact accessKey
+            request.Headers.TryAddWithoutValidation("x-api-key", fullKey);
+            request.Headers.TryAddWithoutValidation("X-Api-Key", fullKey);
+            request.Headers.TryAddWithoutValidation("AccessKey", fullKey);
+            request.Headers.TryAddWithoutValidation("AccesKey", fullKey);
+            request.Headers.TryAddWithoutValidation("X-Security-Code", fullKey);
+
+            if (fullKey.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ||
+                fullKey.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase))
             {
-                request.Headers.TryAddWithoutValidation("Authorization", accessKey);
+                request.Headers.TryAddWithoutValidation("Authorization", fullKey);
+            }
+            else
+            {
+                request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {fullKey}");
             }
         }
 
@@ -308,37 +330,80 @@ namespace Qlabs.Services.Implementation
             }
         }
 
-        
-        // public async Task<Result<List<BatchNoDto>>> GetBatchNoAsync()
-        // {
-        //     try
-        //     {
-        //         var url = _batchNoApiUrl;
+        public async Task<Result<List<ConcernDetailsDto>>> GetConcernDetailsAsync()
+        {
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, _concernDetailsApiUrl);
+                request.Headers.TryAddWithoutValidation("x-api-key", _concernAccessKey);
 
-        //         using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        //         AddAccessKeyHeaders(request, _batchNoAccessKey);
+                var response = await _httpClient.SendAsync(request);
+                var content = await response.Content.ReadAsStringAsync();
 
-        //         var response = await _httpClient.SendAsync(request);
-        //         response.EnsureSuccessStatusCode();
+                if (!response.IsSuccessStatusCode)
+                {
+                    return Result.Fail<List<ConcernDetailsDto>>(
+                        $"Concern details service returned {(int)response.StatusCode} ({response.ReasonPhrase}): {content}");
+                }
 
-        //         var content = await response.Content.ReadAsStringAsync();
+                if (string.IsNullOrWhiteSpace(content))
+                    return Result.Ok(new List<ConcernDetailsDto>());
 
-        //         if (string.IsNullOrWhiteSpace(content))
-        //             return Result.Ok(new List<BatchNoDto>());
+                var list = JsonSerializer.Deserialize<List<ConcernDetailsDto>>(content, _jsonOptions);
 
-        //         var batchDetails = JsonSerializer.Deserialize<List<BatchNoDto>>(content, _jsonOptions);
+                return Result.Ok(list ?? new List<ConcernDetailsDto>());
+            }
+            catch (HttpRequestException ex)
+            {
+                return Result.Fail<List<ConcernDetailsDto>>($"Concern details service is currently unavailable: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<List<ConcernDetailsDto>>($"Unexpected error while fetching concern details: {ex.Message}");
+            }
+        }
 
-        //         return Result.Ok(batchDetails ?? new List<BatchNoDto>());
-        //     }
-        //     catch (HttpRequestException ex)
-        //     {
-        //         return Result.Fail<List<BatchNoDto>>($"Batch jobs service is currently unavailable: {ex.Message}");
-        //     }
-        //     catch (Exception ex)
-        //     {
-        //         return Result.Fail<List<BatchNoDto>>($"Unexpected error while fetching batch jobs: {ex.Message}");
-        //     }
-        // }
+        public async Task<Result<List<ConcernAddressDto>>> GetConcernAddressAsync(int? concernId = null, int? concernAddressId = null)
+        {
+            try
+            {
+                var queryParams = new List<string>();
+                if (concernId.HasValue)
+                    queryParams.Add($"VendorId={concernId.Value}");
+                if (concernAddressId.HasValue)
+                    queryParams.Add($"VendorAddressId={concernAddressId.Value}");
 
+                var url = queryParams.Any()
+                    ? $"{_concernAddressApiUrl}?{string.Join("&", queryParams)}"
+                    : _concernAddressApiUrl;
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                request.Headers.TryAddWithoutValidation("x-api-key", _concernAccessKey);
+
+                var response = await _httpClient.SendAsync(request);
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    return Result.Fail<List<ConcernAddressDto>>(
+                        $"Concern address service returned {(int)response.StatusCode} ({response.ReasonPhrase}): {content}");
+                }
+
+                if (string.IsNullOrWhiteSpace(content))
+                    return Result.Ok(new List<ConcernAddressDto>());
+
+                var list = JsonSerializer.Deserialize<List<ConcernAddressDto>>(content, _jsonOptions);
+
+                return Result.Ok(list ?? new List<ConcernAddressDto>());
+            }
+            catch (HttpRequestException ex)
+            {
+                return Result.Fail<List<ConcernAddressDto>>($"Concern address service is currently unavailable: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<List<ConcernAddressDto>>($"Unexpected error while fetching concern address: {ex.Message}");
+            }
+        }
     }
 }

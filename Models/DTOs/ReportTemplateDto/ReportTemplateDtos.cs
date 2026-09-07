@@ -45,6 +45,7 @@ public record TemplateRowDto(
 public record CreateTemplateDto(
     [Required] [MaxLength(200)] string Name,
     string? Description,
+    string? Note = null,
     List<CreateTemplateColumnDto>? Columns = null,
     List<CreateTemplateRowDto>? Rows = null
 );
@@ -52,6 +53,7 @@ public record CreateTemplateDto(
 public record UpdateTemplateDto(
     [Required] [MaxLength(200)] string Name,
     string? Description,
+    string? Note = null,
     bool IsActive = true
 );
 
@@ -64,6 +66,7 @@ public record ReportTemplateDetailDto(
     int Id,
     string Name,
     string? Description,
+    string? Note,
     int Version,
     bool IsActive,
     DateTime? CreatedDate,
@@ -76,6 +79,7 @@ public record ReportTemplateSummaryDto(
     int Id,
     string Name,
     string? Description,
+    string? Note,
     int Version,
     bool IsActive,
     DateTime? CreatedDate,

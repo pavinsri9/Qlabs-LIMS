@@ -92,5 +92,43 @@ namespace Qlabs.Controllers
             }
             return Ok(result.Value);
         }
+
+        [HttpGet("getall-concern-details")]
+        public async Task<IActionResult> GetAllConcernDetails()
+        {
+            var result = await _InternalAPIService.GetConcernDetailsAsync();
+
+            if (result.IsFailed)
+            {
+                if (result.Errors.Any(e => e.Message.Contains("unavailable")))
+                {
+                    return StatusCode(503, new { Message = result.Errors.FirstOrDefault()?.Message ?? "Concern details service is currently unavailable" });
+                }
+                return BadRequest(result.Errors.Select(e => e.Message));
+            }
+
+            return Ok(result.Value);
+        }
+
+        [HttpGet("getall-concern-address")]
+        public async Task<IActionResult> GetAllConcernAddress(
+            [FromQuery] int? concernId,
+            [FromQuery] int? concernAddressId
+        )
+        {
+            var result = await _InternalAPIService.GetConcernAddressAsync(concernId,concernAddressId);
+
+            if (result.IsFailed)
+            {
+                if (result.Errors.Any(e => e.Message.Contains("unavailable")))
+                {
+                    return StatusCode(503, new { Message = result.Errors.FirstOrDefault()?.Message ?? "Concern address service is currently unavailable" });
+                }
+                return BadRequest(result.Errors.Select(e => e.Message));
+            }
+
+            return Ok(result.Value);
+        }
     }
 }
+

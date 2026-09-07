@@ -17,15 +17,19 @@ namespace Testing_Module.Models.Entity
         [Required]
         [MaxLength(100)]
         public string BarCode { get; set; } = string.Empty;
+        
+        public int? LabLocationId { get; set; }
+        public virtual Qlabs.Models.Entity.LabLocation? LabLocation { get; set; }
 
-        public LabLocation LabLocation { get; set; } = LabLocation.PanickampalayamPerundurai;
+        public int? TestMethodId { get; set; }
+        public virtual Qlabs.Models.Entity.TestMethod? TestMethod { get; set; }
 
         public TestReportStatus Status { get; set; } = TestReportStatus.Draft;
 
         public int? ApprovedBy { get; set; }
         public DateTime? ApprovedDate { get; set; }
         public string? Remarks { get; set; }
-
+        
         public virtual ICollection<TestReportSection> Sections { get; set; } = new List<TestReportSection>();
     }
 }

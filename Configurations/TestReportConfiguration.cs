@@ -21,8 +21,15 @@ namespace Qlabs.Configurations
 
             builder.HasIndex(r => r.BarCode);
 
-            builder.Property(r => r.LabLocation)
-                .IsRequired();
+            builder.HasOne(r => r.LabLocation)
+                .WithMany()
+                .HasForeignKey(r => r.LabLocationId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(r => r.TestMethod)
+                .WithMany()
+                .HasForeignKey(r => r.TestMethodId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.Property(r => r.Status)
                 .IsRequired();

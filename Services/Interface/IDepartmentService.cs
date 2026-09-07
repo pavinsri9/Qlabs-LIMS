@@ -14,5 +14,7 @@ namespace Qlabs.Services.Interface
         Task<Result<JobNumberDto>> GetJobNumberAsync(string jobId);
         // Task<Result<List<BatchNoDto>>> GetBatchNoAsync();
         Task<Result<UserDetailsDto>> GetNameByBioIdAsync(int userBioId);
+        Task<Result<List<ConcernDetailsDto>>> GetConcernDetailsAsync();
+        Task<Result<List<ConcernAddressDto>>> GetConcernAddressAsync(int? concernId = null, int? concernAddressId = null);
     }
 }

@@ -202,6 +202,68 @@ namespace Qlabs.Migrations
                     b.ToTable("CustomerReviews", (string)null);
                 });
 
+            modelBuilder.Entity("Qlabs.Models.Entity.LabLocation", b =>
+                {
+                    b.Property<int>("LabLocationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("LabLocationId"));
+
+                    b.Property<int>("ConcernAddressId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ConcernId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("Fax")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("LabName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("Mobile")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("ShortCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("LabLocationId");
+
+                    b.ToTable("LabLocations", (string)null);
+                });
+
             modelBuilder.Entity("Qlabs.Models.Entity.Menu", b =>
                 {
                     b.Property<int>("MenuId")
@@ -415,6 +477,50 @@ namespace Qlabs.Migrations
                     b.HasIndex("ReportTemplateId");
 
                     b.ToTable("Tests", (string)null);
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.TestMethod", b =>
+                {
+                    b.Property<int>("TestMethodId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("TestMethodId"));
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("TestMethodName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<int>("TestStandardId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TestMethodId");
+
+                    b.HasIndex("TestStandardId");
+
+                    b.ToTable("TestMethods", (string)null);
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.TestRequest", b =>
@@ -963,6 +1069,9 @@ namespace Qlabs.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("Note")
+                        .HasColumnType("text");
+
                     b.Property<DateTime?>("UpdateDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -1109,7 +1218,7 @@ namespace Qlabs.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
-                    b.Property<int>("LabLocation")
+                    b.Property<int?>("LabLocationId")
                         .HasColumnType("integer");
 
                     b.Property<string>("Remarks")
@@ -1117,6 +1226,9 @@ namespace Qlabs.Migrations
                         .HasColumnType("character varying(1000)");
 
                     b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TestMethodId")
                         .HasColumnType("integer");
 
                     b.Property<int>("TestRequestId")
@@ -1131,6 +1243,10 @@ namespace Qlabs.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BarCode");
+
+                    b.HasIndex("LabLocationId");
+
+                    b.HasIndex("TestMethodId");
 
                     b.HasIndex("TestRequestId");
 
@@ -1273,6 +1389,17 @@ namespace Qlabs.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("ReportTemplate");
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.TestMethod", b =>
+                {
+                    b.HasOne("Qlabs.Models.Entity.TestStandard", "TestStandard")
+                        .WithMany()
+                        .HasForeignKey("TestStandardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("TestStandard");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.TestRequest", b =>
@@ -1421,11 +1548,25 @@ namespace Qlabs.Migrations
 
             modelBuilder.Entity("Testing_Module.Models.Entity.TestReport", b =>
                 {
+                    b.HasOne("Qlabs.Models.Entity.LabLocation", "LabLocation")
+                        .WithMany()
+                        .HasForeignKey("LabLocationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Qlabs.Models.Entity.TestMethod", "TestMethod")
+                        .WithMany()
+                        .HasForeignKey("TestMethodId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Qlabs.Models.Entity.TestRequest", "TestRequest")
                         .WithMany()
                         .HasForeignKey("TestRequestId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("LabLocation");
+
+                    b.Navigation("TestMethod");
 
                     b.Navigation("TestRequest");
                 });

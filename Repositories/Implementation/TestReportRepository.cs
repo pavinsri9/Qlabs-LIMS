@@ -20,10 +20,13 @@ namespace Testing_Module.Repositories.Implementation
             _context = context;
         }
 
-        public async Task<IEnumerable<TestReport>> GetAllAsync(TestReportStatus? status = null, LabLocation? labLocation = null)
+        public async Task<IEnumerable<TestReport>> GetAllAsync(TestReportStatus? status = null, int? labLocationId = null)
         {
             var query = _context.TestReports
                 .Include(r => r.TestRequest)
+                .Include(r => r.LabLocation)
+                .Include(r => r.TestMethod)
+                    .ThenInclude(tm => tm!.TestStandard)
                 .Where(r => !r.IsDelete)
                 .AsNoTracking();
 
@@ -32,9 +35,9 @@ namespace Testing_Module.Repositories.Implementation
                 query = query.Where(r => r.Status == status.Value);
             }
 
-            if (labLocation.HasValue)
+            if (labLocationId.HasValue)
             {
-                query = query.Where(r => r.LabLocation == labLocation.Value);
+                query = query.Where(r => r.LabLocationId == labLocationId.Value);
             }
 
             return await query.OrderByDescending(r => r.UpdateDate ?? r.CreatedDate).ToListAsync();
@@ -49,6 +52,9 @@ namespace Testing_Module.Repositories.Implementation
         public async Task<TestReport?> GetByIdWithDetailsAsync(int reportId)
         {
             return await _context.TestReports
+                .Include(r => r.LabLocation)
+                .Include(r => r.TestMethod)
+                    .ThenInclude(tm => tm!.TestStandard)
                 .Include(r => r.TestRequest)
                     .ThenInclude(tr => tr!.Applicant)
                 .Include(r => r.TestRequest)
@@ -84,6 +90,9 @@ namespace Testing_Module.Repositories.Implementation
         public async Task<TestReport?> GetByBarcodeOrRequestIdWithDetailsAsync(string? barCode, int? testRequestId)
         {
             var query = _context.TestReports
+                .Include(r => r.LabLocation)
+                .Include(r => r.TestMethod)
+                    .ThenInclude(tm => tm!.TestStandard)
                 .Include(r => r.TestRequest)
                     .ThenInclude(tr => tr!.Applicant)
                 .Include(r => r.TestRequest)
