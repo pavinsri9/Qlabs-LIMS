@@ -19,6 +19,9 @@ namespace Qlabs.Configurations
                 .IsRequired()
                 .HasMaxLength(200);
 
+            builder.Property(m => m.ControllerName)
+                .HasMaxLength(200);
+
             builder.Property(m => m.IsActive)
                 .HasDefaultValue(true);
 

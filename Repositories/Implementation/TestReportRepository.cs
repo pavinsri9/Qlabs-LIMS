@@ -79,6 +79,9 @@ namespace Testing_Module.Repositories.Implementation
                     .ThenInclude(s => s.Rows.OrderBy(row => row.Sequence))
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
                     .ThenInclude(s => s.Cells)
+                .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
+                    .ThenInclude(s => s.TestMethod)
+                .AsNoTracking()
                 .FirstOrDefaultAsync(r => r.Id == reportId && !r.IsDelete);
         }
 
@@ -117,7 +120,10 @@ namespace Testing_Module.Repositories.Implementation
                     .ThenInclude(s => s.Rows.OrderBy(row => row.Sequence))
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
                     .ThenInclude(s => s.Cells)
-                .Where(r => !r.IsDelete);
+                .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
+                    .ThenInclude(s => s.TestMethod)
+                .Where(r => !r.IsDelete)
+                .AsNoTracking();
 
             if (testRequestId.HasValue && testRequestId.Value > 0)
             {

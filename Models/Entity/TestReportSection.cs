@@ -18,6 +18,9 @@ namespace Testing_Module.Models.Entity
         public int? TemplateId { get; set; }
         public virtual ReportTemplate? Template { get; set; }
 
+        public int? TestMethodId { get; set; }
+        public virtual Qlabs.Models.Entity.TestMethod? TestMethod { get; set; }
+
         public int TemplateVersionUsed { get; set; }
 
         [Required]
@@ -25,6 +28,8 @@ namespace Testing_Module.Models.Entity
         public string TestName { get; set; } = string.Empty;
 
         public string? Description { get; set; }
+
+        public string? Remarks { get; set; }
 
         public int DisplayOrder { get; set; }
 

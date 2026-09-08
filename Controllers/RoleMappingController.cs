@@ -22,6 +22,28 @@ namespace Qlabs.Controllers
             _roleMappingService = roleMappingService;
         }
 
+        [HttpGet("{userId}/{roleId}")]
+        public async Task<IActionResult> GetByUserAndRoleId(int userId, int roleId)
+        {
+            var result = await _roleMappingService.GetByUserAndRoleIdAsync(userId, roleId);
+            if (result.IsFailed)
+            {
+                return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Role mapping not found" });
+            }
+            return Ok(result.Value);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            var result = await _roleMappingService.GetAllAsync();
+            if (result.IsFailed)
+            {
+                return BadRequest(result.Errors.Select(e => e.Message));
+            }
+            return Ok(result.Value);
+        }
+
         [HttpGet("user/{userId}")]
         public async Task<IActionResult> GetByUserId(int userId)
         {
@@ -30,21 +52,13 @@ namespace Qlabs.Controllers
             {
                 return BadRequest(result.Errors.Select(e => e.Message));
             }
-
-            var response = result.Value.Select(rm => new RoleMappingFliter
-            {
-                Id     = rm.Id,
-                UserId = rm.UserId,
-                RoleId = rm.RoleId
-            });
-
-            return Ok(response);
+            return Ok(result.Value);
         }
 
         [HttpPost]
         public async Task<IActionResult> AssignRole([FromBody] RoleMappingRequest request)
         {
-            var result = await _roleMappingService.AssignRoleAsync(request.UserId, request.RoleId);
+            var result = await _roleMappingService.AssignRoleAsync(request.UserId, request.RoleId, CurrentUserBioId);
             if (result.IsFailed)
             {
                 return BadRequest(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Failed to assign role." });
@@ -52,8 +66,21 @@ namespace Qlabs.Controllers
 
             return Ok(new
             {
-                Message = "Role assigned successfully"
+                Message = "Role assigned successfully",
+                Data = result.Value
             });
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var result = await _roleMappingService.DeleteAsync(id, CurrentUserBioId);
+            if (result.IsFailed)
+            {
+                return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Role mapping not found or could not be deleted." });
+            }
+
+            return Ok(new { Message = "Role mapping deleted successfully" });
         }
     }
 

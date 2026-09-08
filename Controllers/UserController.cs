@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Qlabs.Controllers
 {
-    // [Authorize]
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class UserController : BaseController

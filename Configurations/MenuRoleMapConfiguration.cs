@@ -19,6 +19,36 @@ namespace Qlabs.Configurations
             builder.Property(m => m.IsActive)
                 .HasDefaultValue(true);
 
+            builder.Property(m => m.IsView)
+                .HasDefaultValue(false);
+
+            builder.Property(m => m.IsRead)
+                .HasDefaultValue(false);
+
+            builder.Property(m => m.IsAdd)
+                .HasDefaultValue(false);
+
+            builder.Property(m => m.IsEdit)
+                .HasDefaultValue(false);
+
+            builder.Property(m => m.Delete)
+                .HasDefaultValue(false);
+
+            builder.Property(m => m.IsApproval)
+                .HasDefaultValue(false);
+
+            builder.Property(m => m.IsReject)
+                .HasDefaultValue(false);
+
+            builder.Property(m => m.IsDownload)
+                .HasDefaultValue(false);
+
+            builder.Property(m => m.IsPrint)
+                .HasDefaultValue(false);
+
+            builder.Property(m => m.IsPerview)
+                .HasDefaultValue(false);
+
             builder.HasOne(m => m.Menu)
                 .WithMany()
                 .HasForeignKey(m => m.MenuId)

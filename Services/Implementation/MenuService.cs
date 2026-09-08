@@ -36,6 +36,7 @@ namespace Qlabs.Services.Implementation
                 {
                     ParentId = dto.ParentId,
                     MenuName = dto.MenuName,
+                    ControllerName = dto.ControllerName,
                     DisplayOrder = dto.DisplayOrder,
                     IsActive = true,
                     CreatedBy = UserBioId,
@@ -106,6 +107,7 @@ namespace Qlabs.Services.Implementation
 
                 menu.ParentId = dto.ParentId;
                 menu.MenuName = dto.MenuName;
+                menu.ControllerName = dto.ControllerName;
                 menu.DisplayOrder = dto.DisplayOrder;
                 menu.IsActive = dto.IsActive;
                 menu.UpdatedBy = UserBioId;
@@ -213,6 +215,7 @@ namespace Qlabs.Services.Implementation
             MenuId = menu.MenuId,
             ParentId = menu.ParentId,
             MenuName = menu.MenuName,
+            ControllerName = menu.ControllerName,
             DisplayOrder = menu.DisplayOrder,
             IsActive = menu.IsActive
         };

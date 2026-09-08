@@ -27,9 +27,21 @@ namespace Qlabs.Services.Implementation
 
                 var dtoList = maps.Select(m => new MenuRoleMapDto
                 {
+                    Id = m.Id,
                     MenuId = m.MenuId,
                     MenuName = m.Menu?.MenuName ?? string.Empty,
-                    RoleId = m.RoleId
+                    RoleId = m.RoleId,
+                    IsView = m.IsView,
+                    IsRead = m.IsRead,
+                    IsAdd = m.IsAdd,
+                    IsEdit = m.IsEdit,
+                    Delete = m.Delete,
+                    IsActive = m.IsActive,
+                    IsApproval = m.IsApproval,
+                    IsReject = m.IsReject,
+                    IsDownload = m.IsDownload,
+                    IsPrint = m.IsPrint,
+                    IsPerview = m.IsPerview
                 }).ToList();
 
                 return Result.Ok(dtoList);
@@ -76,7 +88,17 @@ namespace Qlabs.Services.Implementation
 
                         if (existingByMenuId.TryGetValue(permission.MenuId, out var existing))
                         {
-                            existing.IsActive = true;
+                            existing.IsView = permission.IsView;
+                            existing.IsRead = permission.IsRead;
+                            existing.IsAdd = permission.IsAdd;
+                            existing.IsEdit = permission.IsEdit;
+                            existing.Delete = permission.Delete;
+                            existing.IsActive = permission.IsActive;
+                            existing.IsApproval = permission.IsApproval;
+                            existing.IsReject = permission.IsReject;
+                            existing.IsDownload = permission.IsDownload;
+                            existing.IsPrint = permission.IsPrint;
+                            existing.IsPerview = permission.IsPerview;
                             existing.IsDelete = false; // Undelete if soft-deleted
                             existing.UpdatedBy = UserBioId;
                             existing.UpdateDate = now;
@@ -87,7 +109,17 @@ namespace Qlabs.Services.Implementation
                             {
                                 RoleId = roleId,
                                 MenuId = permission.MenuId,
-                                IsActive = true,
+                                IsView = permission.IsView,
+                                IsRead = permission.IsRead,
+                                IsAdd = permission.IsAdd,
+                                IsEdit = permission.IsEdit,
+                                Delete = permission.Delete,
+                                IsActive = permission.IsActive,
+                                IsApproval = permission.IsApproval,
+                                IsReject = permission.IsReject,
+                                IsDownload = permission.IsDownload,
+                                IsPrint = permission.IsPrint,
+                                IsPerview = permission.IsPerview,
                                 CreatedBy = UserBioId,
                                 CreatedDate = now
                             });

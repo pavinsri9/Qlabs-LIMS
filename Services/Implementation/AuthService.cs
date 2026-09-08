@@ -49,17 +49,21 @@ namespace Qlabs.Services.Implementation
                 // Generate token directly
                 var token = _jwtService.GenerateToken(user, roleId);
 
-                var MenuPermissionResult = await _menuRoleMapService.GetByRoleIdAsync(roleId);
+                var menuPermissionResult = await _menuRoleMapService.GetByRoleIdAsync(roleId);
+
+                var menuPermissions = menuPermissionResult.IsSuccess && menuPermissionResult.Value != null
+                    ? menuPermissionResult.Value
+                        .Where(m => m.IsActive && (m.IsView || m.IsRead || m.IsAdd || m.IsEdit || m.Delete))
+                        .Select(m => m.MenuId)
+                        .ToList()
+                    : new List<int>();
 
                 return Result.Ok(new LoginResponseDto
                 {
                     UserId = user.UsersId,
                     UserBioId = user.UserBioId,
                     Token = token,
-                    MenuPermissions = MenuPermissionResult.Value
-                    .Select(m => m.MenuId)
-                    .ToList()
-
+                    MenuPermissions = menuPermissions
                 });
             }
             catch (Exception ex)

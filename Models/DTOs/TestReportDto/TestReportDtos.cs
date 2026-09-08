@@ -21,7 +21,9 @@ namespace Testing_Module.Models.DTOs.TestReportDto
     public record SaveTestReportSectionDto(
         int TestId,
         int? TemplateId,
-        List<BulkCellUpsertItemDto> Cells
+        List<BulkCellUpsertItemDto> Cells,
+        string? Remarks = null,
+        int? TestMethodId = null
     );
 
     public record UpdateTestReportStatusDto(
@@ -93,7 +95,11 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? Description,
         List<ReportColumnDto> Columns,
         List<ReportRowDto> Rows,
-        List<ReportCellDto> Cells
+        List<ReportCellDto> Cells,
+        string? Remarks = null,
+        int? TestMethodId = null,
+        string? TestMethodName = null,
+        string? TestMethodDescription = null
     );
 
     public record LabLocationDto(

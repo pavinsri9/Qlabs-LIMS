@@ -51,7 +51,7 @@ namespace Testing_Module.Services.Implementation
                 if (string.IsNullOrWhiteSpace(barCode) && (!testRequestId.HasValue || testRequestId.Value <= 0))
                     return Result.Fail<TestReportDetailResponseDto>("Barcode or Test Request ID is required.");
 
-                // 1. Fetch TestRequest with relationships
+                // 1. Fetch TestRequest with relationships (AsNoTracking for max read performance)
                 var query = _context.TestRequests
                     .Include(tr => tr.Applicant)
                     .Include(tr => tr.SampleType)
@@ -64,7 +64,8 @@ namespace Testing_Module.Services.Implementation
                     .Include(tr => tr.Tests)
                         .ThenInclude(t => t.ReportTemplate)
                             .ThenInclude(tpl => tpl!.Rows)
-                    .Where(tr => !tr.IsDelete);
+                    .Where(tr => !tr.IsDelete)
+                    .AsNoTracking();
 
                 TestRequest? testRequest = null;
                 if (testRequestId.HasValue && testRequestId.Value > 0)
@@ -84,35 +85,60 @@ namespace Testing_Module.Services.Implementation
                     return Result.Fail<TestReportDetailResponseDto>($"Test request with {identifier} was not found.");
                 }
 
-                // 2. Fetch Live ERP Fabric & Combo Details
-                List<FabricDetailsDto>? fabricList = null;
-                OrderComboResponseDto? orderCombo = null;
+                // 2. Check for existing TestReport in Database
+                var existingReport = await _reportRepository.GetByBarcodeOrRequestIdWithDetailsAsync(testRequest.BarCode, testRequest.TestRequestId);
 
-                try
+                var loc = existingReport?.LabLocation;
+                if (loc == null && existingReport?.LabLocationId != null)
                 {
-                    var fabricResult = await _internalApiService.GetFabricDetailsAsync(testRequest.JobId.ToString());
-                    if (fabricResult.IsSuccess)
-                        fabricList = fabricResult.Value;
-
-                    var comboResult = await _internalApiService.GetOrderComboAsync(
-                        testRequest.JobId.ToString(),
-                        testRequest.JobNoId,
-                        testRequest.FabricId.ToString());
-                    if (comboResult.IsSuccess)
-                        orderCombo = comboResult.Value;
-                }
-                catch
-                {
-                    // Fallback gracefully if internal API is temporarily unavailable
+                    loc = await _context.LabLocations
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(l => l.LabLocationId == existingReport.LabLocationId.Value && !l.IsDelete);
                 }
 
-                // 3. Match specific fabric details
+                int createdBioId = existingReport?.CreatedBy ?? testRequest.UserBioId;
+                int? approvedBioId = existingReport?.ApprovedBy;
+
+                // 3. Launch ALL External / ERP Calls in Parallel (with memory cache support in InternalAPIService)
+                var fabricTask = _internalApiService.GetFabricDetailsAsync(testRequest.JobId.ToString());
+                var comboTask = _internalApiService.GetOrderComboAsync(
+                    testRequest.JobId.ToString(),
+                    testRequest.JobNoId,
+                    testRequest.FabricId.ToString());
+
+                var concernsTask = (loc != null && loc.ConcernId > 0)
+                    ? _internalApiService.GetConcernDetailsAsync()
+                    : Task.FromResult(Result.Ok(new List<ConcernDetailsDto>()));
+
+                var concernAddressTask = (loc != null && loc.ConcernId > 0 && loc.ConcernAddressId > 0)
+                    ? _internalApiService.GetConcernAddressAsync(loc.ConcernId, loc.ConcernAddressId)
+                    : Task.FromResult(Result.Ok(new List<ConcernAddressDto>()));
+
+                var createdUserTask = createdBioId > 0
+                    ? _internalApiService.GetNameByBioIdAsync(createdBioId)
+                    : Task.FromResult(Result.Ok(new UserDetailsDto()));
+
+                var approvedUserTask = (approvedBioId.HasValue && approvedBioId.Value > 0)
+                    ? _internalApiService.GetNameByBioIdAsync(approvedBioId.Value)
+                    : Task.FromResult(Result.Ok(new UserDetailsDto()));
+
+                // Await all parallel external calls together
+                await Task.WhenAll(fabricTask, comboTask, concernsTask, concernAddressTask, createdUserTask, approvedUserTask);
+
+                var fabricResult = await fabricTask;
+                var comboResult = await comboTask;
+                var concernsResult = await concernsTask;
+                var addressResult = await concernAddressTask;
+                var createdUserResult = await createdUserTask;
+                var approvedUserResult = await approvedUserTask;
+
+                var fabricList = fabricResult.IsSuccess ? fabricResult.Value : null;
+                var orderCombo = comboResult.IsSuccess ? comboResult.Value : null;
+
+                // Match specific fabric details
                 var matchedFabric = fabricList?.FirstOrDefault(f => f.FabricId == testRequest.FabricId)
                                     ?? fabricList?.FirstOrDefault();
                 var jobHeader = orderCombo?.JobDetails?.FirstOrDefault();
-
-                // 4. Check for existing TestReport in Database
-                var existingReport = await _reportRepository.GetByBarcodeOrRequestIdWithDetailsAsync(testRequest.BarCode, testRequest.TestRequestId);
 
                 // 5. Construct Test Sections (from existing report or initialize from Test Templates)
                 var sectionDtos = new List<ReportSectionDetailDto>();
@@ -147,7 +173,11 @@ namespace Testing_Module.Services.Implementation
                             section.Description ?? section.Template?.Description,
                             colDtos,
                             rowDtos,
-                            cellDtos
+                            cellDtos,
+                            section.Remarks ?? section.Template?.Note,
+                            section.TestMethodId,
+                            section.TestMethod?.TestMethodName,
+                            section.TestMethod?.Description
                         ));
                     }
                 }
@@ -185,7 +215,11 @@ namespace Testing_Module.Services.Implementation
                             template?.Description,
                             colDtos,
                             rowDtos,
-                            cellDtos
+                            cellDtos,
+                            template?.Note,
+                            null,
+                            null,
+                            null
                         ));
                         displayOrder++;
                     }
@@ -229,47 +263,29 @@ namespace Testing_Module.Services.Implementation
                 var status = existingReport?.Status ?? TestReportStatus.Draft;
 
                 LabLocationDto? labLocationDto = null;
-                var loc = existingReport?.LabLocation;
-                if (loc == null && existingReport?.LabLocationId != null)
-                {
-                    loc = await _context.LabLocations
-                        .FirstOrDefaultAsync(l => l.LabLocationId == existingReport.LabLocationId.Value && !l.IsDelete);
-                }
-
                 if (loc != null)
                 {
                     string? concernName = null;
+                    if (concernsResult.IsSuccess && concernsResult.Value != null)
+                    {
+                        var match = concernsResult.Value.FirstOrDefault(c => c.ConcernId == loc.ConcernId);
+                        if (match != null)
+                        {
+                            concernName = !string.IsNullOrWhiteSpace(match.ConcernName)
+                                ? match.ConcernName
+                                : match.DisplayName;
+                        }
+                    }
+
                     string? concernAddress = null;
-
-                    try
+                    if (addressResult.IsSuccess && addressResult.Value != null)
                     {
-                        var concernsResult = await _internalApiService.GetConcernDetailsAsync();
-                        if (concernsResult.IsSuccess && concernsResult.Value != null)
+                        var match = addressResult.Value.FirstOrDefault(a => a.AddressId == loc.ConcernAddressId);
+                        if (match != null)
                         {
-                            var match = concernsResult.Value.FirstOrDefault(c => c.ConcernId == loc.ConcernId);
-                            if (match != null)
-                            {
-                                concernName = !string.IsNullOrWhiteSpace(match.ConcernName)
-                                    ? match.ConcernName
-                                    : match.DisplayName;
-                            }
+                            concernAddress = match.FullAddress;
                         }
                     }
-                    catch { }
-
-                    try
-                    {
-                        var addressResult = await _internalApiService.GetConcernAddressAsync(loc.ConcernId, loc.ConcernAddressId);
-                        if (addressResult.IsSuccess && addressResult.Value != null)
-                        {
-                            var match = addressResult.Value.FirstOrDefault(a => a.AddressId == loc.ConcernAddressId);
-                            if (match != null)
-                            {
-                                concernAddress = match.FullAddress;
-                            }
-                        }
-                    }
-                    catch { }
 
                     labLocationDto = new LabLocationDto(
                         loc.LabLocationId,
@@ -292,6 +308,7 @@ namespace Testing_Module.Services.Implementation
                 if (method == null && existingReport?.TestMethodId != null)
                 {
                     method = await _context.TestMethods
+                        .AsNoTracking()
                         .Include(tm => tm.TestStandard)
                         .FirstOrDefaultAsync(m => m.TestMethodId == existingReport.TestMethodId.Value && !m.IsDelete);
                 }
@@ -307,36 +324,16 @@ namespace Testing_Module.Services.Implementation
                     );
                 }
 
-                // Resolve CreatedBy & ApprovedBy names via Internal API
-                int createdBioId = existingReport?.CreatedBy ?? testRequest.UserBioId;
-                string? createdByName = createdBioId > 0 ? createdBioId.ToString() : null;
-                if (createdBioId > 0)
-                {
-                    try
-                    {
-                        var userRes = await _internalApiService.GetNameByBioIdAsync(createdBioId);
-                        if (userRes.IsSuccess && !string.IsNullOrWhiteSpace(userRes.Value?.EmpName))
-                        {
-                            createdByName = userRes.Value.EmpName;
-                        }
-                    }
-                    catch { }
-                }
+                // Resolve CreatedBy & ApprovedBy names
+                string? createdByName = createdBioId > 0 && createdUserResult.IsSuccess && !string.IsNullOrWhiteSpace(createdUserResult.Value?.EmpName)
+                    ? createdUserResult.Value.EmpName
+                    : (createdBioId > 0 ? createdBioId.ToString() : null);
 
-                string? approvedByName = null;
-                if (existingReport?.ApprovedBy != null && existingReport.ApprovedBy.Value > 0)
-                {
-                    approvedByName = existingReport.ApprovedBy.Value.ToString();
-                    try
-                    {
-                        var appRes = await _internalApiService.GetNameByBioIdAsync(existingReport.ApprovedBy.Value);
-                        if (appRes.IsSuccess && !string.IsNullOrWhiteSpace(appRes.Value?.EmpName))
-                        {
-                            approvedByName = appRes.Value.EmpName;
-                        }
-                    }
-                    catch { }
-                }
+                string? approvedByName = approvedBioId.HasValue && approvedBioId.Value > 0
+                    ? (approvedUserResult.IsSuccess && !string.IsNullOrWhiteSpace(approvedUserResult.Value?.EmpName)
+                        ? approvedUserResult.Value.EmpName
+                        : approvedBioId.Value.ToString())
+                    : null;
 
                 var response = new TestReportDetailResponseDto(
                     existingReport?.Id,
@@ -446,8 +443,10 @@ namespace Testing_Module.Services.Implementation
                                 TestId               = sectionDto.TestId,
                                 TemplateId           = template?.Id ?? templateId,
                                 TemplateVersionUsed  = template?.Version ?? 1,
+                                TestMethodId         = sectionDto.TestMethodId.HasValue && sectionDto.TestMethodId.Value > 0 ? sectionDto.TestMethodId.Value : null,
                                 TestName             = testEntity?.TestName ?? "Test",
                                 Description          = template?.Description,
+                                Remarks              = sectionDto.Remarks ?? template?.Note,
                                 DisplayOrder         = order++,
                                 CreatedBy            = userBioId,
                                 CreatedDate          = DateTime.UtcNow,
@@ -494,6 +493,18 @@ namespace Testing_Module.Services.Implementation
                         }
                         else
                         {
+                            if (sectionDto.TestMethodId.HasValue)
+                            {
+                                section.TestMethodId = sectionDto.TestMethodId.Value > 0 ? sectionDto.TestMethodId.Value : null;
+                                section.UpdateDate = DateTime.UtcNow;
+                            }
+
+                            if (sectionDto.Remarks != null)
+                            {
+                                section.Remarks = sectionDto.Remarks;
+                                section.UpdateDate = DateTime.UtcNow;
+                            }
+
                             // If section already exists but has no columns/rows, populate from template
                             if (!section.Columns.Any(c => !c.IsDelete) && template != null && template.Columns.Any())
                             {
@@ -600,7 +611,7 @@ namespace Testing_Module.Services.Implementation
             if (report == null)
                 return Result.Fail<TestReportDetailResponseDto>($"Test report with ID {id} was not found.");
 
-            return await GetReportByBarcodeAsync(report.BarCode);
+            return await GetReportByBarcodeOrRequestIdAsync(report.BarCode, report.TestRequestId);
         }
 
         // ------------------------------------------------------------------ //

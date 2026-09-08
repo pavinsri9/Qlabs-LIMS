@@ -49,6 +49,11 @@ namespace Qlabs.Repositories.Implementation
                 query = query.Where(m => m.MenuName.Contains(filter.MenuName));
             }
 
+            if (!string.IsNullOrWhiteSpace(filter.ControllerName))
+            {
+                query = query.Where(m => m.ControllerName != null && m.ControllerName.Contains(filter.ControllerName));
+            }
+
             if (filter.ParentId.HasValue)
             {
                 query = query.Where(m => m.ParentId == filter.ParentId.Value);

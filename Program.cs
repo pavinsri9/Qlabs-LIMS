@@ -24,6 +24,8 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
+builder.Services.AddMemoryCache();
+
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();
 builder.Services.AddScoped<IRoleService, RoleService>();
 
@@ -164,7 +166,9 @@ app.UseCors("AllowAll");
 app.UseAuthentication();
 app.UseAuthorization();
 
-
+// Menu-based permission checks run after authentication/authorization (role claim available),
+// and before the request reaches a controller action.
+app.UseMiddleware<MenuPermissionMiddleware>();
 
 app.MapControllers();
 

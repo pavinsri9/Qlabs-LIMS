@@ -4,6 +4,7 @@ using Qlabs.Models.DTOs;
 using Qlabs.Services.Interface;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Qlabs.Middleware;
 
 namespace Qlabs.Controllers
 {
@@ -74,6 +75,7 @@ namespace Qlabs.Controllers
             return Ok(new { Message = "Menu deleted successfully" });
         }
 
+        [BypassMenuPermission]
         [HttpGet("my-menu")]
         public async Task<IActionResult> GetMyMenu()
         {

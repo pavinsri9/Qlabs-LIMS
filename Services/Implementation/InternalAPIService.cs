@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Qlabs.Models.DTOs;
 using Qlabs.Services.Interface;
 using FluentResults;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 
 namespace Qlabs.Services.Implementation
@@ -14,6 +15,7 @@ namespace Qlabs.Services.Implementation
     public class InternalAPIService : IInternalAPIService
     {
         private readonly HttpClient _httpClient;
+        private readonly IMemoryCache _cache;
         private readonly string _departmentApiUrl;
         private readonly string _jobNoListApiUrl;
         private readonly string _fabricDetailsApiUrl;
@@ -31,9 +33,10 @@ namespace Qlabs.Services.Implementation
             PropertyNameCaseInsensitive = true
         };
 
-        public InternalAPIService(HttpClient httpClient, IConfiguration configuration)
+        public InternalAPIService(HttpClient httpClient, IConfiguration configuration, IMemoryCache cache)
         {
             _httpClient = httpClient;
+            _cache = cache;
 
             _departmentApiUrl = configuration["InternalApis:DepartmentApiUrl"]
                 ?? "http://sky:777/GlobalData/getall-dept";
@@ -99,6 +102,10 @@ namespace Qlabs.Services.Implementation
 
         public async Task<Result<List<DepartmentDto>>> GetDepartmentsAsync()
         {
+            const string cacheKey = "internal_api_departments";
+            if (_cache.TryGetValue(cacheKey, out List<DepartmentDto>? cached) && cached != null)
+                return Result.Ok(cached);
+
             try
             {
                 var response = await _httpClient.GetAsync(_departmentApiUrl);
@@ -110,8 +117,10 @@ namespace Qlabs.Services.Implementation
                     return Result.Ok(new List<DepartmentDto>());
 
                 var departments = JsonSerializer.Deserialize<List<DepartmentDto>>(content, _jsonOptions);
+                var result = departments ?? new List<DepartmentDto>();
 
-                return Result.Ok(departments ?? new List<DepartmentDto>());
+                _cache.Set(cacheKey, result, TimeSpan.FromMinutes(30));
+                return Result.Ok(result);
             }
             catch (HttpRequestException ex)
             {
@@ -125,6 +134,10 @@ namespace Qlabs.Services.Implementation
 
         public async Task<Result<List<OrderSheetJobNoDto>>> GetOrderSheetJobNoListAsync()
         {
+            const string cacheKey = "internal_api_job_no_list";
+            if (_cache.TryGetValue(cacheKey, out List<OrderSheetJobNoDto>? cached) && cached != null)
+                return Result.Ok(cached);
+
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, _jobNoListApiUrl);
@@ -139,8 +152,10 @@ namespace Qlabs.Services.Implementation
                     return Result.Ok(new List<OrderSheetJobNoDto>());
 
                 var list = JsonSerializer.Deserialize<List<OrderSheetJobNoDto>>(content, _jsonOptions);
+                var result = list ?? new List<OrderSheetJobNoDto>();
 
-                return Result.Ok(list ?? new List<OrderSheetJobNoDto>());
+                _cache.Set(cacheKey, result, TimeSpan.FromMinutes(10));
+                return Result.Ok(result);
             }
             catch (HttpRequestException ex)
             {
@@ -154,11 +169,15 @@ namespace Qlabs.Services.Implementation
 
         public async Task<Result<List<FabricDetailsDto>>> GetFabricDetailsAsync(string jobId)
         {
+            if (string.IsNullOrWhiteSpace(jobId))
+                return Result.Fail<List<FabricDetailsDto>>("Job ID parameter is required.");
+
+            string cacheKey = $"internal_api_fabric_{jobId.Trim()}";
+            if (_cache.TryGetValue(cacheKey, out List<FabricDetailsDto>? cached) && cached != null)
+                return Result.Ok(cached);
+
             try
             {
-                if (string.IsNullOrWhiteSpace(jobId))
-                    return Result.Fail<List<FabricDetailsDto>>("Job ID parameter is required.");
-
                 var encodedJobId = Uri.EscapeDataString(jobId.Trim());
                 var url = $"{_fabricDetailsApiUrl}?JobId={encodedJobId}";
 
@@ -192,6 +211,7 @@ namespace Qlabs.Services.Implementation
                     }
                 }
 
+                _cache.Set(cacheKey, resultList, TimeSpan.FromMinutes(10));
                 return Result.Ok(resultList);
             }
             catch (HttpRequestException ex)
@@ -206,6 +226,10 @@ namespace Qlabs.Services.Implementation
 
         public async Task<Result<OrderComboResponseDto>> GetOrderComboAsync(string jobId, string jobNoId, string fabricId)
         {
+            string cacheKey = $"internal_api_order_combo_{jobId?.Trim()}_{jobNoId?.Trim()}_{fabricId?.Trim()}";
+            if (_cache.TryGetValue(cacheKey, out OrderComboResponseDto? cached) && cached != null)
+                return Result.Ok(cached);
+
             try
             {
                 var queryParams = new List<string>();
@@ -235,8 +259,10 @@ namespace Qlabs.Services.Implementation
                     return Result.Ok(new OrderComboResponseDto());
 
                 var comboResponse = JsonSerializer.Deserialize<OrderComboResponseDto>(content, _jsonOptions);
+                var result = comboResponse ?? new OrderComboResponseDto();
 
-                return Result.Ok(comboResponse ?? new OrderComboResponseDto());
+                _cache.Set(cacheKey, result, TimeSpan.FromMinutes(10));
+                return Result.Ok(result);
             }
             catch (HttpRequestException ex)
             {
@@ -250,12 +276,15 @@ namespace Qlabs.Services.Implementation
 
         public async Task<Result<JobNumberDto>> GetJobNumberAsync(string jobId)
         {
+            if (string.IsNullOrWhiteSpace(jobId))
+                return Result.Fail<JobNumberDto>("Job ID parameter is required.");
+
+            string cacheKey = $"internal_api_job_number_{jobId.Trim()}";
+            if (_cache.TryGetValue(cacheKey, out JobNumberDto? cached) && cached != null)
+                return Result.Ok(cached);
+
             try
             {
-                if (string.IsNullOrWhiteSpace(jobId))
-                    return Result.Fail<JobNumberDto>("Job ID parameter is required.");
-
-                // Attempt to fetch from OrderCombo API using jobId
                 var comboResult = await GetOrderComboAsync(jobId, "", "");
                 if (comboResult.IsSuccess && comboResult.Value != null)
                 {
@@ -278,6 +307,7 @@ namespace Qlabs.Services.Implementation
                         Color = colors
                     };
 
+                    _cache.Set(cacheKey, jobDto, TimeSpan.FromMinutes(10));
                     return Result.Ok(jobDto);
                 }
 
@@ -291,9 +321,12 @@ namespace Qlabs.Services.Implementation
 
         public async Task<Result<UserDetailsDto>> GetNameByBioIdAsync(int userBioId)
         {
+            string cacheKey = $"internal_api_user_bio_{userBioId}";
+            if (_cache.TryGetValue(cacheKey, out UserDetailsDto? cached) && cached != null)
+                return Result.Ok(cached);
+
             try
             {
-                // Param names must match the external API spec exactly: "bioid" and "accesskey" (lowercase)
                 var url = $"{_usernameApiUrl}?accesskey={Uri.EscapeDataString(_usernameAccessKey)}&bioid={userBioId}";
                 var response = await _httpClient.GetAsync(url);
 
@@ -314,10 +347,10 @@ namespace Qlabs.Services.Implementation
                 if (userDetails == null)
                     return Result.Ok(new UserDetailsDto());
 
-                // EmpStatus "Y" means the employee is inactive / resigned
                 if (string.Equals(userDetails.EmpStatus, "Y", StringComparison.OrdinalIgnoreCase))
                     return Result.Fail<UserDetailsDto>("Inactive employee.");
 
+                _cache.Set(cacheKey, userDetails, TimeSpan.FromMinutes(60));
                 return Result.Ok(userDetails);
             }
             catch (HttpRequestException ex)
@@ -332,6 +365,10 @@ namespace Qlabs.Services.Implementation
 
         public async Task<Result<List<ConcernDetailsDto>>> GetConcernDetailsAsync()
         {
+            const string cacheKey = "internal_api_concern_details";
+            if (_cache.TryGetValue(cacheKey, out List<ConcernDetailsDto>? cached) && cached != null)
+                return Result.Ok(cached);
+
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, _concernDetailsApiUrl);
@@ -350,8 +387,10 @@ namespace Qlabs.Services.Implementation
                     return Result.Ok(new List<ConcernDetailsDto>());
 
                 var list = JsonSerializer.Deserialize<List<ConcernDetailsDto>>(content, _jsonOptions);
+                var result = list ?? new List<ConcernDetailsDto>();
 
-                return Result.Ok(list ?? new List<ConcernDetailsDto>());
+                _cache.Set(cacheKey, result, TimeSpan.FromMinutes(30));
+                return Result.Ok(result);
             }
             catch (HttpRequestException ex)
             {
@@ -365,6 +404,10 @@ namespace Qlabs.Services.Implementation
 
         public async Task<Result<List<ConcernAddressDto>>> GetConcernAddressAsync(int? concernId = null, int? concernAddressId = null)
         {
+            string cacheKey = $"internal_api_concern_addr_{concernId}_{concernAddressId}";
+            if (_cache.TryGetValue(cacheKey, out List<ConcernAddressDto>? cached) && cached != null)
+                return Result.Ok(cached);
+
             try
             {
                 var queryParams = new List<string>();
@@ -393,8 +436,10 @@ namespace Qlabs.Services.Implementation
                     return Result.Ok(new List<ConcernAddressDto>());
 
                 var list = JsonSerializer.Deserialize<List<ConcernAddressDto>>(content, _jsonOptions);
+                var result = list ?? new List<ConcernAddressDto>();
 
-                return Result.Ok(list ?? new List<ConcernAddressDto>());
+                _cache.Set(cacheKey, result, TimeSpan.FromMinutes(30));
+                return Result.Ok(result);
             }
             catch (HttpRequestException ex)
             {

@@ -272,6 +272,10 @@ namespace Qlabs.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MenuId"));
 
+                    b.Property<string>("ControllerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<int>("CreatedBy")
                         .HasColumnType("integer");
 
@@ -328,12 +332,62 @@ namespace Qlabs.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("Delete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("IsAdd")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsApproval")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsDownload")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsEdit")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsPerview")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsPrint")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsReject")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsView")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
@@ -1279,6 +1333,10 @@ namespace Qlabs.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
                     b.Property<int?>("TemplateId")
                         .HasColumnType("integer");
 
@@ -1286,6 +1344,9 @@ namespace Qlabs.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int>("TestId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TestMethodId")
                         .HasColumnType("integer");
 
                     b.Property<string>("TestName")
@@ -1307,6 +1368,8 @@ namespace Qlabs.Migrations
                     b.HasIndex("TemplateId");
 
                     b.HasIndex("TestId");
+
+                    b.HasIndex("TestMethodId");
 
                     b.HasIndex("TestReportId");
 
@@ -1584,6 +1647,11 @@ namespace Qlabs.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Qlabs.Models.Entity.TestMethod", "TestMethod")
+                        .WithMany()
+                        .HasForeignKey("TestMethodId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Testing_Module.Models.Entity.TestReport", "Report")
                         .WithMany("Sections")
                         .HasForeignKey("TestReportId")
@@ -1595,6 +1663,8 @@ namespace Qlabs.Migrations
                     b.Navigation("Template");
 
                     b.Navigation("Test");
+
+                    b.Navigation("TestMethod");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.ReportTemplate", b =>

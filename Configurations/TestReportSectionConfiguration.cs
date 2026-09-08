@@ -22,6 +22,9 @@ namespace Qlabs.Configurations
             builder.Property(s => s.Description)
                 .HasMaxLength(1000);
 
+            builder.Property(s => s.Remarks)
+                .HasMaxLength(2000);
+
             builder.Property(s => s.DisplayOrder)
                 .IsRequired();
 
@@ -38,6 +41,11 @@ namespace Qlabs.Configurations
             builder.HasOne(s => s.Template)
                 .WithMany()
                 .HasForeignKey(s => s.TemplateId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            builder.HasOne(s => s.TestMethod)
+                .WithMany()
+                .HasForeignKey(s => s.TestMethodId)
                 .OnDelete(DeleteBehavior.SetNull);
 
             builder.HasMany(s => s.Columns)
