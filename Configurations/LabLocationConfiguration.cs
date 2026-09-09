@@ -20,7 +20,7 @@ namespace Qlabs.Configurations
                 .HasMaxLength(250);
 
             builder.Property(x => x.ShortCode)
-                .HasMaxLength(50);
+                .HasMaxLength(400);
 
             builder.Property(x => x.ConcernId)
                 .IsRequired();

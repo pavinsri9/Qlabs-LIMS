@@ -114,23 +114,19 @@ namespace Testing_Module.Services.Implementation
                     ? _internalApiService.GetConcernAddressAsync(loc.ConcernId, loc.ConcernAddressId)
                     : Task.FromResult(Result.Ok(new List<ConcernAddressDto>()));
 
-                var createdUserTask = createdBioId > 0
-                    ? _internalApiService.GetNameByBioIdAsync(createdBioId)
-                    : Task.FromResult(Result.Ok(new UserDetailsDto()));
-
-                var approvedUserTask = (approvedBioId.HasValue && approvedBioId.Value > 0)
-                    ? _internalApiService.GetNameByBioIdAsync(approvedBioId.Value)
-                    : Task.FromResult(Result.Ok(new UserDetailsDto()));
-
                 // Await all parallel external calls together
-                await Task.WhenAll(fabricTask, comboTask, concernsTask, concernAddressTask, createdUserTask, approvedUserTask);
+                await Task.WhenAll(fabricTask, comboTask, concernsTask, concernAddressTask);
 
                 var fabricResult = await fabricTask;
                 var comboResult = await comboTask;
                 var concernsResult = await concernsTask;
                 var addressResult = await concernAddressTask;
-                var createdUserResult = await createdUserTask;
-                var approvedUserResult = await approvedUserTask;
+
+                // Resolve CreatedBy & ApprovedBy: EmpName (external API) + RoleName (local DB)
+                var createdByDisplay  = await GetUserNameAndRoleAsync(createdBioId);
+                var approvedByDisplay = approvedBioId.HasValue && approvedBioId.Value > 0
+                    ? await GetUserNameAndRoleAsync(approvedBioId.Value)
+                    : null;
 
                 var fabricList = fabricResult.IsSuccess ? fabricResult.Value : null;
                 var orderCombo = comboResult.IsSuccess ? comboResult.Value : null;
@@ -324,16 +320,9 @@ namespace Testing_Module.Services.Implementation
                     );
                 }
 
-                // Resolve CreatedBy & ApprovedBy names
-                string? createdByName = createdBioId > 0 && createdUserResult.IsSuccess && !string.IsNullOrWhiteSpace(createdUserResult.Value?.EmpName)
-                    ? createdUserResult.Value.EmpName
-                    : (createdBioId > 0 ? createdBioId.ToString() : null);
-
-                string? approvedByName = approvedBioId.HasValue && approvedBioId.Value > 0
-                    ? (approvedUserResult.IsSuccess && !string.IsNullOrWhiteSpace(approvedUserResult.Value?.EmpName)
-                        ? approvedUserResult.Value.EmpName
-                        : approvedBioId.Value.ToString())
-                    : null;
+                // Use resolved "Username - RoleName" display strings
+                string? createdByName  = createdByDisplay;
+                string? approvedByName = approvedByDisplay;
 
                 var response = new TestReportDetailResponseDto(
                     existingReport?.Id,
@@ -663,32 +652,19 @@ namespace Testing_Module.Services.Implementation
 
                 var reports = await _reportRepository.GetAllAsync(statusEnum, labLocationId);
 
-                // Collect unique BioIds for CreatedBy and ApprovedBy to batch resolve names
+                // Collect unique BioIds for CreatedBy and ApprovedBy to batch resolve role names
                 var userBioIds = reports.Select(r => r.CreatedBy)
                     .Concat(reports.Where(r => r.ApprovedBy.HasValue).Select(r => r.ApprovedBy!.Value))
                     .Where(id => id > 0)
                     .Distinct()
                     .ToList();
 
+                // Build bioId → "Username - RoleName" map
                 var bioIdToNameMap = new Dictionary<int, string>();
                 foreach (var bioId in userBioIds)
                 {
-                    try
-                    {
-                        var userRes = await _internalApiService.GetNameByBioIdAsync(bioId);
-                        if (userRes.IsSuccess && !string.IsNullOrWhiteSpace(userRes.Value?.EmpName))
-                        {
-                            bioIdToNameMap[bioId] = userRes.Value.EmpName;
-                        }
-                        else
-                        {
-                            bioIdToNameMap[bioId] = bioId.ToString();
-                        }
-                    }
-                    catch
-                    {
-                        bioIdToNameMap[bioId] = bioId.ToString();
-                    }
+                    var display = await GetUserNameAndRoleAsync(bioId);
+                    bioIdToNameMap[bioId] = display ?? bioId.ToString();
                 }
 
                 var list = reports.Select(r => new ReportSummaryDto(
@@ -924,6 +900,57 @@ namespace Testing_Module.Services.Implementation
             catch (Exception ex)
             {
                 return Result.Fail($"Error deleting report row: {ex.Message}");
+            }
+        }
+        // ------------------------------------------------------------------ //
+        //  PRIVATE HELPER: Resolve "Username - RoleName" from BioId
+        //  Username  : fetched from external API (GetNameByBioIdAsync)
+        //  RoleName  : fetched from local DB — BioId → Users.UsersId → RoleMappings → Role.RoleName
+        // ------------------------------------------------------------------ //
+        private async Task<string?> GetUserNameAndRoleAsync(int bioId)
+        {
+            if (bioId <= 0) return null;
+
+            try
+            {
+                // Step 1: Get employee name from external API
+                string? empName = null;
+                var userResult = await _internalApiService.GetNameByBioIdAsync(bioId);
+                if (userResult.IsSuccess && !string.IsNullOrWhiteSpace(userResult.Value?.EmpName))
+                    empName = userResult.Value.EmpName;
+
+                // Step 2: BioId → UsersId (local DB)
+                var user = await _context.Users
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.UserBioId == bioId && !u.IsDelete);
+
+                string? roleName = null;
+                if (user != null)
+                {
+                    // Step 3: UsersId → RoleMapping → Role.RoleName
+                    var roleMapping = await _context.RoleMappings
+                        .Include(rm => rm.role)
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(rm => rm.UserId == user.UsersId && !rm.IsDelete);
+
+                    roleName = roleMapping?.role?.RoleName;
+                }
+
+                // Combine: "EmpName - RoleName", falling back gracefully
+                if (!string.IsNullOrWhiteSpace(empName) && !string.IsNullOrWhiteSpace(roleName))
+                    return $"{empName} - {roleName}";
+
+                if (!string.IsNullOrWhiteSpace(empName))
+                    return empName;
+
+                if (!string.IsNullOrWhiteSpace(roleName))
+                    return roleName;
+
+                return null;
+            }
+            catch
+            {
+                return null;
             }
         }
     }

@@ -250,8 +250,8 @@ namespace Qlabs.Migrations
                         .HasColumnType("character varying(50)");
 
                     b.Property<string>("ShortCode")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
 
                     b.Property<DateTime?>("UpdateDate")
                         .HasColumnType("timestamp with time zone");
