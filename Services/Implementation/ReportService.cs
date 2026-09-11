@@ -51,7 +51,7 @@ namespace Testing_Module.Services.Implementation
                 if (string.IsNullOrWhiteSpace(barCode) && (!testRequestId.HasValue || testRequestId.Value <= 0))
                     return Result.Fail<TestReportDetailResponseDto>("Barcode or Test Request ID is required.");
 
-                // 1. Fetch TestRequest with relationships (AsNoTracking for max read performance)
+                // 1. Fetch TestRequest with relationships (AsNoTracking + AsSplitQuery for max read performance)
                 var query = _context.TestRequests
                     .Include(tr => tr.Applicant)
                     .Include(tr => tr.SampleType)
@@ -65,6 +65,7 @@ namespace Testing_Module.Services.Implementation
                         .ThenInclude(t => t.ReportTemplate)
                             .ThenInclude(tpl => tpl!.Rows)
                     .Where(tr => !tr.IsDelete)
+                    .AsSplitQuery()
                     .AsNoTracking();
 
                 TestRequest? testRequest = null;
@@ -99,7 +100,7 @@ namespace Testing_Module.Services.Implementation
                 int createdBioId = existingReport?.CreatedBy ?? testRequest.UserBioId;
                 int? approvedBioId = existingReport?.ApprovedBy;
 
-                // 3. Launch ALL External / ERP Calls in Parallel (with memory cache support in InternalAPIService)
+                // 3. Launch ALL External / ERP Calls in Parallel (HTTP only, safe for concurrent execution)
                 var fabricTask = _internalApiService.GetFabricDetailsAsync(testRequest.JobId.ToString());
                 var comboTask = _internalApiService.GetOrderComboAsync(
                     testRequest.JobId.ToString(),
@@ -114,7 +115,6 @@ namespace Testing_Module.Services.Implementation
                     ? _internalApiService.GetConcernAddressAsync(loc.ConcernId, loc.ConcernAddressId)
                     : Task.FromResult(Result.Ok(new List<ConcernAddressDto>()));
 
-                // Await all parallel external calls together
                 await Task.WhenAll(fabricTask, comboTask, concernsTask, concernAddressTask);
 
                 var fabricResult = await fabricTask;
@@ -122,8 +122,8 @@ namespace Testing_Module.Services.Implementation
                 var concernsResult = await concernsTask;
                 var addressResult = await concernAddressTask;
 
-                // Resolve CreatedBy & ApprovedBy: EmpName (external API) + RoleName (local DB)
-                var createdByDisplay  = await GetUserNameAndRoleAsync(createdBioId);
+                // Resolve CreatedBy & ApprovedBy sequentially to preserve DbContext thread-safety
+                var createdByDisplay = await GetUserNameAndRoleAsync(createdBioId);
                 var approvedByDisplay = approvedBioId.HasValue && approvedBioId.Value > 0
                     ? await GetUserNameAndRoleAsync(approvedBioId.Value)
                     : null;
@@ -339,7 +339,9 @@ namespace Testing_Module.Services.Implementation
                     createdByName,
                     approvedByName,
                     existingReport?.ApprovedDate,
-                    sectionDtos
+                    sectionDtos,
+                    testRequest.ServiceTime,
+                    testRequest.ServiceTime == 1 ? "express" : testRequest.ServiceTime == 2 ? "emergency" : "regular"
                 );
 
                 return Result.Ok(response);
@@ -367,12 +369,20 @@ namespace Testing_Module.Services.Implementation
                     .Include(tr => tr.Tests)
                         .ThenInclude(t => t.ReportTemplate)
                             .ThenInclude(tpl => tpl!.Rows)
+                    .AsSplitQuery()
                     .FirstOrDefaultAsync(tr => tr.BarCode == dto.BarCode && !tr.IsDelete);
 
                 if (testRequest == null)
                     return Result.Fail<TestReportDetailResponseDto>($"Test request with barcode '{dto.BarCode}' was not found.");
 
                 var existingReport = await _reportRepository.GetByBarcodeWithDetailsAsync(dto.BarCode);
+
+                // Restriction: Approved reports cannot be edited. Only Draft, Pending, or Rejected reports can be edited.
+                if (existingReport != null && existingReport.Status == TestReportStatus.Approved)
+                {
+                    return Result.Fail<TestReportDetailResponseDto>("Approved test reports cannot be edited or modified. Only Draft, Pending, or Rejected reports can be edited.");
+                }
+
                 TestReport report;
 
                 if (existingReport == null)
@@ -684,7 +694,10 @@ namespace Testing_Module.Services.Implementation
                     r.ApprovedBy.HasValue && bioIdToNameMap.TryGetValue(r.ApprovedBy.Value, out var aName) ? aName : r.ApprovedBy?.ToString(),
                     r.ApprovedDate,
                     r.CreatedDate,
-                    r.UpdateDate
+                    r.UpdateDate,
+                    r.TestRequest?.ServiceTime,
+                    r.TestRequest != null ? (r.TestRequest.ServiceTime == 1 ? "express" : r.TestRequest.ServiceTime == 2 ? "emergency" : "regular") : "regular",
+                    !string.IsNullOrWhiteSpace(r.TestRequest?.BuyingOffice) ? r.TestRequest.BuyingOffice : (!string.IsNullOrWhiteSpace(r.TestRequest?.Brand) ? r.TestRequest.Brand : null)
                 )).ToList();
 
                 return Result.Ok(list);
@@ -710,6 +723,10 @@ namespace Testing_Module.Services.Implementation
         {
             try
             {
+                var report = await _context.TestReports.AsNoTracking().FirstOrDefaultAsync(r => r.Id == reportId && !r.IsDelete);
+                if (report != null && report.Status == TestReportStatus.Approved)
+                    return Result.Fail<ReportColumnDto>("Cannot modify an approved test report.");
+
                 var section = await _context.TestReportSections
                     .Include(s => s.Columns)
                     .FirstOrDefaultAsync(s => s.Id == sectionId && s.TestReportId == reportId && !s.IsDelete);
@@ -747,6 +764,10 @@ namespace Testing_Module.Services.Implementation
         {
             try
             {
+                var report = await _context.TestReports.AsNoTracking().FirstOrDefaultAsync(r => r.Id == reportId && !r.IsDelete);
+                if (report != null && report.Status == TestReportStatus.Approved)
+                    return Result.Fail<ReportColumnDto>("Cannot modify an approved test report.");
+
                 var col = await _context.ReportColumns
                     .FirstOrDefaultAsync(c => c.Id == columnId && c.TestReportSectionId == sectionId && !c.IsDelete);
 
@@ -773,6 +794,10 @@ namespace Testing_Module.Services.Implementation
         {
             try
             {
+                var report = await _context.TestReports.AsNoTracking().FirstOrDefaultAsync(r => r.Id == reportId && !r.IsDelete);
+                if (report != null && report.Status == TestReportStatus.Approved)
+                    return Result.Fail("Cannot modify an approved test report.");
+
                 var col = await _context.ReportColumns
                     .FirstOrDefaultAsync(c => c.Id == columnId && c.TestReportSectionId == sectionId && !c.IsDelete);
 
@@ -811,6 +836,10 @@ namespace Testing_Module.Services.Implementation
         {
             try
             {
+                var report = await _context.TestReports.AsNoTracking().FirstOrDefaultAsync(r => r.Id == reportId && !r.IsDelete);
+                if (report != null && report.Status == TestReportStatus.Approved)
+                    return Result.Fail<ReportRowDto>("Cannot modify an approved test report.");
+
                 var section = await _context.TestReportSections
                     .Include(s => s.Rows)
                     .FirstOrDefaultAsync(s => s.Id == sectionId && s.TestReportId == reportId && !s.IsDelete);
@@ -847,6 +876,9 @@ namespace Testing_Module.Services.Implementation
         {
             try
             {
+                var report = await _context.TestReports.AsNoTracking().FirstOrDefaultAsync(r => r.Id == reportId && !r.IsDelete);
+                if (report != null && report.Status == TestReportStatus.Approved)
+                    return Result.Fail<ReportRowDto>("Cannot modify an approved test report.");
                 var row = await _context.ReportRows
                     .FirstOrDefaultAsync(r => r.Id == rowId && r.TestReportSectionId == sectionId && !r.IsDelete);
 
@@ -872,6 +904,10 @@ namespace Testing_Module.Services.Implementation
         {
             try
             {
+                var report = await _context.TestReports.AsNoTracking().FirstOrDefaultAsync(r => r.Id == reportId && !r.IsDelete);
+                if (report != null && report.Status == TestReportStatus.Approved)
+                    return Result.Fail("Cannot modify an approved test report.");
+
                 var row = await _context.ReportRows
                     .FirstOrDefaultAsync(r => r.Id == rowId && r.TestReportSectionId == sectionId && !r.IsDelete);
 

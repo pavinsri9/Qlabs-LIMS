@@ -173,7 +173,9 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? CreatedBy,
         string? ApprovedBy,
         DateTime? ApprovedDate,
-        List<ReportSectionDetailDto> TestSections
+        List<ReportSectionDetailDto> TestSections,
+        int? ServiceTime = null,
+        string? Priority = null
     );
 
     // --- Summary for List Endpoints ---
@@ -194,6 +196,9 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? ApprovedBy,
         DateTime? ApprovedDate,
         DateTime? CreatedDate,
-        DateTime? UpdateDate
+        DateTime? UpdateDate,
+        int? ServiceTime = null,
+        string? Priority = null,
+        string? BuyerName = null
     );
 }
