@@ -72,12 +72,12 @@ namespace Testing_Module.Repositories.Implementation
                 .FirstOrDefaultAsync(r => r.Id == reportId);
         }
 
-        public async Task<TestReport?> GetByBarcodeWithDetailsAsync(string barCode)
+        public async Task<TestReport?> GetByBarcodeWithDetailsAsync(string barCode, bool trackChanges = false)
         {
-            return await GetByBarcodeOrRequestIdWithDetailsAsync(barCode, null);
+            return await GetByBarcodeOrRequestIdWithDetailsAsync(barCode, null, trackChanges);
         }
 
-        public async Task<TestReport?> GetByBarcodeOrRequestIdWithDetailsAsync(string? barCode, int? testRequestId)
+        public async Task<TestReport?> GetByBarcodeOrRequestIdWithDetailsAsync(string? barCode, int? testRequestId, bool trackChanges = false)
         {
             var query = _context.TestReports
                 .Include(r => r.LabLocation)
@@ -94,8 +94,12 @@ namespace Testing_Module.Repositories.Implementation
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
                     .ThenInclude(s => s.TestMethod)
                 .Where(r => !r.IsDelete)
-                .AsSplitQuery()
-                .AsNoTracking();
+                .AsSplitQuery();
+
+            if (!trackChanges)
+            {
+                query = query.AsNoTracking();
+            }
 
             if (testRequestId.HasValue && testRequestId.Value > 0)
             {

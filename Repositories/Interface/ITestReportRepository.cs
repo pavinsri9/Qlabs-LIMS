@@ -10,8 +10,8 @@ namespace Testing_Module.Repositories.Interface
     {
         Task<IEnumerable<TestReport>> GetAllAsync(TestReportStatus? status = null, int? labLocationId = null);
         Task<TestReport?> GetByIdWithDetailsAsync(int reportId);
-        Task<TestReport?> GetByBarcodeWithDetailsAsync(string barCode);
-        Task<TestReport?> GetByBarcodeOrRequestIdWithDetailsAsync(string? barCode, int? testRequestId);
+        Task<TestReport?> GetByBarcodeWithDetailsAsync(string barCode, bool trackChanges = false);
+        Task<TestReport?> GetByBarcodeOrRequestIdWithDetailsAsync(string? barCode, int? testRequestId, bool trackChanges = false);
         Task<TestReport?> GetByIdAsync(int reportId);
         Task<Result<TestReport>> CreateAsync(TestReport report);
         Task<Result> UpdateAsync(TestReport report);

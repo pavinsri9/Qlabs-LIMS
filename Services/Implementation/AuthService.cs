@@ -58,10 +58,14 @@ namespace Qlabs.Services.Implementation
                         .ToList()
                     : new List<int>();
 
+                string roleName = roleResult.IsSuccess && roleResult.Value != null ? roleResult.Value.RoleName : "Operator";
+
                 return Result.Ok(new LoginResponseDto
                 {
                     UserId = user.UsersId,
                     UserBioId = user.UserBioId,
+                    UserName = user.UserName ?? string.Empty,
+                    RoleName = roleName,
                     Token = token,
                     MenuPermissions = menuPermissions
                 });

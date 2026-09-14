@@ -96,6 +96,12 @@ namespace Testing_Module.Services.Implementation
                         .AsNoTracking()
                         .FirstOrDefaultAsync(l => l.LabLocationId == existingReport.LabLocationId.Value && !l.IsDelete);
                 }
+                if (loc == null)
+                {
+                    loc = await _context.LabLocations
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(l => !l.IsDelete);
+                }
 
                 int createdBioId = existingReport?.CreatedBy ?? testRequest.UserBioId;
                 int? approvedBioId = existingReport?.ApprovedBy;
@@ -276,7 +282,8 @@ namespace Testing_Module.Services.Implementation
                     string? concernAddress = null;
                     if (addressResult.IsSuccess && addressResult.Value != null)
                     {
-                        var match = addressResult.Value.FirstOrDefault(a => a.AddressId == loc.ConcernAddressId);
+                        var match = addressResult.Value.FirstOrDefault(a => a.AddressId == loc.ConcernAddressId)
+                                    ?? addressResult.Value.FirstOrDefault();
                         if (match != null)
                         {
                             concernAddress = match.FullAddress;
@@ -375,7 +382,7 @@ namespace Testing_Module.Services.Implementation
                 if (testRequest == null)
                     return Result.Fail<TestReportDetailResponseDto>($"Test request with barcode '{dto.BarCode}' was not found.");
 
-                var existingReport = await _reportRepository.GetByBarcodeWithDetailsAsync(dto.BarCode);
+                var existingReport = await _reportRepository.GetByBarcodeWithDetailsAsync(dto.BarCode, trackChanges: true);
 
                 // Restriction: Approved reports cannot be edited. Only Draft, Pending, or Rejected reports can be edited.
                 if (existingReport != null && existingReport.Status == TestReportStatus.Approved)
@@ -405,10 +412,19 @@ namespace Testing_Module.Services.Implementation
                 else
                 {
                     report = existingReport;
-                    report.LabLocationId = dto.LabLocationId;
-                    report.TestMethodId  = dto.TestMethodId;
+                    if (dto.LabLocationId.HasValue && dto.LabLocationId.Value > 0)
+                    {
+                        report.LabLocationId = dto.LabLocationId.Value;
+                    }
+                    if (dto.TestMethodId.HasValue)
+                    {
+                        report.TestMethodId = dto.TestMethodId.Value > 0 ? dto.TestMethodId.Value : null;
+                    }
                     report.Status        = dto.Status;
-                    report.Remarks       = dto.Remarks;
+                    if (dto.Remarks != null)
+                    {
+                        report.Remarks = dto.Remarks;
+                    }
                     report.UpdatedBy     = userBioId;
                     report.UpdateDate    = DateTime.UtcNow;
                 }
@@ -573,7 +589,7 @@ namespace Testing_Module.Services.Implementation
                                     existingCell.UpdatedBy  = userBioId;
                                     existingCell.UpdateDate = DateTime.UtcNow;
                                 }
-                                else
+                                else if (!string.IsNullOrWhiteSpace(cellItem.Value))
                                 {
                                     section.Cells.Add(new ReportCell
                                     {
