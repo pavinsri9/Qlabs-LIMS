@@ -69,5 +69,8 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public List<TestResponseDto> Tests { get; set; } = new List<TestResponseDto>();
         public List<CustomerReviewResponseDto> CustomerReviews { get; set; } = new List<CustomerReviewResponseDto>();
         public List<ColorFastnessResponseDto> ColorFastnesses { get; set; } = new List<ColorFastnessResponseDto>();
+
+        // --- Report Status Indicator ---
+        public bool IsReportApproved { get; set; }
     }
 }

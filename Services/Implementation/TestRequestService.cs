@@ -15,6 +15,8 @@ using Qlabs.Models.Entity;
 using Qlabs.Models.Enums;
 using Qlabs.Repositories.Interface;
 using Qlabs.Services.Interface;
+using Testing_Module.Models.Entity;
+using Testing_Module.Models.Enums;
 
 namespace Qlabs.Services.Implementation
 {
@@ -169,6 +171,17 @@ namespace Qlabs.Services.Implementation
             try
             {
                 var entities = (await _repository.GetAllAsync()).ToList();
+
+                // Pre-fetch approved test reports by TestRequestId and BarCode for O(1) lookup
+                var approvedReports = await _context.TestReports
+                    .AsNoTracking()
+                    .Where(r => !r.IsDelete && r.Status == TestReportStatus.Approved)
+                    .Select(r => new { r.TestRequestId, r.BarCode })
+                    .ToListAsync();
+
+                var approvedRequestIds = approvedReports.Where(r => r.TestRequestId > 0).Select(r => r.TestRequestId).ToHashSet();
+                var approvedBarcodes = approvedReports.Where(r => !string.IsNullOrEmpty(r.BarCode)).Select(r => r.BarCode).ToHashSet();
+
                 var resultList = new List<TestRequestResponseDto>();
 
                 foreach (var entity in entities)
@@ -180,10 +193,14 @@ namespace Qlabs.Services.Implementation
 
                     var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
 
+                    var isApproved = approvedRequestIds.Contains(entity.TestRequestId) ||
+                                     (!string.IsNullOrEmpty(entity.BarCode) && approvedBarcodes.Contains(entity.BarCode));
+
                     resultList.Add(MapToResponseDto(
                         entity,
                         fabricList,
-                        comboResult.IsSuccess ? comboResult.Value : null));
+                        comboResult.IsSuccess ? comboResult.Value : null,
+                        isApproved));
                 }
 
                 return Result.Ok(resultList);
@@ -213,10 +230,16 @@ namespace Qlabs.Services.Implementation
 
                 var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
 
+                var isApproved = await _context.TestReports
+                    .AsNoTracking()
+                    .AnyAsync(r => !r.IsDelete && r.Status == TestReportStatus.Approved &&
+                                   (r.TestRequestId == entity.TestRequestId || (!string.IsNullOrEmpty(entity.BarCode) && r.BarCode == entity.BarCode)));
+
                 return Result.Ok(MapToResponseDto(
                     entity,
                     fabricList,
-                    comboResult.IsSuccess ? comboResult.Value : null));
+                    comboResult.IsSuccess ? comboResult.Value : null,
+                    isApproved));
             }
             catch (Exception ex)
             {
@@ -238,6 +261,15 @@ namespace Qlabs.Services.Implementation
                 var entity = await _repository.GetByIdAsync(id);
                 if (entity == null)
                     return Result.Fail<TestRequestResponseDto>("Test request not found.");
+
+                // Validate if test report is already approved
+                var isReportApproved = await _context.TestReports
+                    .AsNoTracking()
+                    .AnyAsync(r => !r.IsDelete && r.Status == TestReportStatus.Approved &&
+                                   (r.TestRequestId == entity.TestRequestId || (!string.IsNullOrEmpty(entity.BarCode) && r.BarCode == entity.BarCode)));
+
+                if (isReportApproved)
+                    return Result.Fail<TestRequestResponseDto>("This test request cannot be edited because its test report has already been approved.");
 
                 // Validate SampleType existence
                 var sampleTypeExists = await _context.SampleTypes.AnyAsync(st => st.SampleId == dto.SampleTypeId && !st.IsDelete);
@@ -327,6 +359,9 @@ namespace Qlabs.Services.Implementation
                 if (updateResult.IsFailed)
                     return Result.Fail<TestRequestResponseDto>(updateResult.Errors);
 
+                // Synchronize with existing TestReport if one exists and is NOT Approved
+                await SynchronizeTestReportSectionsAsync(entity, userBioId);
+
                 var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
                 var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
 
@@ -338,6 +373,127 @@ namespace Qlabs.Services.Implementation
             catch (Exception ex)
             {
                 return Result.Fail<TestRequestResponseDto>($"Unexpected error while updating test request: {ex.Message}");
+            }
+        }
+
+        private async Task SynchronizeTestReportSectionsAsync(TestRequest testRequest, int userBioId)
+        {
+            try
+            {
+                var report = await _context.TestReports
+                    .Include(r => r.Sections)
+                        .ThenInclude(s => s.Columns)
+                    .Include(r => r.Sections)
+                        .ThenInclude(s => s.Rows)
+                    .FirstOrDefaultAsync(r => r.TestRequestId == testRequest.TestRequestId && !r.IsDelete);
+
+                if (report == null && !string.IsNullOrWhiteSpace(testRequest.BarCode))
+                {
+                    report = await _context.TestReports
+                        .Include(r => r.Sections)
+                            .ThenInclude(s => s.Columns)
+                        .Include(r => r.Sections)
+                            .ThenInclude(s => s.Rows)
+                        .FirstOrDefaultAsync(r => r.BarCode == testRequest.BarCode && !r.IsDelete);
+                }
+
+                // Strictly keep approved reports locked. Only synchronize Draft, Pending, or Reject
+                if (report == null || report.Status == TestReportStatus.Approved)
+                {
+                    return;
+                }
+
+                var activeTestIds = testRequest.Tests.Where(t => !t.IsDelete).Select(t => t.Id).ToHashSet();
+
+                // 1. Soft-delete sections whose test was removed from the test request
+                foreach (var sec in report.Sections.Where(s => !s.IsDelete))
+                {
+                    if (!activeTestIds.Contains(sec.TestId))
+                    {
+                        sec.IsDelete = true;
+                        sec.UpdateDate = DateTime.UtcNow;
+                        sec.UpdatedBy = userBioId;
+                    }
+                }
+
+                // 2. Add sections for newly added tests
+                var existingTestIds = report.Sections.Where(s => !s.IsDelete).Select(s => s.TestId).ToHashSet();
+                var testsToAdd = testRequest.Tests.Where(t => !t.IsDelete && !existingTestIds.Contains(t.Id)).ToList();
+
+                if (testsToAdd.Any())
+                {
+                    int maxOrder = report.Sections.Any() ? report.Sections.Max(s => s.DisplayOrder) : 0;
+
+                    foreach (var test in testsToAdd)
+                    {
+                        ReportTemplate? template = null;
+                        if (test.ReportTemplateId.HasValue)
+                        {
+                            template = await _context.ReportTemplates
+                                .Include(t => t.Columns)
+                                .Include(t => t.Rows)
+                                .FirstOrDefaultAsync(t => t.Id == test.ReportTemplateId.Value && !t.IsDelete);
+                        }
+
+                        var newSection = new TestReportSection
+                        {
+                            TestReportId        = report.Id,
+                            TestId              = test.Id,
+                            TemplateId          = template?.Id ?? test.ReportTemplateId,
+                            TemplateVersionUsed = template?.Version ?? 1,
+                            TestName            = test.TestName,
+                            Description         = template?.Description,
+                            Remarks             = template?.Note,
+                            DisplayOrder        = ++maxOrder,
+                            CreatedBy           = userBioId,
+                            CreatedDate         = DateTime.UtcNow,
+                            UpdateDate          = DateTime.UtcNow
+                        };
+
+                        if (template != null && template.Columns.Any())
+                        {
+                            newSection.Columns = template.Columns
+                                .Where(c => c.IsActive && !c.IsDelete)
+                                .OrderBy(c => c.Sequence)
+                                .Select(c => new ReportColumn
+                                {
+                                    Name                   = c.Name,
+                                    DataType               = c.DataType,
+                                    Sequence               = c.Sequence,
+                                    FieldType              = FieldType.Primary,
+                                    SourceTemplateColumnId = c.Id,
+                                    CreatedBy              = userBioId,
+                                    CreatedDate            = DateTime.UtcNow
+                                }).ToList();
+                        }
+
+                        if (template != null && template.Rows.Any())
+                        {
+                            newSection.Rows = template.Rows
+                                .Where(r => r.IsActive && !r.IsDelete)
+                                .OrderBy(r => r.Sequence)
+                                .Select(r => new ReportRow
+                                {
+                                    Name                = r.Name,
+                                    Sequence            = r.Sequence,
+                                    FieldType           = FieldType.Primary,
+                                    SourceTemplateRowId = r.Id,
+                                    CreatedBy           = userBioId,
+                                    CreatedDate         = DateTime.UtcNow
+                                }).ToList();
+                        }
+
+                        _context.TestReportSections.Add(newSection);
+                    }
+                }
+
+                report.UpdateDate = DateTime.UtcNow;
+                report.UpdatedBy = userBioId;
+                await _context.SaveChangesAsync();
+            }
+            catch
+            {
+                // Best-effort sync during TestRequest update; reconciliation also occurs dynamically on report retrieval
             }
         }
 
@@ -353,6 +509,15 @@ namespace Qlabs.Services.Implementation
                 if (entity == null)
                     return Result.Fail<TestRequestResponseDto>("Test request not found.");
 
+                // Validate if test report is already approved
+                var isReportApproved = await _context.TestReports
+                    .AsNoTracking()
+                    .AnyAsync(r => !r.IsDelete && r.Status == TestReportStatus.Approved &&
+                                   (r.TestRequestId == entity.TestRequestId || (!string.IsNullOrEmpty(entity.BarCode) && r.BarCode == entity.BarCode)));
+
+                if (isReportApproved)
+                    return Result.Fail<TestRequestResponseDto>("This test request cannot be modified because its test report has already been approved.");
+
                 entity.Status     = status;
                 entity.UpdatedBy  = userBioId;
                 entity.UpdateDate = DateTime.UtcNow;
@@ -367,7 +532,8 @@ namespace Qlabs.Services.Implementation
                 return Result.Ok(MapToResponseDto(
                     entity,
                     fabricResult.IsSuccess ? fabricResult.Value : null,
-                    comboResult.IsSuccess ? comboResult.Value : null));
+                    comboResult.IsSuccess ? comboResult.Value : null,
+                    false));
             }
             catch (Exception ex)
             {
@@ -386,6 +552,15 @@ namespace Qlabs.Services.Implementation
                 var entity = await _repository.GetByIdAsync(id);
                 if (entity == null)
                     return Result.Fail("Test request not found.");
+
+                // Validate if test report is already approved
+                var isReportApproved = await _context.TestReports
+                    .AsNoTracking()
+                    .AnyAsync(r => !r.IsDelete && r.Status == TestReportStatus.Approved &&
+                                   (r.TestRequestId == entity.TestRequestId || (!string.IsNullOrEmpty(entity.BarCode) && r.BarCode == entity.BarCode)));
+
+                if (isReportApproved)
+                    return Result.Fail("This test request cannot be deleted because its test report has already been approved.");
 
                 entity.IsDelete   = true;
                 entity.UpdatedBy  = userBioId;
@@ -407,7 +582,8 @@ namespace Qlabs.Services.Implementation
         private static TestRequestResponseDto MapToResponseDto(
             TestRequest entity,
             List<FabricDetailsDto>? fabricDetails,
-            OrderComboResponseDto? comboDetails)
+            OrderComboResponseDto? comboDetails,
+            bool isReportApproved = false)
         {
             var header = comboDetails?.JobDetails?.FirstOrDefault();
 
@@ -494,7 +670,10 @@ namespace Qlabs.Services.Implementation
                 {
                     ColorFastnessId   = cf.ColorFastnessId,
                     ColorFastnessName = cf.ColorFastnessName
-                }).ToList()
+                }).ToList(),
+
+                // Report Status Indicator
+                IsReportApproved = isReportApproved
             };
         }
 

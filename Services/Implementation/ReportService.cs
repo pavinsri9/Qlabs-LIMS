@@ -145,10 +145,10 @@ namespace Testing_Module.Services.Implementation
                 // 5. Construct Test Sections (from existing report or initialize from Test Templates)
                 var sectionDtos = new List<ReportSectionDetailDto>();
 
-                if (existingReport != null && existingReport.Sections.Any())
+                if (existingReport != null && existingReport.Status == TestReportStatus.Approved)
                 {
-                    // Map saved sections
-                    foreach (var section in existingReport.Sections.OrderBy(s => s.DisplayOrder))
+                    // Approved reports are strictly locked: preserve approved sections exactly as recorded
+                    foreach (var section in existingReport.Sections.Where(s => !s.IsDelete).OrderBy(s => s.DisplayOrder))
                     {
                         var colDtos = section.Columns
                             .Where(c => !c.IsDelete)
@@ -185,45 +185,103 @@ namespace Testing_Module.Services.Implementation
                 }
                 else
                 {
-                    // Pre-populate sections dynamically from TestRequest.Tests & mapped templates
-                    int displayOrder = 1;
-                    foreach (var test in testRequest.Tests.Where(t => !t.IsDelete))
+                    // Draft, Pending, Reject or New Report: Reconcile with TestRequest.Tests as the source of truth
+                    var activeTests = testRequest.Tests.Where(t => !t.IsDelete).ToList();
+                    var existingSections = existingReport?.Sections.Where(s => !s.IsDelete).ToList() ?? new List<TestReportSection>();
+
+                    foreach (var test in activeTests)
                     {
-                        var template = test.ReportTemplate;
-                        var colDtos = new List<ReportColumnDto>();
-                        var rowDtos = new List<ReportRowDto>();
-                        var cellDtos = new List<ReportCellDto>();
+                        var savedSection = existingSections.FirstOrDefault(s => s.TestId == test.Id);
 
-                        if (template != null)
+                        if (savedSection != null)
                         {
-                            colDtos = template.Columns
-                                .Where(c => c.IsActive && !c.IsDelete)
+                            // Use saved section data and values
+                            var colDtos = savedSection.Columns
+                                .Where(c => !c.IsDelete)
                                 .OrderBy(c => c.Sequence)
-                                .Select(c => new ReportColumnDto(c.Id, c.Name, c.DataType.ToString(), FieldType.Primary.ToString(), c.Sequence))
+                                .Select(c => new ReportColumnDto(c.Id, c.Name, c.DataType.ToString(), c.FieldType.ToString(), c.Sequence))
                                 .ToList();
 
-                            rowDtos = template.Rows
-                                .Where(r => r.IsActive && !r.IsDelete)
+                            var rowDtos = savedSection.Rows
+                                .Where(r => !r.IsDelete)
                                 .OrderBy(r => r.Sequence)
-                                .Select(r => new ReportRowDto(r.Id, r.Name, FieldType.Primary.ToString(), r.Sequence))
+                                .Select(r => new ReportRowDto(r.Id, r.Name, r.FieldType.ToString(), r.Sequence))
                                 .ToList();
-                        }
 
-                        sectionDtos.Add(new ReportSectionDetailDto(
-                            null,
-                            test.Id,
-                            test.TestName,
-                            template?.Id,
-                            template?.Description,
-                            colDtos,
-                            rowDtos,
-                            cellDtos,
-                            template?.Note,
-                            null,
-                            null,
-                            null
-                        ));
-                        displayOrder++;
+                            var cellDtos = savedSection.Cells
+                                .Where(c => !c.IsDelete)
+                                .Select(c => new ReportCellDto(c.ReportRowId, c.ReportColumnId, c.Value))
+                                .ToList();
+
+                            // If section exists but has no columns/rows yet, fall back to test template if available
+                            if (!colDtos.Any() && !rowDtos.Any() && test.ReportTemplate != null)
+                            {
+                                colDtos = test.ReportTemplate.Columns
+                                    .Where(c => c.IsActive && !c.IsDelete)
+                                    .OrderBy(c => c.Sequence)
+                                    .Select(c => new ReportColumnDto(c.Id, c.Name, c.DataType.ToString(), FieldType.Primary.ToString(), c.Sequence))
+                                    .ToList();
+
+                                rowDtos = test.ReportTemplate.Rows
+                                    .Where(r => r.IsActive && !r.IsDelete)
+                                    .OrderBy(r => r.Sequence)
+                                    .Select(r => new ReportRowDto(r.Id, r.Name, FieldType.Primary.ToString(), r.Sequence))
+                                    .ToList();
+                            }
+
+                            sectionDtos.Add(new ReportSectionDetailDto(
+                                savedSection.Id,
+                                savedSection.TestId,
+                                savedSection.TestName,
+                                savedSection.TemplateId ?? test.ReportTemplateId,
+                                savedSection.Description ?? savedSection.Template?.Description ?? test.ReportTemplate?.Description,
+                                colDtos,
+                                rowDtos,
+                                cellDtos,
+                                savedSection.Remarks ?? savedSection.Template?.Note ?? test.ReportTemplate?.Note,
+                                savedSection.TestMethodId,
+                                savedSection.TestMethod?.TestMethodName,
+                                savedSection.TestMethod?.Description
+                            ));
+                        }
+                        else
+                        {
+                            // Newly added test in TestRequest: initialize section from template
+                            var template = test.ReportTemplate;
+                            var colDtos = new List<ReportColumnDto>();
+                            var rowDtos = new List<ReportRowDto>();
+                            var cellDtos = new List<ReportCellDto>();
+
+                            if (template != null)
+                            {
+                                colDtos = template.Columns
+                                    .Where(c => c.IsActive && !c.IsDelete)
+                                    .OrderBy(c => c.Sequence)
+                                    .Select(c => new ReportColumnDto(c.Id, c.Name, c.DataType.ToString(), FieldType.Primary.ToString(), c.Sequence))
+                                    .ToList();
+
+                                rowDtos = template.Rows
+                                    .Where(r => r.IsActive && !r.IsDelete)
+                                    .OrderBy(r => r.Sequence)
+                                    .Select(r => new ReportRowDto(r.Id, r.Name, FieldType.Primary.ToString(), r.Sequence))
+                                    .ToList();
+                            }
+
+                            sectionDtos.Add(new ReportSectionDetailDto(
+                                null,
+                                test.Id,
+                                test.TestName,
+                                template?.Id,
+                                template?.Description,
+                                colDtos,
+                                rowDtos,
+                                cellDtos,
+                                template?.Note,
+                                null,
+                                null,
+                                null
+                            ));
+                        }
                     }
                 }
 
@@ -427,6 +485,18 @@ namespace Testing_Module.Services.Implementation
                     }
                     report.UpdatedBy     = userBioId;
                     report.UpdateDate    = DateTime.UtcNow;
+                }
+
+                // Soft-delete sections whose test was removed from TestRequest
+                var activeTestIds = testRequest.Tests.Where(t => !t.IsDelete).Select(t => t.Id).ToHashSet();
+                foreach (var sec in report.Sections.Where(s => !s.IsDelete))
+                {
+                    if (!activeTestIds.Contains(sec.TestId))
+                    {
+                        sec.IsDelete = true;
+                        sec.UpdateDate = DateTime.UtcNow;
+                        sec.UpdatedBy = userBioId;
+                    }
                 }
 
                 // Process Sections and Cells

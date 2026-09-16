@@ -79,9 +79,9 @@ namespace Qlabs.Controllers
             var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
 
             if (result.IsFailed)
-                return NotFound(new
+                return BadRequest(new
                 {
-                    Message = result.Errors.FirstOrDefault()?.Message ?? "Test request not found."
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Failed to update test request."
                 });
 
             return Ok(new { Message = "Successfully updated" });
@@ -94,9 +94,9 @@ namespace Qlabs.Controllers
             var result = await _service.UpdateStatusAsync(id, status, CurrentUserBioId);
 
             if (result.IsFailed)
-                return NotFound(new
+                return BadRequest(new
                 {
-                    Message = result.Errors.FirstOrDefault()?.Message ?? "Test request not found."
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Failed to update test request status."
                 });
 
             return Ok(new { Message = "Successfully updated" });
@@ -109,9 +109,9 @@ namespace Qlabs.Controllers
             var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);
 
             if (result.IsFailed)
-                return NotFound(new
+                return BadRequest(new
                 {
-                    Message = result.Errors.FirstOrDefault()?.Message ?? "Test request not found."
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Failed to delete test request."
                 });
 
             return Ok(new { Message = "Test request soft-deleted successfully." });
