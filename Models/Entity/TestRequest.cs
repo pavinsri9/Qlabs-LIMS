@@ -9,7 +9,7 @@ namespace Qlabs.Models.Entity
     public class TestRequest : BaseEntity
     {
         public int TestRequestId { get; set; }
-        public TestRequestStatus Status { get; set; } = TestRequestStatus.Draft;
+        public TestRequestStatus Status { get; set; } = TestRequestStatus.Received;
         
         public int SampleTypeId { get; set; }    
         public virtual SampleType? SampleType { get; set; }

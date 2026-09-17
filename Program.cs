@@ -85,6 +85,10 @@ builder.Services.AddScoped<ITemplateService, TemplateService>();
 builder.Services.AddScoped<ITestReportRepository, TestReportRepository>();
 builder.Services.AddScoped<IReportService, ReportService>();
 
+// --- Dashboard Analytics ---
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+
+
 
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var key = Encoding.UTF8.GetBytes(jwtSettings["Key"] ?? "SuperSecretKeyThatIsAtLeast32BytesLong!");

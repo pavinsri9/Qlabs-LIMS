@@ -95,7 +95,7 @@ namespace Qlabs.Services.Implementation
 
                 var entity = new TestRequest
                 {
-                    Status              = TestRequestStatus.Draft,
+                    Status              = TestRequestStatus.Received,
                     BarCode             = barCode,
                     TestReportNo        = testReportNo,
                     SampleTypeId        = dto.SampleTypeId,
