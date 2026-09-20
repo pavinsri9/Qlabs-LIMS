@@ -1,11 +1,3 @@
-D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.csproj.AssemblyReference.cache
-D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\rpswa.dswa.cache.json
-D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.GeneratedMSBuildEditorConfig.editorconfig
-D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.AssemblyInfoInputs.cache
-D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.AssemblyInfo.cs
-D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.csproj.CoreCompileInputs.cache
-D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.MvcApplicationPartsAssemblyInfo.cs
-D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.MvcApplicationPartsAssemblyInfo.cache
 D:\OfficeProject\Qlabs\Qlabs_Api-main\bin\Debug\net10.0\appsettings.Development.json
 D:\OfficeProject\Qlabs\Qlabs_Api-main\bin\Debug\net10.0\appsettings.json
 D:\OfficeProject\Qlabs\Qlabs_Api-main\bin\Debug\net10.0\Qlabs.staticwebassets.endpoints.json
@@ -117,6 +109,14 @@ D:\OfficeProject\Qlabs\Qlabs_Api-main\bin\Debug\net10.0\ru\Microsoft.CodeAnalysi
 D:\OfficeProject\Qlabs\Qlabs_Api-main\bin\Debug\net10.0\tr\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
 D:\OfficeProject\Qlabs\Qlabs_Api-main\bin\Debug\net10.0\zh-Hans\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
 D:\OfficeProject\Qlabs\Qlabs_Api-main\bin\Debug\net10.0\zh-Hant\Microsoft.CodeAnalysis.Workspaces.MSBuild.resources.dll
+D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.csproj.AssemblyReference.cache
+D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\rpswa.dswa.cache.json
+D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.GeneratedMSBuildEditorConfig.editorconfig
+D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.AssemblyInfoInputs.cache
+D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.AssemblyInfo.cs
+D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.csproj.CoreCompileInputs.cache
+D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.MvcApplicationPartsAssemblyInfo.cs
+D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\Qlabs.MvcApplicationPartsAssemblyInfo.cache
 D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\rjimswa.dswa.cache.json
 D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
 D:\OfficeProject\Qlabs\Qlabs_Api-main\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json

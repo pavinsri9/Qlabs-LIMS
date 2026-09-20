@@ -27,10 +27,11 @@ namespace Qlabs.API.Data
         public DbSet<Applicant> Applicants { get; set; }
         public DbSet<LabLocation> LabLocations { get; set; }
         public DbSet<TestMethod> TestMethods { get; set; }
-        
-        // --- Menu permission feature ---
-        public DbSet<Menu> Menus { get; set; }
-        public DbSet<MenuRoleMap> MenuRoleMaps { get; set; }
+        // --- RBAC: Policy-Based Permission System ---
+        public DbSet<Feature> Features { get; set; }
+        public DbSet<PermissionType> PermissionTypes { get; set; }
+        public DbSet<RoleFeaturePermission> RoleFeaturePermissions { get; set; }
+        public DbSet<FeaturePermissionType> FeaturePermissionTypes { get; set; }
 
         // --- Dynamic Test Report & Template Entities ---
         public DbSet<ReportTemplate> ReportTemplates { get; set; }

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Qlabs.Authorization.Attributes;
 using Qlabs.Services.Interface;
 
 namespace Qlabs.Controllers
@@ -25,6 +26,7 @@ namespace Qlabs.Controllers
         /// Defaults to today if no range is supplied.
         /// </summary>
         [HttpGet("summary")]
+        [RequirePermission("DASHBOARD_DEFAULT", "VIEW")]
         public async Task<IActionResult> GetSummary(
             [FromQuery] DateTime? from,
             [FromQuery] DateTime? to)

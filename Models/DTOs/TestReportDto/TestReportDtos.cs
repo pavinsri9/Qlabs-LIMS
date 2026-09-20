@@ -31,6 +31,10 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? Remarks = null
     );
 
+    public record RejectTestReportDto(
+        string? Remarks = null
+    );
+
     public record AddSecondaryColumnDto(
         [Required] string Name,
         ColumnDataType DataType = ColumnDataType.Text

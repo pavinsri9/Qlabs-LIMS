@@ -6,6 +6,7 @@ using Qlabs.Models.DTOs;
 using Qlabs.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Qlabs.Authorization.Attributes;
 
 namespace Qlabs.Controllers
 {
@@ -20,8 +21,9 @@ namespace Qlabs.Controllers
         {
             _userService = userService;
         }
-
+        
         [HttpPost]
+        [RequirePermission("USER", "CREATE")]
         public async Task<IActionResult> Create([FromBody] CreateUserDTO createUserDTO)
         {
             var result = await _userService.CreateUserAsync(createUserDTO, CurrentUserBioId);
@@ -36,6 +38,7 @@ namespace Qlabs.Controllers
         }
 
         [HttpGet]
+        [RequirePermission("USER", "VIEW")]
         public async Task<IActionResult> GetAll([FromQuery] UserFilterDTO filterDTO)
         {
             var result = await _userService.GetAllUsersAsync(filterDTO);
@@ -47,6 +50,7 @@ namespace Qlabs.Controllers
         }
 
         [HttpGet("{id}")]
+        [RequirePermission("USER", "VIEW")]
         public async Task<IActionResult> GetById(int id)
         {
             var result = await _userService.GetUserByIdAsync(id);
@@ -63,6 +67,7 @@ namespace Qlabs.Controllers
         }
 
         [HttpPut("{id}")]
+        [RequirePermission("USER", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateUserDTO userDTO)
         {
             var result = await _userService.UpdateUserAsync(id, userDTO);
@@ -76,6 +81,7 @@ namespace Qlabs.Controllers
         }
 
         [HttpDelete("{id}")]
+        [RequirePermission("USER", "DELETE")]
         public async Task<IActionResult> Delete(int id)
         {
             var result = await _userService.DeleteUserAsync(id, CurrentUserBioId);

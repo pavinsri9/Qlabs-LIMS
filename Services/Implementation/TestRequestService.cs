@@ -182,24 +182,72 @@ namespace Qlabs.Services.Implementation
                 var approvedRequestIds = approvedReports.Where(r => r.TestRequestId > 0).Select(r => r.TestRequestId).ToHashSet();
                 var approvedBarcodes = approvedReports.Where(r => !string.IsNullOrEmpty(r.BarCode)).Select(r => r.BarCode).ToHashSet();
 
-                var resultList = new List<TestRequestResponseDto>();
+                // 1. Collect distinct JobIds and combo query parameters to avoid duplicate network calls
+                var distinctJobIds = entities
+                    .Where(e => e.JobId > 0)
+                    .Select(e => e.JobId.ToString())
+                    .Distinct()
+                    .ToList();
 
+                var distinctComboKeys = entities
+                    .Where(e => e.JobId > 0)
+                    .Select(e => (JobId: e.JobId.ToString(), JobNoId: e.JobNoId ?? string.Empty, FabricId: e.FabricId.ToString()))
+                    .Distinct()
+                    .ToList();
+
+                // 2. Fetch all unique fabric details and order combos in parallel (O(1) roundtrips instead of O(2*N))
+                var fabricTasks = distinctJobIds.ToDictionary(
+                    id => id,
+                    id => _internalApiService.GetFabricDetailsAsync(id)
+                );
+
+                var comboTasks = distinctComboKeys.ToDictionary(
+                    key => key,
+                    key => _internalApiService.GetOrderComboAsync(key.JobId, key.JobNoId, key.FabricId)
+                );
+
+                await Task.WhenAll(
+                    Task.WhenAll(fabricTasks.Values),
+                    Task.WhenAll(comboTasks.Values)
+                );
+
+                // 3. Build fast lookup maps
+                var fabricMap = new Dictionary<string, List<FabricDetailsDto>?>();
+                foreach (var (jobId, task) in fabricTasks)
+                {
+                    var res = task.Result;
+                    fabricMap[jobId] = (res.IsSuccess && res.Value != null) ? res.Value : null;
+                }
+
+                var comboMap = new Dictionary<(string JobId, string JobNoId, string FabricId), OrderComboResponseDto?>();
+                foreach (var (key, task) in comboTasks)
+                {
+                    var res = task.Result;
+                    comboMap[key] = (res.IsSuccess && res.Value != null) ? res.Value : null;
+                }
+
+                // 4. Map in-memory
+                var resultList = new List<TestRequestResponseDto>(entities.Count);
                 foreach (var entity in entities)
                 {
-                    var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
-                    var fabricList = fabricResult.IsSuccess && fabricResult.Value != null
-                        ? fabricResult.Value.Where(f => f.FabricId == entity.FabricId).ToList()
-                        : null;
+                    var jobIdStr = entity.JobId.ToString();
+                    var comboKey = (jobIdStr, entity.JobNoId ?? string.Empty, entity.FabricId.ToString());
 
-                    var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
+                    List<FabricDetailsDto>? matchingFabrics = null;
+                    if (fabricMap.TryGetValue(jobIdStr, out var fabrics) && fabrics != null)
+                    {
+                        matchingFabrics = fabrics.Where(f => f.FabricId == entity.FabricId).ToList();
+                    }
+
+                    comboMap.TryGetValue(comboKey, out var comboResult);
 
                     var isApproved = approvedRequestIds.Contains(entity.TestRequestId) ||
                                      (!string.IsNullOrEmpty(entity.BarCode) && approvedBarcodes.Contains(entity.BarCode));
 
                     resultList.Add(MapToResponseDto(
                         entity,
-                        fabricList,
-                        comboResult.IsSuccess ? comboResult.Value : null,
+                        matchingFabrics,
+                        comboResult,
                         isApproved));
                 }
 
@@ -223,17 +271,25 @@ namespace Qlabs.Services.Implementation
                 if (entity == null)
                     return Result.Fail<TestRequestResponseDto>("Test request not found.");
 
-                var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
+                var jobIdStr = entity.JobId.ToString();
+
+                // Fetch fabric details, combo details, and report approval status concurrently
+                var fabricTask = _internalApiService.GetFabricDetailsAsync(jobIdStr);
+                var comboTask = _internalApiService.GetOrderComboAsync(jobIdStr, entity.JobNoId ?? string.Empty, entity.FabricId.ToString());
+                var isApprovedTask = _context.TestReports
+                    .AsNoTracking()
+                    .AnyAsync(r => !r.IsDelete && r.Status == TestReportStatus.Approved &&
+                                   (r.TestRequestId == entity.TestRequestId || (!string.IsNullOrEmpty(entity.BarCode) && r.BarCode == entity.BarCode)));
+
+                await Task.WhenAll(fabricTask, comboTask, isApprovedTask);
+
+                var fabricResult = await fabricTask;
                 var fabricList = fabricResult.IsSuccess && fabricResult.Value != null
                     ? fabricResult.Value.Where(f => f.FabricId == entity.FabricId).ToList()
                     : null;
 
-                var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
-
-                var isApproved = await _context.TestReports
-                    .AsNoTracking()
-                    .AnyAsync(r => !r.IsDelete && r.Status == TestReportStatus.Approved &&
-                                   (r.TestRequestId == entity.TestRequestId || (!string.IsNullOrEmpty(entity.BarCode) && r.BarCode == entity.BarCode)));
+                var comboResult = await comboTask;
+                var isApproved = await isApprovedTask;
 
                 return Result.Ok(MapToResponseDto(
                     entity,

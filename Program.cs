@@ -4,6 +4,10 @@ using Qlabs.Repositories.Interface;
 using Qlabs.Services.Implementation;
 using Qlabs.Services.Interface;
 using Qlabs.Middleware;
+using Microsoft.AspNetCore.Authorization;
+using Qlabs.Authorization.Handlers;
+using Qlabs.Authorization.Providers;
+using Qlabs.Authorization.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -70,14 +74,24 @@ builder.Services.AddScoped<ILabLocationService, LabLocationService>();
 builder.Services.AddScoped<ITestMethodRepository, TestMethodRepository>();
 builder.Services.AddScoped<ITestMethodService, TestMethodService>();
 
-builder.Services.AddHttpClient<IInternalAPIService, InternalAPIService>();
+builder.Services.AddHttpClient<IInternalAPIService, InternalAPIService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 
 
-// --- Menu permission feature ---
-builder.Services.AddScoped<IMenuRepository, MenuRepository>();
-builder.Services.AddScoped<IMenuService, MenuService>();
-builder.Services.AddScoped<IMenuRoleMapRepository, MenuRoleMapRepository>();
-builder.Services.AddScoped<IMenuRoleMapService, MenuRoleMapService>();
+// --- Policy-Based RBAC: Repositories & Services ---
+builder.Services.AddScoped<IFeatureRepository, FeatureRepository>();
+builder.Services.AddScoped<IFeatureService, FeatureService>();
+builder.Services.AddScoped<IPermissionTypeRepository, PermissionTypeRepository>();
+builder.Services.AddScoped<IPermissionTypeService, PermissionTypeService>();
+builder.Services.AddScoped<IRoleFeaturePermissionRepository, RoleFeaturePermissionRepository>();
+builder.Services.AddScoped<IRoleFeaturePermissionService, RoleFeaturePermissionService>();
+
+// --- Policy-Based RBAC: Authorization Infrastructure ---
+builder.Services.AddScoped<IPermissionChecker, PermissionChecker>();
+builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
 
 // --- Dynamic Test Report & Template feature ---
 builder.Services.AddScoped<IReportTemplateRepository, ReportTemplateRepository>();
@@ -169,10 +183,6 @@ app.UseHttpsRedirection();
 app.UseCors("AllowAll");
 app.UseAuthentication();
 app.UseAuthorization();
-
-// Menu-based permission checks run after authentication/authorization (role claim available),
-// and before the request reaches a controller action.
-app.UseMiddleware<MenuPermissionMiddleware>();
 
 app.MapControllers();
 

@@ -8,6 +8,7 @@ using Qlabs.Services.Implementation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Qlabs.Controllers;
+using Qlabs.Authorization.Attributes;
 
 [Authorize]
 [ApiController]
@@ -22,6 +23,7 @@ public class RoleController : BaseController
     }
 
     [HttpGet]
+    [RequirePermission("ROLE", "VIEW")]
     public async Task<IActionResult> GetAll([FromQuery] RoleFilterDto filterDto)
     {
         var result = await _roleService.RoleFilterAsync(filterDto);
@@ -34,6 +36,7 @@ public class RoleController : BaseController
     }
 
     [HttpGet("{id}")]
+    [RequirePermission("ROLE", "VIEW")]
     public async Task<IActionResult> GetById(int id)
     {
         var result = await _roleService.GetByIdAsync(id);
@@ -49,6 +52,7 @@ public class RoleController : BaseController
     }
 
     [HttpPost]
+    [RequirePermission("ROLE", "CREATE")]
     public async Task<IActionResult> CreateRole([FromBody] CreateRoleDTOs dto)
     {
         var result = await _roleService.CreateRoleAsync(dto, CurrentUserBioId);
@@ -61,6 +65,7 @@ public class RoleController : BaseController
     }
 
     [HttpPut("{id}")]
+    [RequirePermission("ROLE", "EDIT")]
     public async Task<IActionResult> Update(int id, [FromBody] RoleDto role)
     {
         var result = await _roleService.UpdateRoleAsync(id, role, CurrentUserBioId);
@@ -73,6 +78,7 @@ public class RoleController : BaseController
     }
     
     [HttpDelete("{id}")]
+    [RequirePermission("ROLE", "DELETE")]
     public async Task<IActionResult> Delete(int id)
     {
         var result = await _roleService.DeleteRoleAsync(id, CurrentUserBioId);

@@ -6,11 +6,8 @@ using Qlabs.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 
-using Qlabs.Middleware;
-
 namespace Qlabs.Controllers
 {
-    [BypassMenuPermission]
     [ApiController]
     [Route("api/[controller]")]
     [Tags("Internal Api")]

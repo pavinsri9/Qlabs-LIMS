@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Qlabs.Authorization.Attributes;
 using Qlabs.Models.DTOs.TestRequestDto;
 using Qlabs.Models.Enums;
 using Qlabs.Services.Interface;
@@ -22,6 +23,7 @@ namespace Qlabs.Controllers
 
         // POST /api/TestRequest
         [HttpPost]
+        [RequirePermission("TEST_REQUEST", "CREATE")]
         public async Task<IActionResult> Create([FromBody] CreateTestRequestDto dto)
         {
             var result = await _service.CreateAsync(dto, CurrentUserBioId);
@@ -34,6 +36,7 @@ namespace Qlabs.Controllers
 
         // GET /api/TestRequest
         [HttpGet]
+        [RequirePermission("TEST_REQUEST", "VIEW")]
         public async Task<IActionResult> GetAll()
         {
             var result = await _service.GetAllAsync();
@@ -47,6 +50,7 @@ namespace Qlabs.Controllers
         // GET /api/TestRequest/test-report-numbers
         [HttpGet("test-report-numbers")]
         [HttpGet("report-numbers")]
+        [RequirePermission("TEST_REQUEST", "VIEW")]
         public async Task<IActionResult> GetTestReportNumbers()
         {
             var result = await _service.GetAllTestReportNumbersAsync();
@@ -59,6 +63,7 @@ namespace Qlabs.Controllers
 
         // GET /api/TestRequest/{id}
         [HttpGet("{id}")]
+        [RequirePermission("TEST_REQUEST", "VIEW")]
         public async Task<IActionResult> GetById(int id)
         {
             var result = await _service.GetByIdAsync(id);
@@ -74,6 +79,7 @@ namespace Qlabs.Controllers
 
         // PUT /api/TestRequest/{id}
         [HttpPut("{id}")]
+        [RequirePermission("TEST_REQUEST", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateTestRequestDto dto)
         {
             var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
@@ -89,6 +95,7 @@ namespace Qlabs.Controllers
 
         // PUT /api/TestRequest/{id}/status
         [HttpPut("{id}/status")]
+        [RequirePermission("TEST_REQUEST", "EDIT")]
         public async Task<IActionResult> UpdateStatus(int id, TestRequestStatus status)
         {
             var result = await _service.UpdateStatusAsync(id, status, CurrentUserBioId);
@@ -104,6 +111,7 @@ namespace Qlabs.Controllers
 
         // DELETE /api/TestRequest/{id}
         [HttpDelete("{id}")]
+        [RequirePermission("TEST_REQUEST", "DELETE")]
         public async Task<IActionResult> SoftDelete(int id)
         {
             var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);

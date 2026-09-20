@@ -202,6 +202,115 @@ namespace Qlabs.Migrations
                     b.ToTable("CustomerReviews", (string)null);
                 });
 
+            modelBuilder.Entity("Qlabs.Models.Entity.Feature", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsMenu")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsSuperParent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int?>("ParentFeatureId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("ParentFeatureId");
+
+                    b.ToTable("Features", (string)null);
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.FeaturePermissionType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FeatureId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("PermissionTypeId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FeatureId");
+
+                    b.HasIndex("PermissionTypeId");
+
+                    b.HasIndex("FeatureId", "PermissionTypeId")
+                        .IsUnique();
+
+                    b.ToTable("FeaturePermissionTypes", (string)null);
+                });
+
             modelBuilder.Entity("Qlabs.Models.Entity.LabLocation", b =>
                 {
                     b.Property<int>("LabLocationId")
@@ -264,28 +373,24 @@ namespace Qlabs.Migrations
                     b.ToTable("LabLocations", (string)null);
                 });
 
-            modelBuilder.Entity("Qlabs.Models.Entity.Menu", b =>
+            modelBuilder.Entity("Qlabs.Models.Entity.PermissionType", b =>
                 {
-                    b.Property<int>("MenuId")
+                    b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MenuId"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("ControllerName")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<int>("CreatedBy")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("DisplayOrder")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0);
 
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
@@ -297,13 +402,10 @@ namespace Qlabs.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
-                    b.Property<string>("MenuName")
+                    b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<int?>("ParentId")
-                        .HasColumnType("integer");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<DateTime?>("UpdateDate")
                         .HasColumnType("timestamp with time zone");
@@ -311,14 +413,15 @@ namespace Qlabs.Migrations
                     b.Property<int?>("UpdatedBy")
                         .HasColumnType("integer");
 
-                    b.HasKey("MenuId");
+                    b.HasKey("Id");
 
-                    b.HasIndex("ParentId");
+                    b.HasIndex("Code")
+                        .IsUnique();
 
-                    b.ToTable("Menus", (string)null);
+                    b.ToTable("PermissionTypes", (string)null);
                 });
 
-            modelBuilder.Entity("Qlabs.Models.Entity.MenuRoleMap", b =>
+            modelBuilder.Entity("Qlabs.Models.Entity.RoleFeaturePermission", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -332,67 +435,20 @@ namespace Qlabs.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<bool>("Delete")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
+                    b.Property<int>("FeatureId")
+                        .HasColumnType("integer");
 
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
-                    b.Property<bool>("IsAdd")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
-                    b.Property<bool>("IsApproval")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
                     b.Property<bool>("IsDelete")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
-                    b.Property<bool>("IsDownload")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
-                    b.Property<bool>("IsEdit")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
-                    b.Property<bool>("IsPerview")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
-                    b.Property<bool>("IsPrint")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
-                    b.Property<bool>("IsRead")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
-                    b.Property<bool>("IsReject")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
-                    b.Property<bool>("IsView")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
-                    b.Property<int>("MenuId")
+                    b.Property<int>("PermissionTypeId")
                         .HasColumnType("integer");
 
                     b.Property<int>("RoleId")
@@ -406,12 +462,16 @@ namespace Qlabs.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MenuId");
+                    b.HasIndex("FeatureId");
 
-                    b.HasIndex("RoleId", "MenuId")
+                    b.HasIndex("PermissionTypeId");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("RoleId", "FeatureId", "PermissionTypeId")
                         .IsUnique();
 
-                    b.ToTable("MenuRoleMaps", (string)null);
+                    b.ToTable("RoleFeaturePermissions", (string)null);
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.RoleMapping", b =>
@@ -1406,21 +1466,58 @@ namespace Qlabs.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Qlabs.Models.Entity.MenuRoleMap", b =>
+            modelBuilder.Entity("Qlabs.Models.Entity.Feature", b =>
                 {
-                    b.HasOne("Qlabs.Models.Entity.Menu", "Menu")
-                        .WithMany()
-                        .HasForeignKey("MenuId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                    b.HasOne("Qlabs.Models.Entity.Feature", "ParentFeature")
+                        .WithMany("ChildFeatures")
+                        .HasForeignKey("ParentFeatureId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ParentFeature");
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.FeaturePermissionType", b =>
+                {
+                    b.HasOne("Qlabs.Models.Entity.Feature", "Feature")
+                        .WithMany("FeaturePermissionTypes")
+                        .HasForeignKey("FeatureId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Qlabs.Models.Entity.PermissionType", "PermissionType")
+                        .WithMany("FeaturePermissionTypes")
+                        .HasForeignKey("PermissionTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Feature");
+
+                    b.Navigation("PermissionType");
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.RoleFeaturePermission", b =>
+                {
+                    b.HasOne("Qlabs.Models.Entity.Feature", "Feature")
+                        .WithMany("RoleFeaturePermissions")
+                        .HasForeignKey("FeatureId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Qlabs.Models.Entity.PermissionType", "PermissionType")
+                        .WithMany("RoleFeaturePermissions")
+                        .HasForeignKey("PermissionTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Qlabs.API.Models.Entites.Role", "Role")
                         .WithMany()
                         .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Menu");
+                    b.Navigation("Feature");
+
+                    b.Navigation("PermissionType");
 
                     b.Navigation("Role");
                 });
@@ -1665,6 +1762,22 @@ namespace Qlabs.Migrations
                     b.Navigation("Test");
 
                     b.Navigation("TestMethod");
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.Feature", b =>
+                {
+                    b.Navigation("ChildFeatures");
+
+                    b.Navigation("FeaturePermissionTypes");
+
+                    b.Navigation("RoleFeaturePermissions");
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.PermissionType", b =>
+                {
+                    b.Navigation("FeaturePermissionTypes");
+
+                    b.Navigation("RoleFeaturePermissions");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.ReportTemplate", b =>

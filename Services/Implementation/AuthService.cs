@@ -15,18 +15,18 @@ namespace Qlabs.Services.Implementation
         private readonly IUserRepository _userRepository;
         private readonly IRoleMappingService _roleMappingService;
         private readonly IJwtService _jwtService;
-        private readonly  IMenuRoleMapService _menuRoleMapService;
+        private readonly IRoleFeaturePermissionService _roleFeaturePermissionService;
 
         public AuthService(
             IUserRepository userRepository,
             IRoleMappingService roleMappingService,
             IJwtService jwtService,
-            IMenuRoleMapService menuRoleMapService)
+            IRoleFeaturePermissionService roleFeaturePermissionService)
         {
             _userRepository = userRepository;
             _roleMappingService = roleMappingService;
             _jwtService = jwtService;
-            _menuRoleMapService = menuRoleMapService;
+            _roleFeaturePermissionService = roleFeaturePermissionService;
         }
 
         public async Task<Result<LoginResponseDto>> LoginAsync(LoginDTO loginDTO)
@@ -49,16 +49,13 @@ namespace Qlabs.Services.Implementation
                 // Generate token directly
                 var token = _jwtService.GenerateToken(user, roleId);
 
-                var menuPermissionResult = await _menuRoleMapService.GetByRoleIdAsync(roleId);
+                var featureIdsResult = await _roleFeaturePermissionService.GetActiveFeatureIdsByRoleIdAsync(roleId);
 
-                var menuPermissions = menuPermissionResult.IsSuccess && menuPermissionResult.Value != null
-                    ? menuPermissionResult.Value
-                        .Where(m => m.IsActive && (m.IsView || m.IsRead || m.IsAdd || m.IsEdit || m.Delete))
-                        .Select(m => m.MenuId)
-                        .ToList()
+                var menuPermissions = featureIdsResult.IsSuccess && featureIdsResult.Value != null
+                    ? featureIdsResult.Value
                     : new List<int>();
 
-                string roleName = roleResult.IsSuccess && roleResult.Value != null ? roleResult.Value.RoleName : "Operator";
+                string roleName = roleResult.IsSuccess && roleResult.Value?.RoleName != null ? roleResult.Value.RoleName : "Operator";
 
                 return Result.Ok(new LoginResponseDto
                 {
@@ -66,7 +63,7 @@ namespace Qlabs.Services.Implementation
                     UserBioId = user.UserBioId,
                     UserName = user.UserName ?? string.Empty,
                     RoleName = roleName,
-                    Token = token,
+                    Token = token ?? string.Empty,
                     MenuPermissions = menuPermissions
                 });
             }

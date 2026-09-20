@@ -53,6 +53,7 @@ namespace Qlabs.Repositories.Implementation
                 .Include(x => x.CustomerReviews)
                 .Include(x => x.ColorFastnesses)
                 .AsNoTracking()
+                .AsSplitQuery()
                 .ToListAsync();
         }
 
@@ -68,6 +69,8 @@ namespace Qlabs.Repositories.Implementation
                 .Include(x => x.Tests)
                 .Include(x => x.CustomerReviews)
                 .Include(x => x.ColorFastnesses)
+                .AsNoTracking()
+                .AsSplitQuery()
                 .FirstOrDefaultAsync();
         }
 

@@ -738,6 +738,15 @@ namespace Testing_Module.Services.Implementation
         }
 
         // ------------------------------------------------------------------ //
+        //  REJECT REPORT (Individual Action Workflow)
+        // ------------------------------------------------------------------ //
+        public async Task<Result<TestReportDetailResponseDto>> RejectReportAsync(int id, RejectTestReportDto? dto, int userBioId)
+        {
+            var statusDto = new UpdateTestReportStatusDto(TestReportStatus.Reject, dto?.Remarks);
+            return await UpdateReportStatusAsync(id, statusDto, userBioId);
+        }
+
+        // ------------------------------------------------------------------ //
         //  GET ALL REPORTS LIST
         // ------------------------------------------------------------------ //
         public async Task<Result<List<ReportSummaryDto>>> GetReportsAsync(int? status = null, int? labLocationId = null)
