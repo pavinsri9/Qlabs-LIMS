@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Qlabs.API.Data;
 using Qlabs.Models.DTOs.TestRequestDto;
 using Qlabs.Models.Entity;
+using Qlabs.Models.Enums;
 using Qlabs.Repositories.Interface;
 
 namespace Qlabs.Repositories.Implementation
@@ -18,6 +19,69 @@ namespace Qlabs.Repositories.Implementation
         public TestRequestRepository(AppDbContext context)
         {
             _context = context;
+        }
+
+        // ------------------------------------------------------------------ //
+        //  GET ALL (optimized: DB-only, no HTTP calls)
+        // ------------------------------------------------------------------ //
+
+        public async Task<IEnumerable<TestRequestSummaryDto>> GetAllSummaryAsync()
+        {
+            // 1. Collect approved test request IDs in a single fast query
+            var approvedRequestIds = await _context.TestReports
+                .Where(r => !r.IsDelete && r.Status == TestReportStatus.Approved)
+                .Select(r => r.TestRequestId)
+                .ToListAsync();
+
+            var approvedSet = approvedRequestIds.ToHashSet();
+
+            // 2. Project only required columns — no heavy navigation loads
+            return await _context.TestRequests
+                .Where(x => !x.IsDelete)
+                .OrderByDescending(x => x.TestRequestId)
+                .Select(x => new TestRequestSummaryDto
+                {
+                    TestRequestId    = x.TestRequestId,
+                    Status           = x.Status,
+                    BarCode          = x.BarCode,
+                    TestReportNo     = x.TestReportNo,
+
+                    SampleTypeId     = x.SampleTypeId,
+                    SampleTypeName   = x.SampleType != null ? x.SampleType.SampleName : null,
+
+                    TestStandardId   = x.TestStandardId,
+                    TestStandardName = x.TestStandard != null ? x.TestStandard.TestStandardName : null,
+
+                    LevelId          = x.LevelId,
+                    LevelName        = x.Level != null ? x.Level.LevelName : null,
+
+                    UserBioId        = x.UserBioId,
+                    ApplicantId      = x.ApplicantId,
+                    ApplicantName    = x.Applicant != null ? x.Applicant.ApplicantName : null,
+                    ContactPersonName = x.ContactPersonName,
+                    FmName           = x.FmName,
+                    ContactNumber    = x.ContactNumber,
+
+                    JobId            = x.JobId,
+                    JobNoId          = x.JobNoId,
+                    FabricId         = x.FabricId,
+                    JobNo            = x.JobNo,
+                    Brand            = x.Brand,
+                    EndUse           = x.EndUse,
+                    BuyingOffice     = x.BuyingOffice,
+                    Destination      = x.Destination,
+
+                    ServiceTime      = x.ServiceTime,
+                    RequireDate      = x.RequireDate,
+                    RequireTime      = x.RequireTime,
+                    IsSampleReturn   = x.IsSampleReturn,
+                    ReceivedUserBioId = x.ReceivedUserBioId,
+                    ReceivedDate     = x.ReceivedDate,
+
+                    IsReportApproved = approvedSet.Contains(x.TestRequestId)
+                })
+                .AsNoTracking()
+                .ToListAsync();
         }
 
         public async Task<Result<TestRequest>> CreateAsync(TestRequest entity)

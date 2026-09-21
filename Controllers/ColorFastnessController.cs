@@ -1,7 +1,8 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Qlabs.Authorization.Attributes;
 using Qlabs.Models.DTOs.ColorFastnessDto;
 using Qlabs.Services.Interface;
 
@@ -21,6 +22,7 @@ namespace Qlabs.Controllers
 
         // POST /api/ColorFastness
         [HttpPost]
+        [RequirePermission("COLOR_FASTNESS", "CREATE")]
         public async Task<IActionResult> Create([FromBody] CreateColorFastnessDto dto)
         {
             var result = await _service.CreateAsync(dto, CurrentUserBioId);
@@ -33,6 +35,7 @@ namespace Qlabs.Controllers
 
         // GET /api/ColorFastness
         [HttpGet]
+        [RequirePermission("COLOR_FASTNESS", "VIEW")]
         public async Task<IActionResult> GetAll()
         {
             var result = await _service.GetAllAsync();
@@ -45,6 +48,7 @@ namespace Qlabs.Controllers
 
         // GET /api/ColorFastness/{id}
         [HttpGet("{id}")]
+        [RequirePermission("COLOR_FASTNESS", "VIEW")]
         public async Task<IActionResult> GetById(int id)
         {
             var result = await _service.GetByIdAsync(id);
@@ -60,6 +64,7 @@ namespace Qlabs.Controllers
 
         // PUT /api/ColorFastness/{id}
         [HttpPut("{id}")]
+        [RequirePermission("COLOR_FASTNESS", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateColorFastnessDto dto)
         {
             var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
@@ -75,6 +80,7 @@ namespace Qlabs.Controllers
 
         // DELETE /api/ColorFastness/{id}
         [HttpDelete("{id}")]
+        [RequirePermission("COLOR_FASTNESS", "DELETE")]
         public async Task<IActionResult> SoftDelete(int id)
         {
             var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);

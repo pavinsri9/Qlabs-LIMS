@@ -1335,6 +1335,12 @@ namespace Qlabs.Migrations
                     b.Property<int?>("LabLocationId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("RejectedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("RejectedDate")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Remarks")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");

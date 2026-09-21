@@ -12,7 +12,6 @@ namespace Qlabs.Controllers
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
-    [Route("api/MenuRoleMap")]
     public class RoleFeaturePermissionController : BaseController
     {
         private readonly IRoleFeaturePermissionService _roleFeaturePermissionService;

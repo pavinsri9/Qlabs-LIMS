@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Qlabs.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     [Tags("Internal Api")]

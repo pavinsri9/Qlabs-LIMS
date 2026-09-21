@@ -28,6 +28,8 @@ namespace Testing_Module.Models.Entity
 
         public int? ApprovedBy { get; set; }
         public DateTime? ApprovedDate { get; set; }
+        public int? RejectedBy { get; set; }
+        public DateTime? RejectedDate { get; set; }
         public string? Remarks { get; set; }
         
         public virtual ICollection<TestReportSection> Sections { get; set; } = new List<TestReportSection>();

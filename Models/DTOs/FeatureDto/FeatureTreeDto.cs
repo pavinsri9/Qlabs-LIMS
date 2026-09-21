@@ -12,6 +12,7 @@ namespace Qlabs.Models.DTOs.FeatureDto
         public bool IsSuperParent { get; set; }
         public int? DisplayOrder { get; set; }
         public bool IsActive { get; set; }
+        public List<string> Permissions { get; set; } = new List<string>();
         public List<FeatureTreeDto> Children { get; set; } = new List<FeatureTreeDto>();
     }
 }

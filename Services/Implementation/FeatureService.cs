@@ -321,16 +321,23 @@ namespace Qlabs.Services.Implementation
                 var allFeatures = await _featureRepository.GetAllActiveAsync();
                 var rolePermissions = await _roleFeaturePermissionRepository.GetByRoleIdAsync(roleId);
 
-                // Find all feature IDs where the role has an active VIEW permission
+                // Find all feature IDs where the role has any active permission
                 var permittedFeatureIds = rolePermissions
-                    .Where(p => p.IsActive && !p.IsDelete && p.PermissionType != null && p.PermissionType.Code == "VIEW")
+                    .Where(p => p.IsActive && !p.IsDelete && p.PermissionType != null && !string.IsNullOrWhiteSpace(p.PermissionType.Code))
                     .Select(p => p.FeatureId)
                     .ToHashSet();
 
-                // Filter to features where IsMenu == true
-                var menuFeatures = allFeatures.Where(f => f.IsMenu).ToList();
+                // Map all granted permissions by feature ID
+                var permissionsByFeature = rolePermissions
+                    .Where(p => p.IsActive && !p.IsDelete && p.PermissionType != null && !string.IsNullOrWhiteSpace(p.PermissionType.Code))
+                    .GroupBy(p => p.FeatureId)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.Select(p => p.PermissionType!.Code.Trim().ToUpperInvariant()).Distinct().ToList()
+                    );
 
-                var byParent = menuFeatures
+                // Group all active features by parent ID so child features with granted permissions are included under their parents
+                var byParent = allFeatures
                     .GroupBy(f => f.ParentFeatureId)
                     .ToDictionary(g => g.Key ?? 0, g => g.OrderBy(f => f.DisplayOrder.HasValue ? f.DisplayOrder.Value : int.MaxValue).ThenBy(f => f.Name).ToList());
 
@@ -362,6 +369,7 @@ namespace Qlabs.Services.Implementation
                                 IsSuperParent = feature.IsSuperParent,
                                 DisplayOrder = feature.DisplayOrder,
                                 IsActive = feature.IsActive,
+                                Permissions = permissionsByFeature.TryGetValue(feature.Id, out var perms) ? perms : new List<string>(),
                                 Children = children
                             });
                         }

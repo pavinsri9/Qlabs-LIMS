@@ -9,7 +9,7 @@ using Testing_Module.Services.Interface;
 
 namespace Testing_Module.Controllers
 {
-    // [Authorize]
+    [Authorize]
     [ApiController]
     [Route("api/test-reports")]
     public class TestReportsController : BaseController
@@ -66,26 +66,36 @@ namespace Testing_Module.Controllers
             return Ok(result.Value);
         }
 
-        // PATCH api/test-reports/{id}/status (Approve = 2 or Reject = 3)
-        [HttpPatch("{id:int}/status")]
-        [RequirePermission("TEST_RESULT", "APPROVE")]
-        public async Task<IActionResult> UpdateReportStatus(int id, [FromBody] UpdateTestReportStatusDto dto)
+        // GET api/test-reports/{id}/print
+        [HttpGet("{id:int}/print")]
+        [RequirePermission("TEST_RESULT", "PRINT")]
+        public async Task<IActionResult> GetReportForPrint(int id)
         {
-            var result = await _reportService.UpdateReportStatusAsync(id, dto, CurrentUserBioId);
+            var result = await _reportService.GetReportForPrintAsync(id);
+            if (result.IsFailed)
+                return BadRequest(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Test report could not be retrieved for printing." });
+
+            return Ok(result.Value);
+        }
+
+        // PATCH api/test-reports/{id}/approve
+        [HttpPatch("{id:int}/approve")]
+        [RequirePermission("TEST_RESULT", "APPROVE")]
+        public async Task<IActionResult> ApproveReport(int id, [FromBody] ApproveTestReportDto? dto = null)
+        {
+            var result = await _reportService.ApproveReportAsync(id, dto, CurrentUserBioId);
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 
             return Ok(new
             {
-                Message = "Successfully updated status",
+                Message = "Successfully approved test report",
                 Data = result.Value
             });
         }
 
         // PATCH api/test-reports/{id}/reject
-        // POST  api/test-reports/{id}/reject
         [HttpPatch("{id:int}/reject")]
-        [HttpPost("{id:int}/reject")]
         [RequirePermission("TEST_RESULT", "REJECT")]
         public async Task<IActionResult> RejectReport(int id, [FromBody] RejectTestReportDto? dto = null)
         {
@@ -130,7 +140,7 @@ namespace Testing_Module.Controllers
 
         // POST api/test-reports/{reportId}/sections/{sectionId}/columns
         [HttpPost("{reportId:int}/sections/{sectionId:int}/columns")]
-
+        [RequirePermission("REPORT_COLUMN", "CREATE")]
         public async Task<IActionResult> AddSecondaryColumn(int reportId, int sectionId, [FromBody] AddSecondaryColumnDto dto)
         {
             var result = await _reportService.AddSecondaryColumnAsync(reportId, sectionId, dto, CurrentUserBioId);
@@ -146,6 +156,7 @@ namespace Testing_Module.Controllers
 
         // PUT api/test-reports/{reportId}/sections/{sectionId}/columns/{columnId}
         [HttpPut("{reportId:int}/sections/{sectionId:int}/columns/{columnId:int}")]
+        [RequirePermission("REPORT_COLUMN", "EDIT")]
         public async Task<IActionResult> UpdateReportColumn(int reportId, int sectionId, int columnId, [FromBody] UpdateReportColumnDto dto)
         {
             var result = await _reportService.UpdateReportColumnAsync(reportId, sectionId, columnId, dto, CurrentUserBioId);
@@ -161,6 +172,7 @@ namespace Testing_Module.Controllers
 
         // DELETE api/test-reports/{reportId}/sections/{sectionId}/columns/{columnId}
         [HttpDelete("{reportId:int}/sections/{sectionId:int}/columns/{columnId:int}")]
+        [RequirePermission("REPORT_COLUMN", "DELETE")]
         public async Task<IActionResult> DeleteReportColumn(int reportId, int sectionId, int columnId)
         {
             var result = await _reportService.DeleteReportColumnAsync(reportId, sectionId, columnId, CurrentUserBioId);
@@ -176,6 +188,7 @@ namespace Testing_Module.Controllers
 
         // POST api/test-reports/{reportId}/sections/{sectionId}/rows
         [HttpPost("{reportId:int}/sections/{sectionId:int}/rows")]
+        [RequirePermission("REPORT_ROW", "CREATE")]
         public async Task<IActionResult> AddSecondaryRow(int reportId, int sectionId, [FromBody] AddSecondaryRowDto dto)
         {
             var result = await _reportService.AddSecondaryRowAsync(reportId, sectionId, dto, CurrentUserBioId);
@@ -191,6 +204,7 @@ namespace Testing_Module.Controllers
 
         // PUT api/test-reports/{reportId}/sections/{sectionId}/rows/{rowId}
         [HttpPut("{reportId:int}/sections/{sectionId:int}/rows/{rowId:int}")]
+        [RequirePermission("REPORT_ROW", "EDIT")]
         public async Task<IActionResult> UpdateReportRow(int reportId, int sectionId, int rowId, [FromBody] UpdateReportRowDto dto)
         {
             var result = await _reportService.UpdateReportRowAsync(reportId, sectionId, rowId, dto, CurrentUserBioId);
@@ -206,6 +220,7 @@ namespace Testing_Module.Controllers
 
         // DELETE api/test-reports/{reportId}/sections/{sectionId}/rows/{rowId}
         [HttpDelete("{reportId:int}/sections/{sectionId:int}/rows/{rowId:int}")]
+        [RequirePermission("REPORT_ROW", "DELETE")]
         public async Task<IActionResult> DeleteReportRow(int reportId, int sectionId, int rowId)
         {
             var result = await _reportService.DeleteReportRowAsync(reportId, sectionId, rowId, CurrentUserBioId);

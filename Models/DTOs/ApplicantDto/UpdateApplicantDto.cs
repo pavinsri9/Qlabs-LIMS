@@ -6,5 +6,7 @@ namespace Qlabs.Models.DTOs.ApplicantDto
     {
         [Required]
         public string ApplicantName { get; set; } = string.Empty;
+        public string? Email { get; set; }
+        public string? ContactNumber { get; set; }
     }
 }

@@ -12,7 +12,6 @@ namespace Qlabs.Controllers
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
-    [Route("api/Menu")]
     public class FeatureController : BaseController
     {
         private readonly IFeatureService _featureService;
@@ -97,9 +96,7 @@ namespace Qlabs.Controllers
             return Ok(new { Message = "Feature deleted successfully" });
         }
 
-        [HttpGet("my-menu")]
         [HttpGet("my-features")]
-        [RequirePermission("FEATURE", "VIEW")]
         public async Task<IActionResult> GetMyMenu()
         {
             var result = await _featureService.GetMyMenuAsync(CurrentRoleId);

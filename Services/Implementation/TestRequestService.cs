@@ -107,6 +107,7 @@ namespace Qlabs.Services.Implementation
                     ApplicantId         = dto.ApplicantId > 0 ? dto.ApplicantId : null,
                     ContactPersonName   = dto.ContactPersonName,
                     Address             = dto.Address,
+                    FmName              = dto.FmName,
                     Email               = dto.Email,
                     ContactNumber       = dto.ContactNumber,
                     GarmentCareId       = dto.GarmentCareId,
@@ -131,6 +132,7 @@ namespace Qlabs.Services.Implementation
                     ServiceTime         = dto.ServiceTime,
                     RequireDate         = dto.RequireDate,
                     RequireTime         = dto.RequireTime,
+                    IsSampleReturn      = dto.IsSampleReturn,
                     ReceivedUserBioId  = dto.ReceivedUserBioId,
                     ReceivedDate        = DateTime.UtcNow,
                     CreatedBy           = userBioId,
@@ -163,99 +165,21 @@ namespace Qlabs.Services.Implementation
         }
 
         // ------------------------------------------------------------------ //
-        //  GET ALL
+        //  GET ALL  — DB-only, zero internal API calls (optimized)
         // ------------------------------------------------------------------ //
 
-        public async Task<Result<List<TestRequestResponseDto>>> GetAllAsync()
+        public async Task<Result<List<TestRequestSummaryDto>>> GetAllAsync()
         {
             try
             {
-                var entities = (await _repository.GetAllAsync()).ToList();
-
-                // Pre-fetch approved test reports by TestRequestId and BarCode for O(1) lookup
-                var approvedReports = await _context.TestReports
-                    .AsNoTracking()
-                    .Where(r => !r.IsDelete && r.Status == TestReportStatus.Approved)
-                    .Select(r => new { r.TestRequestId, r.BarCode })
-                    .ToListAsync();
-
-                var approvedRequestIds = approvedReports.Where(r => r.TestRequestId > 0).Select(r => r.TestRequestId).ToHashSet();
-                var approvedBarcodes = approvedReports.Where(r => !string.IsNullOrEmpty(r.BarCode)).Select(r => r.BarCode).ToHashSet();
-
-                // 1. Collect distinct JobIds and combo query parameters to avoid duplicate network calls
-                var distinctJobIds = entities
-                    .Where(e => e.JobId > 0)
-                    .Select(e => e.JobId.ToString())
-                    .Distinct()
-                    .ToList();
-
-                var distinctComboKeys = entities
-                    .Where(e => e.JobId > 0)
-                    .Select(e => (JobId: e.JobId.ToString(), JobNoId: e.JobNoId ?? string.Empty, FabricId: e.FabricId.ToString()))
-                    .Distinct()
-                    .ToList();
-
-                // 2. Fetch all unique fabric details and order combos in parallel (O(1) roundtrips instead of O(2*N))
-                var fabricTasks = distinctJobIds.ToDictionary(
-                    id => id,
-                    id => _internalApiService.GetFabricDetailsAsync(id)
-                );
-
-                var comboTasks = distinctComboKeys.ToDictionary(
-                    key => key,
-                    key => _internalApiService.GetOrderComboAsync(key.JobId, key.JobNoId, key.FabricId)
-                );
-
-                await Task.WhenAll(
-                    Task.WhenAll(fabricTasks.Values),
-                    Task.WhenAll(comboTasks.Values)
-                );
-
-                // 3. Build fast lookup maps
-                var fabricMap = new Dictionary<string, List<FabricDetailsDto>?>();
-                foreach (var (jobId, task) in fabricTasks)
-                {
-                    var res = task.Result;
-                    fabricMap[jobId] = (res.IsSuccess && res.Value != null) ? res.Value : null;
-                }
-
-                var comboMap = new Dictionary<(string JobId, string JobNoId, string FabricId), OrderComboResponseDto?>();
-                foreach (var (key, task) in comboTasks)
-                {
-                    var res = task.Result;
-                    comboMap[key] = (res.IsSuccess && res.Value != null) ? res.Value : null;
-                }
-
-                // 4. Map in-memory
-                var resultList = new List<TestRequestResponseDto>(entities.Count);
-                foreach (var entity in entities)
-                {
-                    var jobIdStr = entity.JobId.ToString();
-                    var comboKey = (jobIdStr, entity.JobNoId ?? string.Empty, entity.FabricId.ToString());
-
-                    List<FabricDetailsDto>? matchingFabrics = null;
-                    if (fabricMap.TryGetValue(jobIdStr, out var fabrics) && fabrics != null)
-                    {
-                        matchingFabrics = fabrics.Where(f => f.FabricId == entity.FabricId).ToList();
-                    }
-
-                    comboMap.TryGetValue(comboKey, out var comboResult);
-
-                    var isApproved = approvedRequestIds.Contains(entity.TestRequestId) ||
-                                     (!string.IsNullOrEmpty(entity.BarCode) && approvedBarcodes.Contains(entity.BarCode));
-
-                    resultList.Add(MapToResponseDto(
-                        entity,
-                        matchingFabrics,
-                        comboResult,
-                        isApproved));
-                }
-
-                return Result.Ok(resultList);
+                // Delegates to the repository projection — 2 SQL queries total, no HTTP calls.
+                // Full detail (FabricDetails, Combos) is available via GetByIdAsync.
+                var summaries = (await _repository.GetAllSummaryAsync()).ToList();
+                return Result.Ok(summaries);
             }
             catch (Exception ex)
             {
-                return Result.Fail<List<TestRequestResponseDto>>($"Unexpected error while fetching test requests: {ex.Message}");
+                return Result.Fail<List<TestRequestSummaryDto>>($"Unexpected error while fetching test requests: {ex.Message}");
             }
         }
 
@@ -383,6 +307,7 @@ namespace Qlabs.Services.Implementation
                 entity.ApplicantId         = dto.ApplicantId > 0 ? dto.ApplicantId : null;
                 entity.ContactPersonName   = dto.ContactPersonName;
                 entity.Address             = dto.Address;
+                entity.FmName              = dto.FmName;
                 entity.Email               = dto.Email;
                 entity.ContactNumber       = dto.ContactNumber;
                 entity.GarmentCareId       = dto.GarmentCareId;
@@ -407,6 +332,7 @@ namespace Qlabs.Services.Implementation
                 entity.ServiceTime         = dto.ServiceTime;
                 entity.RequireDate         = dto.RequireDate;
                 entity.RequireTime         = dto.RequireTime;
+                entity.IsSampleReturn      = dto.IsSampleReturn;
                 entity.ReceivedUserBioId   = dto.ReceivedUserBioId;
                 entity.UpdatedBy           = userBioId;
                 entity.UpdateDate          = DateTime.UtcNow;
@@ -662,6 +588,7 @@ namespace Qlabs.Services.Implementation
                 ApplicantName       = entity.Applicant?.ApplicantName ?? string.Empty,
                 ContactPersonName   = entity.ContactPersonName,
                 Address             = entity.Address,
+                FmName              = entity.FmName,
                 Email               = entity.Email,
                 ContactNumber       = entity.ContactNumber,
                 GarmentCareId       = entity.GarmentCareId,
@@ -683,6 +610,7 @@ namespace Qlabs.Services.Implementation
                 ServiceTime          = entity.ServiceTime,
                 RequireDate          = entity.RequireDate,
                 RequireTime          = entity.RequireTime,
+                IsSampleReturn       = entity.IsSampleReturn,
                 ReceivedUserBioId   = entity.ReceivedUserBioId,
                 ReceivedDate         = entity.ReceivedDate,
 

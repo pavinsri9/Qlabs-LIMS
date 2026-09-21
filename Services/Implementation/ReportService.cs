@@ -105,6 +105,7 @@ namespace Testing_Module.Services.Implementation
 
                 int createdBioId = existingReport?.CreatedBy ?? testRequest.UserBioId;
                 int? approvedBioId = existingReport?.ApprovedBy;
+                int? rejectedBioId = existingReport?.RejectedBy;
 
                 // 3. Launch ALL External / ERP Calls in Parallel (HTTP only, safe for concurrent execution)
                 var fabricTask = _internalApiService.GetFabricDetailsAsync(testRequest.JobId.ToString());
@@ -128,10 +129,13 @@ namespace Testing_Module.Services.Implementation
                 var concernsResult = await concernsTask;
                 var addressResult = await concernAddressTask;
 
-                // Resolve CreatedBy & ApprovedBy sequentially to preserve DbContext thread-safety
+                // Resolve CreatedBy, ApprovedBy & RejectedBy sequentially to preserve DbContext thread-safety
                 var createdByDisplay = await GetUserNameAndRoleAsync(createdBioId);
                 var approvedByDisplay = approvedBioId.HasValue && approvedBioId.Value > 0
                     ? await GetUserNameAndRoleAsync(approvedBioId.Value)
+                    : null;
+                var rejectedByDisplay = rejectedBioId.HasValue && rejectedBioId.Value > 0
+                    ? await GetUserNameAndRoleAsync(rejectedBioId.Value)
                     : null;
 
                 var fabricList = fabricResult.IsSuccess ? fabricResult.Value : null;
@@ -388,6 +392,7 @@ namespace Testing_Module.Services.Implementation
                 // Use resolved "Username - RoleName" display strings
                 string? createdByName  = createdByDisplay;
                 string? approvedByName = approvedByDisplay;
+                string? rejectedByName = rejectedByDisplay;
 
                 var response = new TestReportDetailResponseDto(
                     existingReport?.Id,
@@ -404,6 +409,8 @@ namespace Testing_Module.Services.Implementation
                     createdByName,
                     approvedByName,
                     existingReport?.ApprovedDate,
+                    rejectedByName,
+                    existingReport?.RejectedDate,
                     sectionDtos,
                     testRequest.ServiceTime,
                     testRequest.ServiceTime == 1 ? "express" : testRequest.ServiceTime == 2 ? "emergency" : "regular"
@@ -700,10 +707,77 @@ namespace Testing_Module.Services.Implementation
         }
 
         // ------------------------------------------------------------------ //
+        //  GET REPORT FOR PRINT (Dedicated Print Service - TEST_RESULT:PRINT)
+        // ------------------------------------------------------------------ //
+        public async Task<Result<TestReportDetailResponseDto>> GetReportForPrintAsync(int id)
+        {
+            var report = await _reportRepository.GetByIdAsync(id);
+            if (report == null)
+                return Result.Fail<TestReportDetailResponseDto>($"Test report with ID {id} was not found.");
+
+            if (report.Status != TestReportStatus.Approved)
+                return Result.Fail<TestReportDetailResponseDto>("This test report can only be printed after it is approved.");
+
+            return await GetReportByBarcodeOrRequestIdAsync(report.BarCode, report.TestRequestId);
+        }
+
+        public async Task<Result<TestReportDetailResponseDto>> GetReportForPrintByBarcodeOrRequestIdAsync(string? barCode, int? testRequestId)
+        {
+            var result = await GetReportByBarcodeOrRequestIdAsync(barCode, testRequestId);
+            if (result.IsFailed)
+                return result;
+
+            if (result.Value.Status != TestReportStatus.Approved)
+                return Result.Fail<TestReportDetailResponseDto>("This test report can only be printed after it is approved.");
+
+            return result;
+        }
+
+        // ------------------------------------------------------------------ //
+        //  APPROVE REPORT (Individual Action Workflow)
+        // ------------------------------------------------------------------ //
+        public async Task<Result<TestReportDetailResponseDto>> ApproveReportAsync(int id, ApproveTestReportDto? dto, int userBioId)
+        {
+            try
+            {
+                var report = await _reportRepository.GetByIdAsync(id);
+                if (report == null)
+                    return Result.Fail<TestReportDetailResponseDto>($"Test report with ID {id} was not found.");
+
+                report.Status       = TestReportStatus.Approved;
+                report.ApprovedBy   = userBioId;
+                report.ApprovedDate = DateTime.UtcNow;
+                report.RejectedBy   = null;
+                report.RejectedDate = null;
+                report.UpdatedBy    = userBioId;
+                report.UpdateDate   = DateTime.UtcNow;
+
+                if (!string.IsNullOrWhiteSpace(dto?.Remarks))
+                    report.Remarks = dto.Remarks;
+
+                await _reportRepository.UpdateAsync(report);
+                return await GetReportByBarcodeAsync(report.BarCode);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<TestReportDetailResponseDto>($"Error approving report: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
         //  UPDATE REPORT STATUS (Approve / Reject Workflow)
         // ------------------------------------------------------------------ //
         public async Task<Result<TestReportDetailResponseDto>> UpdateReportStatusAsync(int id, UpdateTestReportStatusDto dto, int userBioId)
         {
+            if (dto.Status == TestReportStatus.Approved)
+            {
+                return await ApproveReportAsync(id, new ApproveTestReportDto(dto.Remarks), userBioId);
+            }
+            else if (dto.Status == TestReportStatus.Reject)
+            {
+                return await RejectReportAsync(id, new RejectTestReportDto(dto.Remarks), userBioId);
+            }
+
             try
             {
                 var report = await _reportRepository.GetByIdAsync(id);
@@ -716,17 +790,6 @@ namespace Testing_Module.Services.Implementation
 
                 if (!string.IsNullOrWhiteSpace(dto.Remarks))
                     report.Remarks = dto.Remarks;
-
-                if (dto.Status == TestReportStatus.Approved)
-                {
-                    report.ApprovedBy   = userBioId;
-                    report.ApprovedDate = DateTime.UtcNow;
-                }
-                else if (dto.Status == TestReportStatus.Reject)
-                {
-                    report.ApprovedBy   = userBioId;
-                    report.ApprovedDate = DateTime.UtcNow;
-                }
 
                 await _reportRepository.UpdateAsync(report);
                 return await GetReportByBarcodeAsync(report.BarCode);
@@ -742,8 +805,30 @@ namespace Testing_Module.Services.Implementation
         // ------------------------------------------------------------------ //
         public async Task<Result<TestReportDetailResponseDto>> RejectReportAsync(int id, RejectTestReportDto? dto, int userBioId)
         {
-            var statusDto = new UpdateTestReportStatusDto(TestReportStatus.Reject, dto?.Remarks);
-            return await UpdateReportStatusAsync(id, statusDto, userBioId);
+            try
+            {
+                var report = await _reportRepository.GetByIdAsync(id);
+                if (report == null)
+                    return Result.Fail<TestReportDetailResponseDto>($"Test report with ID {id} was not found.");
+
+                report.Status       = TestReportStatus.Reject;
+                report.RejectedBy   = userBioId;
+                report.RejectedDate = DateTime.UtcNow;
+                report.ApprovedBy   = null;
+                report.ApprovedDate = null;
+                report.UpdatedBy    = userBioId;
+                report.UpdateDate   = DateTime.UtcNow;
+
+                if (!string.IsNullOrWhiteSpace(dto?.Remarks))
+                    report.Remarks = dto.Remarks;
+
+                await _reportRepository.UpdateAsync(report);
+                return await GetReportByBarcodeAsync(report.BarCode);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<TestReportDetailResponseDto>($"Error rejecting report: {ex.Message}");
+            }
         }
 
         // ------------------------------------------------------------------ //
@@ -757,9 +842,10 @@ namespace Testing_Module.Services.Implementation
 
                 var reports = await _reportRepository.GetAllAsync(statusEnum, labLocationId);
 
-                // Collect unique BioIds for CreatedBy and ApprovedBy to batch resolve role names
+                // Collect unique BioIds for CreatedBy, ApprovedBy, and RejectedBy to batch resolve role names
                 var userBioIds = reports.Select(r => r.CreatedBy)
                     .Concat(reports.Where(r => r.ApprovedBy.HasValue).Select(r => r.ApprovedBy!.Value))
+                    .Concat(reports.Where(r => r.RejectedBy.HasValue).Select(r => r.RejectedBy!.Value))
                     .Where(id => id > 0)
                     .Distinct()
                     .ToList();
@@ -788,6 +874,8 @@ namespace Testing_Module.Services.Implementation
                     bioIdToNameMap.TryGetValue(r.CreatedBy, out var cName) ? cName : (r.CreatedBy > 0 ? r.CreatedBy.ToString() : null),
                     r.ApprovedBy.HasValue && bioIdToNameMap.TryGetValue(r.ApprovedBy.Value, out var aName) ? aName : r.ApprovedBy?.ToString(),
                     r.ApprovedDate,
+                    r.RejectedBy.HasValue && bioIdToNameMap.TryGetValue(r.RejectedBy.Value, out var rejName) ? rejName : r.RejectedBy?.ToString(),
+                    r.RejectedDate,
                     r.CreatedDate,
                     r.UpdateDate,
                     r.TestRequest?.ServiceTime,

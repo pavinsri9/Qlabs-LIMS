@@ -78,8 +78,14 @@ namespace Qlabs.Configurations
             builder.Property(tr => tr.Address)
                 .HasMaxLength(500);
 
+            builder.Property(tr => tr.FmName)
+                .HasMaxLength(200);
+
             builder.Property(tr => tr.Email)
                 .HasMaxLength(200);
+
+            builder.Property(tr => tr.IsSampleReturn)
+                .HasDefaultValue(false);
 
             builder.Property(tr => tr.GarmentCareValue)
                 .HasMaxLength(500);

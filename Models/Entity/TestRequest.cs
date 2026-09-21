@@ -26,6 +26,7 @@ namespace Qlabs.Models.Entity
         public virtual Applicant? Applicant { get; set; }
         public string? ContactPersonName { get; set; } = string.Empty;
         public string? Address { get; set; } = string.Empty;
+        public string? FmName { get; set; } = string.Empty;
         public string? Email { get; set; } = string.Empty;
         public long? ContactNumber { get; set; }
  
@@ -54,6 +55,7 @@ namespace Qlabs.Models.Entity
         public int ServiceTime { get; set; }        
         public DateOnly RequireDate { get; set; } 
         public TimeOnly RequireTime { get; set; } 
+        public bool IsSampleReturn { get; set; } = false;
         
         public int ReceivedUserBioId { get; set; }
         public DateTime ReceivedDate { get; set; } = DateTime.UtcNow;

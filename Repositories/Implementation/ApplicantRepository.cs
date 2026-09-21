@@ -135,7 +135,9 @@ namespace Qlabs.Repositories.Implementation
             new ApplicantResponseDto
             {
                 ApplicantId   = entity.ApplicantId,
-                ApplicantName = entity.ApplicantName
+                ApplicantName = entity.ApplicantName,
+                Email         = entity.Email,
+                ContactNumber = entity.ContactNumber
             };
     }
 }

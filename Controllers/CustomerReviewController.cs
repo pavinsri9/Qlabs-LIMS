@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Qlabs.Authorization.Attributes;
 using Qlabs.Models.DTOs.CustomerReviewDto;
 using Qlabs.Services.Interface;
 
@@ -21,6 +22,7 @@ namespace Qlabs.Controllers
         }
 
         [HttpPost]
+        [RequirePermission("CUSTOMER_REVIEW", "CREATE")]
         public async Task<IActionResult> Create([FromBody] CreateCustomerReviewDto dto)
         {
             var result = await _service.CreateAsync(dto, CurrentUserBioId);
@@ -32,6 +34,7 @@ namespace Qlabs.Controllers
         }
 
         [HttpGet]
+        [RequirePermission("CUSTOMER_REVIEW", "VIEW")]
         public async Task<IActionResult> GetAll()
         {
             var result = await _service.GetAllAsync();
@@ -43,6 +46,7 @@ namespace Qlabs.Controllers
         }
 
         [HttpGet("{id}")]
+        [RequirePermission("CUSTOMER_REVIEW", "VIEW")]
         public async Task<IActionResult> GetById(int id)
         {
             var result = await _service.GetByIdAsync(id);
@@ -58,6 +62,7 @@ namespace Qlabs.Controllers
         }
 
         [HttpPut("{id}")]
+        [RequirePermission("CUSTOMER_REVIEW", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateCustomerReviewDto dto)
         {
             var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
@@ -73,6 +78,7 @@ namespace Qlabs.Controllers
         }
 
         [HttpDelete("{id}")]
+        [RequirePermission("CUSTOMER_REVIEW", "DELETE")]
         public async Task<IActionResult> SoftDelete(int id)
         {
             var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);

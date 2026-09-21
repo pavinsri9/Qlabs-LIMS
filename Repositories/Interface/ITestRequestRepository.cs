@@ -10,6 +10,11 @@ namespace Qlabs.Repositories.Interface
     {
         Task<Result<TestRequest>> CreateAsync(TestRequest entity);
         Task<IEnumerable<TestRequest>> GetAllAsync();
+        /// <summary>
+        /// Lightweight list projection — DB columns only, zero internal API calls.
+        /// Use this for the list view. Use GetByIdAsync + service for full detail.
+        /// </summary>
+        Task<IEnumerable<TestRequestSummaryDto>> GetAllSummaryAsync();
         Task<TestRequest?> GetByIdAsync(int id);
         Task<Result> UpdateAsync(TestRequest entity);
         Task<string?> GetLastBarCodeAsync();

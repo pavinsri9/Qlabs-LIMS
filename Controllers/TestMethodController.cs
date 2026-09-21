@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Qlabs.Authorization.Attributes;
 using Qlabs.Models.DTOs.TestMethodDto;
 using Qlabs.Services.Interface;
 
@@ -21,6 +22,7 @@ namespace Qlabs.Controllers
 
         // POST /api/TestMethod
         [HttpPost]
+        [RequirePermission("TEST_METHOD", "CREATE")]
         public async Task<IActionResult> Create([FromBody] CreateTestMethodDto dto)
         {
             var result = await _service.CreateAsync(dto, CurrentUserBioId);
@@ -33,6 +35,7 @@ namespace Qlabs.Controllers
 
         // GET /api/TestMethod?testStandardId=...
         [HttpGet]
+        [RequirePermission("TEST_METHOD", "VIEW")]
         public async Task<IActionResult> GetAll([FromQuery] int? testStandardId = null)
         {
             var result = await _service.GetAllAsync(testStandardId);
@@ -45,6 +48,7 @@ namespace Qlabs.Controllers
 
         // GET /api/TestMethod/{id}
         [HttpGet("{id}")]
+        [RequirePermission("TEST_METHOD", "VIEW")]
         public async Task<IActionResult> GetById(int id)
         {
             var result = await _service.GetByIdAsync(id);
@@ -60,6 +64,7 @@ namespace Qlabs.Controllers
 
         // PUT /api/TestMethod/{id}
         [HttpPut("{id}")]
+        [RequirePermission("TEST_METHOD", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateTestMethodDto dto)
         {
             var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
@@ -75,6 +80,7 @@ namespace Qlabs.Controllers
 
         // DELETE /api/TestMethod/{id}
         [HttpDelete("{id}")]
+        [RequirePermission("TEST_METHOD", "DELETE")]
         public async Task<IActionResult> SoftDelete(int id)
         {
             var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);

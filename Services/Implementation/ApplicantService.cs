@@ -32,6 +32,8 @@ namespace Qlabs.Services.Implementation
                 var entity = new Applicant
                 {
                     ApplicantName = dto.ApplicantName.Trim(),
+                    Email         = dto.Email?.Trim(),
+                    ContactNumber = dto.ContactNumber?.Trim(),
                     CreatedBy     = userBioId,
                     CreatedDate   = DateTime.UtcNow,
                     IsDelete      = false
@@ -104,6 +106,8 @@ namespace Qlabs.Services.Implementation
                     return Result.Fail<ApplicantResponseDto>("Applicant not found.");
 
                 entity.ApplicantName = dto.ApplicantName.Trim();
+                entity.Email         = dto.Email?.Trim();
+                entity.ContactNumber = dto.ContactNumber?.Trim();
                 entity.UpdatedBy     = userBioId;
                 entity.UpdateDate    = DateTime.UtcNow;
 

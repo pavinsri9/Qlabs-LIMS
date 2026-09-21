@@ -31,6 +31,10 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? Remarks = null
     );
 
+    public record ApproveTestReportDto(
+        string? Remarks = null
+    );
+
     public record RejectTestReportDto(
         string? Remarks = null
     );
@@ -177,6 +181,8 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? CreatedBy,
         string? ApprovedBy,
         DateTime? ApprovedDate,
+        string? RejectedBy,
+        DateTime? RejectedDate,
         List<ReportSectionDetailDto> TestSections,
         int? ServiceTime = null,
         string? Priority = null
@@ -199,6 +205,8 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? CreatedBy,
         string? ApprovedBy,
         DateTime? ApprovedDate,
+        string? RejectedBy,
+        DateTime? RejectedDate,
         DateTime? CreatedDate,
         DateTime? UpdateDate,
         int? ServiceTime = null,

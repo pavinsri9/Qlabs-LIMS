@@ -14,6 +14,7 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public int? ApplicantId { get; set; }
         public string? ContactPersonName { get; set; }
         public string? Address { get; set; }
+        public string? FmName { get; set; }
         public string? Email { get; set; }
         public long? ContactNumber { get; set; }
 
@@ -38,6 +39,7 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public int ServiceTime { get; set; }
         public DateOnly RequireDate { get; set; }
         public TimeOnly RequireTime { get; set; }
+        public bool IsSampleReturn { get; set; } = false;
         public int ReceivedUserBioId { get; set; }
         
         public List<int> WashCareIds { get; set; } = new List<int>();
