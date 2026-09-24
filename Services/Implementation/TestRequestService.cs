@@ -278,21 +278,29 @@ namespace Qlabs.Services.Implementation
                 }
 
                 // Update relationships
-                entity.WashCares = await _context.WashCareInstructions
+                entity.WashCares.Clear();
+                var washCares = await _context.WashCareInstructions
                     .Where(w => dto.WashCareIds.Contains(w.WashCareInstructionId) && !w.IsDelete)
                     .ToListAsync();
+                foreach (var w in washCares) entity.WashCares.Add(w);
 
-                entity.Tests = await _context.Tests
+                entity.Tests.Clear();
+                var tests = await _context.Tests
                     .Where(t => dto.TestIds.Contains(t.Id) && !t.IsDelete)
                     .ToListAsync();
+                foreach (var t in tests) entity.Tests.Add(t);
 
-                entity.CustomerReviews = await _context.CustomerReviews
+                entity.CustomerReviews.Clear();
+                var customerReviews = await _context.CustomerReviews
                     .Where(cr => dto.CustomerReviewIds.Contains(cr.CustomerReviewId) && !cr.IsDelete)
                     .ToListAsync();
+                foreach (var cr in customerReviews) entity.CustomerReviews.Add(cr);
 
-                entity.ColorFastnesses = await _context.ColorFastnesses
+                entity.ColorFastnesses.Clear();
+                var colorFastnesses = await _context.ColorFastnesses
                     .Where(cf => dto.ColorFastnessIds.Contains(cf.ColorFastnessId) && !cf.IsDelete)
                     .ToListAsync();
+                foreach (var cf in colorFastnesses) entity.ColorFastnesses.Add(cf);
 
                 if (!string.IsNullOrWhiteSpace(dto.BarCode))
                     entity.BarCode         = dto.BarCode.Trim();

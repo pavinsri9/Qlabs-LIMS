@@ -133,7 +133,6 @@ namespace Qlabs.Repositories.Implementation
                 .Include(x => x.Tests)
                 .Include(x => x.CustomerReviews)
                 .Include(x => x.ColorFastnesses)
-                .AsNoTracking()
                 .AsSplitQuery()
                 .FirstOrDefaultAsync();
         }
@@ -142,7 +141,10 @@ namespace Qlabs.Repositories.Implementation
         {
             try
             {
-                _context.TestRequests.Update(entity);
+                if (_context.Entry(entity).State == EntityState.Detached)
+                {
+                    _context.TestRequests.Update(entity);
+                }
                 await _context.SaveChangesAsync();
                 return Result.Ok();
             }
