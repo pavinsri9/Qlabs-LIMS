@@ -61,7 +61,7 @@ namespace Qlabs.Authorization.Handlers
                     requirement.PermissionCode,
                     requirement.FeatureCode);
             }
-            // 6. If permission does not exist: do not call Succeed()
+    
         }
     }
 }

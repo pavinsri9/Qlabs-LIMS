@@ -1,0 +1,7 @@
+namespace Qlabs.Models.DTOs.PrintTypeDto
+{
+    public class UpdatePrintTypeDto
+    {
+        public string PrintTyp { get; set; } = string.Empty;
+    }
+}

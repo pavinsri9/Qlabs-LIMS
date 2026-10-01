@@ -11,7 +11,7 @@ namespace Qlabs.Authorization.Services
     {
         private readonly AppDbContext _context;
 
-        public PermissionChecker(AppDbContext context)
+        public PermissionChecker(AppDbContext context) 
         {
             _context = context;
         }

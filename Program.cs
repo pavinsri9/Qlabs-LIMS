@@ -74,6 +74,15 @@ builder.Services.AddScoped<ILabLocationService, LabLocationService>();
 builder.Services.AddScoped<ITestMethodRepository, TestMethodRepository>();
 builder.Services.AddScoped<ITestMethodService, TestMethodService>();
 
+builder.Services.AddScoped<ITestStageRepository, TestStageRepository>();
+builder.Services.AddScoped<ITestStageService, TestStageService>();
+
+builder.Services.AddScoped<IPrintTypeRepository, PrintTypeRepository>();
+builder.Services.AddScoped<IPrintTypeService, PrintTypeService>();
+
+builder.Services.AddScoped<IFacilityTypeRepository, FacilityTypeRepository>();
+builder.Services.AddScoped<IFacilityTypeService, FacilityTypeService>();
+
 builder.Services.AddHttpClient<IInternalAPIService, InternalAPIService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
