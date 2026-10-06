@@ -10,6 +10,7 @@ namespace Qlabs.Repositories.Interface
     {
         Task<Result<TestMethod>> CreateAsync(TestMethod entity);
         Task<IEnumerable<TestMethodResponseDto>> GetAllAsync(int? testStandardId = null);
+        Task<IEnumerable<TestMethodResponseDto>> GetDropdownAsync(int? testStandardId = null);
         Task<TestMethodResponseDto?> GetByIdDtoAsync(int id);
         Task<TestMethod?> GetByIdAsync(int id);
         Task<Result> UpdateAsync(TestMethod entity);

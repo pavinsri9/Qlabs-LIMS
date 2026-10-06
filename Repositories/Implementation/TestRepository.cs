@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -53,6 +53,22 @@ namespace Qlabs.Repositories.Implementation
             var records = await _context.Tests
                 .Where(x => !x.IsDelete)
                 .Include(x => x.ReportTemplate)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return records.Select(MapToDto).ToList();
+        }
+
+        // ------------------------------------------------------------------ //
+        //  GET DROPDOWN
+        // ------------------------------------------------------------------ //
+
+        public async Task<IEnumerable<TestResponseDto>> GetDropdownAsync()
+        {
+            var records = await _context.Tests
+                .Where(x => !x.IsDelete && x.IsActive)
+                .Include(x => x.ReportTemplate)
+                .OrderBy(x => x.TestName)
                 .AsNoTracking()
                 .ToListAsync();
 
@@ -157,7 +173,8 @@ namespace Qlabs.Repositories.Implementation
                 TestName           = entity.TestName,
                 Remarks            = entity.Remarks,
                 ReportTemplateId   = entity.ReportTemplateId,
-                ReportTemplateName = entity.ReportTemplate?.Name
+                ReportTemplateName = entity.ReportTemplate?.Name,
+                IsActive           = entity.IsActive
             };
     }
 }

@@ -59,6 +59,21 @@ namespace Qlabs.Repositories.Implementation
         }
 
         // ------------------------------------------------------------------ //
+        //  GET DROPDOWN
+        // ------------------------------------------------------------------ //
+
+        public async Task<IEnumerable<PrintTypeResponseDto>> GetDropdownAsync()
+        {
+            var records = await _context.PrintTypes
+                .Where(x => !x.IsDelete && x.IsActive)
+                .OrderBy(x => x.PrintTyp)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return records.Select(MapToDto).ToList();
+        }
+
+        // ------------------------------------------------------------------ //
         //  GET BY ID — DTO (for read endpoints)
         // ------------------------------------------------------------------ //
 
@@ -142,7 +157,8 @@ namespace Qlabs.Repositories.Implementation
             new PrintTypeResponseDto
             {
                 Id       = entity.Id,
-                PrintTyp = entity.PrintTyp
+                PrintTyp = entity.PrintTyp,
+                IsActive = entity.IsActive
             };
     }
 }

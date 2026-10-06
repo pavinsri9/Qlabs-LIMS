@@ -57,6 +57,20 @@ namespace Qlabs.Repositories.Implementation
         }
 
         // ------------------------------------------------------------------ //
+        //  GET DROPDOWN
+        // ------------------------------------------------------------------ //
+        public async Task<IEnumerable<LabLocationResponseDto>> GetDropdownAsync()
+        {
+            var records = await _context.LabLocations
+                .Where(x => !x.IsDelete && x.IsActive)
+                .OrderBy(x => x.LabName)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return records.Select(MapToDto).ToList();
+        }
+
+        // ------------------------------------------------------------------ //
         //  GET BY ID — DTO
         // ------------------------------------------------------------------ //
         public async Task<LabLocationResponseDto?> GetByIdDtoAsync(int id)
@@ -142,7 +156,8 @@ namespace Qlabs.Repositories.Implementation
                 Email            = entity.Email,
                 Phone            = entity.Phone,
                 Mobile           = entity.Mobile,
-                Fax              = entity.Fax
+                Fax              = entity.Fax,
+                IsActive         = entity.IsActive
             };
     }
 }

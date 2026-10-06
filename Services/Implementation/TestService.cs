@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -45,6 +45,7 @@ namespace Qlabs.Services.Implementation
                     TestName         = dto.TestName,
                     Remarks          = dto.Remarks?.Trim(),
                     ReportTemplateId = dto.ReportTemplateId,
+                    IsActive         = dto.IsActive,
                     CreatedBy        = userBioId,
                     CreatedDate      = DateTime.UtcNow,
                     IsDelete         = false
@@ -80,6 +81,23 @@ namespace Qlabs.Services.Implementation
             catch (Exception ex)
             {
                 return Result.Fail<List<TestResponseDto>>($"Unexpected error: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        //  GET DROPDOWN
+        // ------------------------------------------------------------------ //
+
+        public async Task<Result<IEnumerable<TestResponseDto>>> GetDropdownAsync()
+        {
+            try
+            {
+                var records = await _repository.GetDropdownAsync();
+                return Result.Ok(records);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<IEnumerable<TestResponseDto>>($"Unexpected error: {ex.Message}");
             }
         }
 
@@ -130,6 +148,8 @@ namespace Qlabs.Services.Implementation
                 entity.TestName         = dto.TestName.Trim();
                 entity.Remarks          = dto.Remarks?.Trim();
                 entity.ReportTemplateId = dto.ReportTemplateId;
+                if (dto.IsActive.HasValue)
+                    entity.IsActive = dto.IsActive.Value;
                 entity.UpdatedBy        = userBioId;
                 entity.UpdateDate       = DateTime.UtcNow;
 

@@ -8,5 +8,5 @@ public class Role : BaseEntity
 {
     public int RoleId {get; set;} 
     public required string RoleName{get; set;} 
-    public bool Status {get; set;}
+    public bool IsActive {get; set;} = true;
 }

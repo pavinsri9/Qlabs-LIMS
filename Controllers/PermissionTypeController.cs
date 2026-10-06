@@ -20,6 +20,17 @@ namespace Qlabs.Controllers
             _permissionTypeService = permissionTypeService;
         }
 
+        [HttpGet("dropdown")]
+        public async Task<IActionResult> GetDropdown()
+        {
+            var result = await _permissionTypeService.GetDropdownAsync();
+            if (result.IsFailed)
+            {
+                return BadRequest(result.Errors.Select(e => e.Message));
+            }
+            return Ok(result.Value);
+        }
+
         [HttpGet]
         [RequirePermission("PERMISSION_TYPE", "VIEW")]
         public async Task<IActionResult> GetAll()

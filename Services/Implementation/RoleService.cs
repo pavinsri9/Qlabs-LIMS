@@ -27,7 +27,7 @@ public class RoleService : IRoleService
                 RoleName    = dto.RoleName,
                 CreatedBy   = UserBioId,
                 CreatedDate = DateTime.UtcNow,
-                Status      = true
+                IsActive    = true
             };
 
             var result = await _roleRepository.AddAsync(role);
@@ -55,8 +55,9 @@ public class RoleService : IRoleService
 
             return Result.Ok(new RoleDto
             {
+                RoleId   = role.RoleId,
                 RoleName = role.RoleName,
-                Status   = role.Status
+                IsActive = role.IsActive
             });
         }
         catch (Exception ex)
@@ -73,8 +74,9 @@ public class RoleService : IRoleService
 
             var dtoList = roles.Select(r => new RoleDto
             {
+                RoleId   = r.RoleId,
                 RoleName = r.RoleName,
-                Status   = r.Status
+                IsActive = r.IsActive
             }).ToList();
 
             return Result.Ok<IEnumerable<RoleDto>>(dtoList);
@@ -82,6 +84,19 @@ public class RoleService : IRoleService
         catch (Exception ex)
         {
             return Result.Fail<IEnumerable<RoleDto>>($"Unexpected error: {ex.Message}");
+        }
+    }
+
+    public async Task<Result<IEnumerable<Qlabs.Models.DTOs.RoleDTO.RoleDropdownDto>>> GetDropdownAsync()
+    {
+        try
+        {
+            var dropdownList = await _roleRepository.GetDropdownAsync();
+            return Result.Ok(dropdownList);
+        }
+        catch (Exception ex)
+        {
+            return Result.Fail<IEnumerable<Qlabs.Models.DTOs.RoleDTO.RoleDropdownDto>>($"Unexpected error: {ex.Message}");
         }
     }
 
@@ -97,7 +112,7 @@ public class RoleService : IRoleService
             }
 
             existingRole.RoleName   = udto.RoleName;
-            existingRole.Status     = udto.Status;
+            existingRole.IsActive   = udto.IsActive;
             existingRole.UpdatedBy  = UserBioId;
             existingRole.UpdateDate = DateTime.UtcNow;
 
@@ -109,8 +124,9 @@ public class RoleService : IRoleService
 
             return Result.Ok(new RoleDto
             {
+                RoleId   = existingRole.RoleId,
                 RoleName = existingRole.RoleName,
-                Status   = existingRole.Status
+                IsActive = existingRole.IsActive
             });
         }
         catch (Exception ex)

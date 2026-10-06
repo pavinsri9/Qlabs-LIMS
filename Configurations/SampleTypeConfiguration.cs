@@ -18,6 +18,9 @@ namespace Qlabs.Configurations
             builder.Property(st => st.SampleName)
                 .IsRequired()
                 .HasMaxLength(200);
+
+            builder.Property(st => st.IsActive)
+                .HasDefaultValue(true);
         }
     }
 }

@@ -34,6 +34,9 @@ namespace Qlabs.Configurations
 
             builder.Property(f => f.PhoneNumber)
                 .HasMaxLength(50);
+
+            builder.Property(f => f.IsActive)
+                .HasDefaultValue(true);
         }
     }
 }

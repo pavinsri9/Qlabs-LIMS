@@ -1,4 +1,4 @@
-﻿namespace Qlabs.Models.DTOs.TestDto
+namespace Qlabs.Models.DTOs.TestDto
 {
     /// <summary>
     /// PUT request body. DepartmentId is never accepted or changed.
@@ -13,5 +13,6 @@
         /// or null to clear the mapping.
         /// </summary>
         public int? ReportTemplateId { get; set; }
+        public bool? IsActive { get; set; }
     }
 }

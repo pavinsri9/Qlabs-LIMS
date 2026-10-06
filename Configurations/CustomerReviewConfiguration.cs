@@ -19,7 +19,7 @@ namespace Qlabs.Configurations
                 .IsRequired()
                 .HasMaxLength(1000);
 
-            builder.Property(cr => cr.status)
+            builder.Property(cr => cr.IsActive)
                 .HasDefaultValue(true);
         }
     }

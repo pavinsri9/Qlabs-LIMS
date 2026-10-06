@@ -7,8 +7,8 @@ namespace Qlabs.Models.DTOs
 {
     public class RoleDto
     {
-        // public int RoleId { get; set; }
+        public int RoleId { get; set; }
         public string RoleName { get; set; } = string.Empty;
-        public bool Status { get; set; }
+        public bool IsActive { get; set; }
     }
 }

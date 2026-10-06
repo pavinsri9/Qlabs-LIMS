@@ -11,6 +11,8 @@ namespace Qlabs.Services.Interface
 
         Task<Result<List<PrintTypeResponseDto>>> GetAllAsync();
 
+        Task<Result<IEnumerable<PrintTypeResponseDto>>> GetDropdownAsync();
+
         Task<Result<PrintTypeResponseDto>> GetByIdAsync(int id);
 
         Task<Result<PrintTypeResponseDto>> UpdateAsync(int id, UpdatePrintTypeDto dto, int userBioId);

@@ -54,12 +54,26 @@ namespace Qlabs.Repositories.Implementation
                 query = query.Where(r => r.RoleName.Contains(filterDto.RoleName));
             }
 
-            if (filterDto.Status.HasValue)
+            if (filterDto.IsActive.HasValue)
             {
-                query = query.Where(r => r.Status == filterDto.Status.Value);
+                query = query.Where(r => r.IsActive == filterDto.IsActive.Value);
             }
 
             return await query.ToListAsync();
+        }
+
+        public async Task<IEnumerable<Qlabs.Models.DTOs.RoleDTO.RoleDropdownDto>> GetDropdownAsync()
+        {
+            return await _context.Roles
+                .AsNoTracking()
+                .Where(r => !r.IsDelete && r.IsActive)
+                .OrderBy(r => r.RoleName)
+                .Select(r => new Qlabs.Models.DTOs.RoleDTO.RoleDropdownDto
+                {
+                    RoleId = r.RoleId,
+                    RoleName = r.RoleName
+                })
+                .ToListAsync();
         }
 
         public async Task<Result> UpdateAsync(Role role)

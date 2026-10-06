@@ -85,6 +85,20 @@ namespace Qlabs.Services.Implementation
             }
         }
 
+        public async Task<Result<IEnumerable<PermissionTypeDto>>> GetDropdownAsync()
+        {
+            try
+            {
+                var items = await _permissionTypeRepository.GetAllActiveAsync();
+                var dtoList = items.Select(ToDto);
+                return Result.Ok(dtoList);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<IEnumerable<PermissionTypeDto>>($"Unexpected error: {ex.Message}");
+            }
+        }
+
         public async Task<Result<PermissionTypeDto>> UpdateAsync(int id, UpdatePermissionTypeDto dto, int userBioId)
         {
             try

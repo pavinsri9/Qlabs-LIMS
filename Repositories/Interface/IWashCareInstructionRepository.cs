@@ -9,6 +9,7 @@ namespace Qlabs.Repositories.Interface
     {
         Task<Result<WashCareInstruction>> CreateAsync(WashCareInstruction entity);
         Task<IEnumerable<WashCareInstruction>> GetAllAsync();
+        Task<IEnumerable<WashCareInstruction>> GetDropdownAsync(int? groupId = null);
         Task<WashCareInstruction?> GetByIdAsync(int id);
         Task<Result> UpdateAsync(WashCareInstruction entity);
     }

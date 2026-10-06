@@ -56,6 +56,23 @@ namespace Qlabs.Repositories.Implementation
             return records.Select(MapToDto).ToList();
         }
 
+        public async Task<IEnumerable<TestMethodResponseDto>> GetDropdownAsync(int? testStandardId = null)
+        {
+            var query = _context.TestMethods
+                .Include(x => x.TestStandard)
+                .Where(x => !x.IsDelete && x.IsActive)
+                .OrderBy(x => x.TestMethodName)
+                .AsNoTracking();
+
+            if (testStandardId.HasValue && testStandardId.Value > 0)
+            {
+                query = query.Where(x => x.TestStandardId == testStandardId.Value);
+            }
+
+            var records = await query.ToListAsync();
+            return records.Select(MapToDto).ToList();
+        }
+
         public async Task<TestMethodResponseDto?> GetByIdDtoAsync(int id)
         {
             var entity = await _context.TestMethods
@@ -125,7 +142,8 @@ namespace Qlabs.Repositories.Implementation
                 TestStandardId   = entity.TestStandardId,
                 TestStandardName = entity.TestStandard?.TestStandardName,
                 TestMethodName   = entity.TestMethodName,
-                Description      = entity.Description
+                Description      = entity.Description,
+                IsActive         = entity.IsActive
             };
     }
 }

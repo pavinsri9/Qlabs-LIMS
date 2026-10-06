@@ -56,6 +56,17 @@ namespace Qlabs.Repositories.Implementation
             return records.Select(MapToDto).ToList();
         }
 
+        public async Task<IEnumerable<LevelResponseDto>> GetDropdownAsync()
+        {
+            var records = await _context.Levels
+                .Where(x => !x.IsDelete && x.IsActive)
+                .OrderBy(x => x.LevelName)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return records.Select(MapToDto).ToList();
+        }
+
         // ------------------------------------------------------------------ //
         //  GET BY ID — DTO (for read endpoints)
         // ------------------------------------------------------------------ //
@@ -135,7 +146,8 @@ namespace Qlabs.Repositories.Implementation
             new LevelResponseDto
             {
                 LevelId   = entity.LevelId,
-                LevelName = entity.LevelName
+                LevelName = entity.LevelName,
+                IsActive  = entity.IsActive
             };
     }
 }

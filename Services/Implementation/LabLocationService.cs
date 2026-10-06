@@ -44,6 +44,7 @@ namespace Qlabs.Services.Implementation
                     Phone            = dto.Phone?.Trim(),
                     Mobile           = dto.Mobile?.Trim(),
                     Fax              = dto.Fax?.Trim(),
+                    IsActive         = dto.IsActive,
                     CreatedBy        = userBioId,
                     CreatedDate      = DateTime.UtcNow,
                     IsDelete         = false
@@ -83,6 +84,24 @@ namespace Qlabs.Services.Implementation
             catch (Exception ex)
             {
                 return Result.Fail<List<LabLocationResponseDto>>($"Unexpected error: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        //  GET DROPDOWN
+        // ------------------------------------------------------------------ //
+        public async Task<Result<IEnumerable<LabLocationResponseDto>>> GetDropdownAsync()
+        {
+            try
+            {
+                var records = await _repository.GetDropdownAsync();
+                var list = records.ToList();
+                await EnrichDtosAsync(list);
+                return Result.Ok<IEnumerable<LabLocationResponseDto>>(list);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<IEnumerable<LabLocationResponseDto>>($"Unexpected error: {ex.Message}");
             }
         }
 
@@ -132,6 +151,8 @@ namespace Qlabs.Services.Implementation
                 entity.Phone            = dto.Phone?.Trim();
                 entity.Mobile           = dto.Mobile?.Trim();
                 entity.Fax              = dto.Fax?.Trim();
+                if (dto.IsActive.HasValue)
+                    entity.IsActive = dto.IsActive.Value;
                 entity.UpdatedBy        = userBioId;
                 entity.UpdateDate       = DateTime.UtcNow;
 

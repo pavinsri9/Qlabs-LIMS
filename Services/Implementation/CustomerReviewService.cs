@@ -33,7 +33,7 @@ namespace Qlabs.Services.Implementation
                 var entity = new CustomerReview
                 {
                     Review      = dto.Review.Trim(),
-                    status      = dto.Status,
+                    IsActive    = dto.IsActive,
                     CreatedBy   = userBioId,
                     CreatedDate = DateTime.UtcNow,
                     IsDelete    = false
@@ -69,6 +69,23 @@ namespace Qlabs.Services.Implementation
             catch (Exception ex)
             {
                 return Result.Fail<List<CustomerReviewResponseDto>>($"Unexpected error: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        //  GET DROPDOWN
+        // ------------------------------------------------------------------ //
+
+        public async Task<Result<IEnumerable<CustomerReviewResponseDto>>> GetDropdownAsync()
+        {
+            try
+            {
+                var records = await _repository.GetDropdownAsync();
+                return Result.Ok(records);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<IEnumerable<CustomerReviewResponseDto>>($"Unexpected error: {ex.Message}");
             }
         }
 
@@ -109,7 +126,8 @@ namespace Qlabs.Services.Implementation
                     return Result.Fail<CustomerReviewResponseDto>("Customer review not found.");
 
                 entity.Review     = dto.Review.Trim();
-                entity.status     = dto.Status;
+                if (dto.IsActive.HasValue)
+                    entity.IsActive = dto.IsActive.Value;
                 entity.UpdatedBy  = userBioId;
                 entity.UpdateDate = DateTime.UtcNow;
 

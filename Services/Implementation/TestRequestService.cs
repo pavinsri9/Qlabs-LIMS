@@ -655,7 +655,7 @@ namespace Qlabs.Services.Implementation
                 {
                     CustomerReviewId = cr.CustomerReviewId,
                     Review           = cr.Review,
-                    Status           = cr.status
+                    IsActive         = cr.IsActive
                 }).ToList(),
 
                 ColorFastnesses = entity.ColorFastnesses.Select(cf => new ColorFastnessResponseDto

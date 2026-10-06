@@ -18,6 +18,9 @@ namespace Qlabs.Configurations
             builder.Property(ts => ts.TestStandardName)
                 .IsRequired()
                 .HasMaxLength(200);
+
+            builder.Property(ts => ts.IsActive)
+                .HasDefaultValue(true);
         }
     }
 }

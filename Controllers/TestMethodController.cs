@@ -33,6 +33,18 @@ namespace Qlabs.Controllers
             return Ok(new { Message = "Successfully saved", Data = result.Value });
         }
 
+        // GET /api/TestMethod/dropdown?testStandardId=...
+        [HttpGet("dropdown")]
+        public async Task<IActionResult> GetDropdown([FromQuery] int? testStandardId = null)
+        {
+            var result = await _service.GetDropdownAsync(testStandardId);
+
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(result.Value);
+        }
+
         // GET /api/TestMethod?testStandardId=...
         [HttpGet]
         [RequirePermission("TEST_METHOD", "VIEW")]

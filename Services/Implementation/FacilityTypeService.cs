@@ -41,6 +41,7 @@ namespace Qlabs.Services.Implementation
                     ContactPerson = string.IsNullOrWhiteSpace(dto.ContactPerson) ? null : dto.ContactPerson.Trim(),
                     Email         = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim(),
                     PhoneNumber   = string.IsNullOrWhiteSpace(dto.PhoneNumber) ? null : dto.PhoneNumber.Trim(),
+                    IsActive      = dto.IsActive,
                     CreatedBy     = userBioId,
                     CreatedDate   = DateTime.UtcNow,
                     IsDelete      = false
@@ -76,6 +77,23 @@ namespace Qlabs.Services.Implementation
             catch (Exception ex)
             {
                 return Result.Fail<List<FacilityTypeResponseDto>>($"Unexpected error: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        //  GET DROPDOWN
+        // ------------------------------------------------------------------ //
+
+        public async Task<Result<IEnumerable<FacilityTypeResponseDto>>> GetDropdownAsync()
+        {
+            try
+            {
+                var records = await _repository.GetDropdownAsync();
+                return Result.Ok(records);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<IEnumerable<FacilityTypeResponseDto>>($"Unexpected error: {ex.Message}");
             }
         }
 
@@ -124,6 +142,8 @@ namespace Qlabs.Services.Implementation
                 entity.ContactPerson = string.IsNullOrWhiteSpace(dto.ContactPerson) ? null : dto.ContactPerson.Trim();
                 entity.Email         = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim();
                 entity.PhoneNumber   = string.IsNullOrWhiteSpace(dto.PhoneNumber) ? null : dto.PhoneNumber.Trim();
+                if (dto.IsActive.HasValue)
+                    entity.IsActive = dto.IsActive.Value;
                 entity.UpdatedBy     = userBioId;
                 entity.UpdateDate    = DateTime.UtcNow;
 

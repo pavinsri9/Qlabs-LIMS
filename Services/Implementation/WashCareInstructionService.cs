@@ -68,6 +68,19 @@ namespace Qlabs.Services.Implementation
             }
         }
 
+        public async Task<Result<List<WashCareInstructionResponseDto>>> GetDropdownAsync(int? groupId = null)
+        {
+            try
+            {
+                var records = await _repository.GetDropdownAsync(groupId);
+                return Result.Ok(records.Select(MapToDto).ToList());
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<List<WashCareInstructionResponseDto>>($"Unexpected error: {ex.Message}");
+            }
+        }
+
         // ------------------------------------------------------------------ //
         //  GET BY ID
         // ------------------------------------------------------------------ //
@@ -155,7 +168,8 @@ namespace Qlabs.Services.Implementation
             {
                 WashCareInstructionId   = entity.WashCareInstructionId,
                 GroupId                 = entity.GroupId,
-                WashCareInstructionName = entity.WashCareInstructionName
+                WashCareInstructionName = entity.WashCareInstructionName,
+                IsActive                = entity.IsActive
             };
     }
 }

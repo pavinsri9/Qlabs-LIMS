@@ -1,4 +1,4 @@
-﻿using Qlabs.Configurations.Common;
+using Qlabs.Configurations.Common;
 using Qlabs.Models.Entity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -18,6 +18,9 @@ namespace Qlabs.Configurations
             builder.Property(c => c.ColorFastnessName)
                 .IsRequired()
                 .HasMaxLength(250);
+
+            builder.Property(c => c.IsActive)
+                .HasDefaultValue(true);
         }
     }
 }

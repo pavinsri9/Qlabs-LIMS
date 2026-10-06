@@ -13,5 +13,6 @@ namespace Qlabs.Models.DTOs.LabLocationDto
         public string? Phone { get; set; }
         public string? Mobile { get; set; }
         public string? Fax { get; set; }
+        public bool IsActive { get; set; } = true;
     }
 }

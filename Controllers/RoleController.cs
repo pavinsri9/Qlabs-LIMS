@@ -22,6 +22,18 @@ public class RoleController : BaseController
         _roleService = roleService;
     }
 
+    [HttpGet("dropdown")]
+    public async Task<IActionResult> GetDropdown()
+    {
+        var result = await _roleService.GetDropdownAsync();
+        if (result.IsFailed)
+        {
+            return BadRequest(result.Errors.Select(e => e.Message));
+        }
+
+        return Ok(result.Value);
+    }
+
     [HttpGet]
     [RequirePermission("ROLE", "VIEW")]
     public async Task<IActionResult> GetAll([FromQuery] RoleFilterDto filterDto)

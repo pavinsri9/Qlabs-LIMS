@@ -7,5 +7,6 @@ namespace Qlabs.Models.DTOs.TestMethodDto
         public string? TestStandardName { get; set; }
         public string TestMethodName { get; set; } = string.Empty;
         public string? Description { get; set; }
+        public bool IsActive { get; set; } = true;
     }
 }

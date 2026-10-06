@@ -40,6 +40,9 @@ namespace Qlabs.Configurations
 
             builder.Property(x => x.Fax)
                 .HasMaxLength(50);
+
+            builder.Property(x => x.IsActive)
+                .HasDefaultValue(true);
         }
     }
 }

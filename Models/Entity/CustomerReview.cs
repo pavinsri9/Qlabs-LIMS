@@ -10,6 +10,6 @@ namespace Qlabs.Models.Entity
     {
         public int CustomerReviewId{get; set;}
         public string Review {get; set;} = string.Empty;
-        public bool? status {get; set;} 
+        public bool IsActive {get; set;} = true; 
     }
 }

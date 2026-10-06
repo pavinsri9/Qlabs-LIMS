@@ -11,6 +11,8 @@ namespace Qlabs.Services.Interface
 
         Task<Result<List<ApplicantResponseDto>>> GetAllAsync();
 
+        Task<Result<IEnumerable<ApplicantResponseDto>>> GetDropdownAsync();
+
         Task<Result<ApplicantResponseDto>> GetByIdAsync(int id);
 
         Task<Result<ApplicantResponseDto>> UpdateAsync(int id, UpdateApplicantDto dto, int userBioId);

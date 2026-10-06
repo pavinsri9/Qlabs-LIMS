@@ -12,6 +12,8 @@ namespace Qlabs.Repositories.Interface
 
         Task<IEnumerable<TestStandardResponseDto>> GetAllAsync();
 
+        Task<IEnumerable<TestStandardResponseDto>> GetDropdownAsync();
+
         Task<TestStandardResponseDto?> GetByIdDtoAsync(int id);
 
         Task<TestStandard?> GetByIdAsync(int id);

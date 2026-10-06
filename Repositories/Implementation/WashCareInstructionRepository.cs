@@ -55,6 +55,21 @@ namespace Qlabs.Repositories.Implementation
                 .ToListAsync();
         }
 
+        public async Task<IEnumerable<WashCareInstruction>> GetDropdownAsync(int? groupId = null)
+        {
+            var query = _context.WashCareInstructions
+                .Where(x => !x.IsDelete && x.IsActive)
+                .OrderBy(x => x.WashCareInstructionName)
+                .AsNoTracking();
+
+            if (groupId.HasValue && groupId.Value > 0)
+            {
+                query = query.Where(x => x.GroupId == groupId.Value);
+            }
+
+            return await query.ToListAsync();
+        }
+
         // ------------------------------------------------------------------ //
         //  GET BY ID
         // ------------------------------------------------------------------ //

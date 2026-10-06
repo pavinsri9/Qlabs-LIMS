@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -51,6 +51,19 @@ namespace Qlabs.Services.Implementation
             try
             {
                 var records = await _repository.GetAllAsync();
+                return Result.Ok(records.Select(MapToDto).ToList());
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<List<ColorFastnessResponseDto>>($"Unexpected error: {ex.Message}");
+            }
+        }
+
+        public async Task<Result<List<ColorFastnessResponseDto>>> GetDropdownAsync()
+        {
+            try
+            {
+                var records = await _repository.GetDropdownAsync();
                 return Result.Ok(records.Select(MapToDto).ToList());
             }
             catch (Exception ex)
@@ -127,7 +140,8 @@ namespace Qlabs.Services.Implementation
             new ColorFastnessResponseDto
             {
                 ColorFastnessId   = entity.ColorFastnessId,
-                ColorFastnessName = entity.ColorFastnessName
+                ColorFastnessName = entity.ColorFastnessName,
+                IsActive          = entity.IsActive
             };
     }
 }

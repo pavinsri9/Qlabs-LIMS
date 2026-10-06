@@ -33,6 +33,18 @@ namespace Qlabs.Controllers
             return Ok(result.Value);
         }
 
+        // GET /api/ColorFastness/dropdown
+        [HttpGet("dropdown")]
+        public async Task<IActionResult> GetDropdown()
+        {
+            var result = await _service.GetDropdownAsync();
+
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(result.Value);
+        }
+
         // GET /api/ColorFastness
         [HttpGet]
         [RequirePermission("COLOR_FASTNESS", "VIEW")]

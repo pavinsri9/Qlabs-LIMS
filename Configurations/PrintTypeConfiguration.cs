@@ -18,6 +18,9 @@ namespace Qlabs.Configurations
             builder.Property(pt => pt.PrintTyp)
                 .IsRequired()
                 .HasMaxLength(200);
+
+            builder.Property(pt => pt.IsActive)
+                .HasDefaultValue(true);
         }
     }
 }

@@ -59,6 +59,21 @@ namespace Qlabs.Repositories.Implementation
         }
 
         // ------------------------------------------------------------------ //
+        //  GET DROPDOWN
+        // ------------------------------------------------------------------ //
+
+        public async Task<IEnumerable<FacilityTypeResponseDto>> GetDropdownAsync()
+        {
+            var records = await _context.FacilityTypes
+                .Where(x => !x.IsDelete && x.IsActive)
+                .OrderBy(x => x.Name)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return records.Select(MapToDto).ToList();
+        }
+
+        // ------------------------------------------------------------------ //
         //  GET BY ID — DTO
         // ------------------------------------------------------------------ //
 
@@ -147,7 +162,8 @@ namespace Qlabs.Repositories.Implementation
                 Name           = entity.Name,
                 ContactPerson  = entity.ContactPerson,
                 Email          = entity.Email,
-                PhoneNumber    = entity.PhoneNumber
+                PhoneNumber    = entity.PhoneNumber,
+                IsActive       = entity.IsActive
             };
     }
 }

@@ -30,5 +30,7 @@ namespace Qlabs.Models.DTOs.LabLocationDto
 
         [StringLength(50, ErrorMessage = "Fax cannot exceed 50 characters.")]
         public string? Fax { get; set; }
+
+        public bool IsActive { get; set; } = true;
     }
 }

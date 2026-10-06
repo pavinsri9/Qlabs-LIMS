@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -42,6 +42,15 @@ namespace Qlabs.Repositories.Implementation
         {
             return await _context.ColorFastnesses
                 .Where(x => !x.IsDelete)
+                .AsNoTracking()
+                .ToListAsync();
+        }
+
+        public async Task<IEnumerable<ColorFastness>> GetDropdownAsync()
+        {
+            return await _context.ColorFastnesses
+                .Where(x => !x.IsDelete && x.IsActive)
+                .OrderBy(x => x.ColorFastnessName)
                 .AsNoTracking()
                 .ToListAsync();
         }

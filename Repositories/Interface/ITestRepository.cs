@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using FluentResults;
 using Qlabs.Models.DTOs.TestDto;
@@ -11,6 +11,8 @@ namespace Qlabs.Repositories.Interface
         Task<Result<Test>> CreateAsync(Test entity);
 
         Task<IEnumerable<TestResponseDto>> GetAllAsync();
+
+        Task<IEnumerable<TestResponseDto>> GetDropdownAsync();
 
         Task<TestResponseDto?> GetByIdDtoAsync(int id);
 

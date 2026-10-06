@@ -7,6 +7,6 @@ namespace Qlabs.Models.DTOs.CustomerReviewDto
     public class CreateCustomerReviewDto
     {
         public string Review { get; set; } = string.Empty;
-        public bool? Status { get; set; }
+        public bool IsActive { get; set; } = true;
     }
 }

@@ -12,6 +12,8 @@ namespace Qlabs.Repositories.Interface
 
         Task<IEnumerable<CustomerReviewResponseDto>> GetAllAsync();
 
+        Task<IEnumerable<CustomerReviewResponseDto>> GetDropdownAsync();
+
         Task<CustomerReviewResponseDto?> GetByIdDtoAsync(int id);
 
         /// <summary>Returns the raw entity for Update / SoftDelete operations.</summary>

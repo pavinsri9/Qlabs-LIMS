@@ -58,6 +58,17 @@ namespace Qlabs.Repositories.Implementation
             return records.Select(MapToDto).ToList();
         }
 
+        public async Task<IEnumerable<TestStandardResponseDto>> GetDropdownAsync()
+        {
+            var records = await _context.TestStandards
+                .Where(x => !x.IsDelete && x.IsActive)
+                .OrderBy(x => x.TestStandardName)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return records.Select(MapToDto).ToList();
+        }
+
         // ------------------------------------------------------------------ //
         //  GET BY ID — DTO
         // ------------------------------------------------------------------ //
@@ -142,7 +153,8 @@ namespace Qlabs.Repositories.Implementation
             new TestStandardResponseDto
             {
                 TestStandardId   = entity.TestStandardId,
-                TestStandardName = entity.TestStandardName
+                TestStandardName = entity.TestStandardName,
+                IsActive         = entity.IsActive
             };
     }
 }

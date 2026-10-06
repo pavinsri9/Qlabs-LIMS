@@ -8,6 +8,6 @@ namespace Qlabs.Models.DTOs
     public class RoleFilterDto
     {
         public string? RoleName { get; set; }
-        public bool? Status { get; set; }
+        public bool? IsActive { get; set; }
     }
 }

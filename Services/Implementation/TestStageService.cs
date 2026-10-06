@@ -33,6 +33,7 @@ namespace Qlabs.Services.Implementation
                 var entity = new TestStage
                 {
                     Name        = dto.Name.Trim(),
+                    IsActive    = dto.IsActive,
                     CreatedBy   = userBioId,
                     CreatedDate = DateTime.UtcNow,
                     IsDelete    = false
@@ -68,6 +69,23 @@ namespace Qlabs.Services.Implementation
             catch (Exception ex)
             {
                 return Result.Fail<List<TestStageResponseDto>>($"Unexpected error: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        //  GET DROPDOWN
+        // ------------------------------------------------------------------ //
+
+        public async Task<Result<IEnumerable<TestStageResponseDto>>> GetDropdownAsync()
+        {
+            try
+            {
+                var records = await _repository.GetDropdownAsync();
+                return Result.Ok(records);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<IEnumerable<TestStageResponseDto>>($"Unexpected error: {ex.Message}");
             }
         }
 
@@ -108,6 +126,8 @@ namespace Qlabs.Services.Implementation
                     return Result.Fail<TestStageResponseDto>("Test stage not found.");
 
                 entity.Name       = dto.Name.Trim();
+                if (dto.IsActive.HasValue)
+                    entity.IsActive = dto.IsActive.Value;
                 entity.UpdatedBy  = userBioId;
                 entity.UpdateDate = DateTime.UtcNow;
 

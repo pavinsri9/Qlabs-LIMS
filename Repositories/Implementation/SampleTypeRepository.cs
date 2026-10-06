@@ -58,6 +58,17 @@ namespace Qlabs.Repositories.Implementation
             return records.Select(MapToDto).ToList();
         }
 
+        public async Task<IEnumerable<SampleTypeResponseDto>> GetDropdownAsync()
+        {
+            var records = await _context.SampleTypes
+                .Where(x => !x.IsDelete && x.IsActive)
+                .OrderBy(x => x.SampleName)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return records.Select(MapToDto).ToList();
+        }
+
         // ------------------------------------------------------------------ //
         //  GET BY ID — DTO (for read endpoints)
         // ------------------------------------------------------------------ //
@@ -142,7 +153,8 @@ namespace Qlabs.Repositories.Implementation
             new SampleTypeResponseDto
             {
                 SampleId   = entity.SampleId,
-                SampleName = entity.SampleName
+                SampleName = entity.SampleName,
+                IsActive   = entity.IsActive
             };
     }
 }

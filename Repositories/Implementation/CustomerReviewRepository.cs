@@ -59,6 +59,21 @@ namespace Qlabs.Repositories.Implementation
         }
 
         // ------------------------------------------------------------------ //
+        //  GET DROPDOWN
+        // ------------------------------------------------------------------ //
+
+        public async Task<IEnumerable<CustomerReviewResponseDto>> GetDropdownAsync()
+        {
+            var records = await _context.CustomerReviews
+                .Where(x => !x.IsDelete && x.IsActive)
+                .OrderBy(x => x.Review)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return records.Select(MapToDto).ToList();
+        }
+
+        // ------------------------------------------------------------------ //
         //  GET BY ID — DTO (for read endpoints)
         // ------------------------------------------------------------------ //
 
@@ -143,7 +158,7 @@ namespace Qlabs.Repositories.Implementation
             {
                 CustomerReviewId = entity.CustomerReviewId,
                 Review           = entity.Review,
-                Status           = entity.status
+                IsActive         = entity.IsActive
             };
     }
 }

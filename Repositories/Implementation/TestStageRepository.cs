@@ -59,6 +59,21 @@ namespace Qlabs.Repositories.Implementation
         }
 
         // ------------------------------------------------------------------ //
+        //  GET DROPDOWN
+        // ------------------------------------------------------------------ //
+
+        public async Task<IEnumerable<TestStageResponseDto>> GetDropdownAsync()
+        {
+            var records = await _context.TestStages
+                .Where(x => !x.IsDelete && x.IsActive)
+                .OrderBy(x => x.Name)
+                .AsNoTracking()
+                .ToListAsync();
+
+            return records.Select(MapToDto).ToList();
+        }
+
+        // ------------------------------------------------------------------ //
         //  GET BY ID — DTO (for read endpoints)
         // ------------------------------------------------------------------ //
 
@@ -141,8 +156,9 @@ namespace Qlabs.Repositories.Implementation
         private static TestStageResponseDto MapToDto(TestStage entity) =>
             new TestStageResponseDto
             {
-                Id   = entity.Id,
-                Name = entity.Name
+                Id       = entity.Id,
+                Name     = entity.Name,
+                IsActive = entity.IsActive
             };
     }
 }

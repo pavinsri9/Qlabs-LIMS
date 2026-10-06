@@ -33,6 +33,18 @@ namespace Qlabs.Controllers
             return Ok(new { Message = "Successfully saved" });
         }
 
+        // GET /api/WashCareInstruction/dropdown?groupId=...
+        [HttpGet("dropdown")]
+        public async Task<IActionResult> GetDropdown([FromQuery] int? groupId = null)
+        {
+            var result = await _service.GetDropdownAsync(groupId);
+
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(result.Value);
+        }
+
         // GET /api/WashCareInstruction
         [HttpGet]
         [RequirePermission("WASH_CARE", "VIEW")]

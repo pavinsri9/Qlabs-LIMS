@@ -12,6 +12,8 @@ namespace Qlabs.Repositories.Interface
 
         Task<IEnumerable<SampleTypeResponseDto>> GetAllAsync();
 
+        Task<IEnumerable<SampleTypeResponseDto>> GetDropdownAsync();
+
         Task<SampleTypeResponseDto?> GetByIdDtoAsync(int id);
 
         /// <summary>Returns the raw entity for Update / SoftDelete operations.</summary>

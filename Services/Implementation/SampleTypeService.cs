@@ -72,6 +72,19 @@ namespace Qlabs.Services.Implementation
             }
         }
 
+        public async Task<Result<List<SampleTypeResponseDto>>> GetDropdownAsync()
+        {
+            try
+            {
+                var records = await _repository.GetDropdownAsync();
+                return Result.Ok(records.ToList());
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<List<SampleTypeResponseDto>>($"Unexpected error: {ex.Message}");
+            }
+        }
+
         // ------------------------------------------------------------------ //
         //  GET BY ID
         // ------------------------------------------------------------------ //

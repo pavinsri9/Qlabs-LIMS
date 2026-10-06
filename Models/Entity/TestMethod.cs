@@ -9,5 +9,6 @@ namespace Qlabs.Models.Entity
         public virtual TestStandard? TestStandard { get; set; }
         public string TestMethodName { get; set; } = string.Empty;
         public string? Description { get; set; }
+        public bool IsActive { get; set; } = true;
     }
 }

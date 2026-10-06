@@ -22,6 +22,9 @@ namespace Qlabs.Configurations
             builder.Property(tm => tm.Description)
                 .HasMaxLength(500);
 
+            builder.Property(tm => tm.IsActive)
+                .HasDefaultValue(true);
+
             builder.HasOne(tm => tm.TestStandard)
                 .WithMany()
                 .HasForeignKey(tm => tm.TestStandardId)

@@ -21,6 +21,9 @@ namespace Qlabs.Configurations
 
             builder.Property(w => w.GroupId)
                 .IsRequired();
+
+            builder.Property(w => w.IsActive)
+                .HasDefaultValue(true);
         }
     }
 }

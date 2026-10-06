@@ -33,6 +33,7 @@ namespace Qlabs.Services.Implementation
                 var entity = new PrintType
                 {
                     PrintTyp    = dto.PrintTyp.Trim(),
+                    IsActive    = dto.IsActive,
                     CreatedBy   = userBioId,
                     CreatedDate = DateTime.UtcNow,
                     IsDelete    = false
@@ -68,6 +69,23 @@ namespace Qlabs.Services.Implementation
             catch (Exception ex)
             {
                 return Result.Fail<List<PrintTypeResponseDto>>($"Unexpected error: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
+        //  GET DROPDOWN
+        // ------------------------------------------------------------------ //
+
+        public async Task<Result<IEnumerable<PrintTypeResponseDto>>> GetDropdownAsync()
+        {
+            try
+            {
+                var records = await _repository.GetDropdownAsync();
+                return Result.Ok(records);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<IEnumerable<PrintTypeResponseDto>>($"Unexpected error: {ex.Message}");
             }
         }
 
@@ -108,6 +126,8 @@ namespace Qlabs.Services.Implementation
                     return Result.Fail<PrintTypeResponseDto>("Print type not found.");
 
                 entity.PrintTyp   = dto.PrintTyp.Trim();
+                if (dto.IsActive.HasValue)
+                    entity.IsActive = dto.IsActive.Value;
                 entity.UpdatedBy  = userBioId;
                 entity.UpdateDate = DateTime.UtcNow;
 

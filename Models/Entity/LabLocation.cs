@@ -14,5 +14,6 @@ namespace Qlabs.Models.Entity
         public string? Phone { get; set; }
         public string? Mobile { get; set; }
         public string? Fax { get; set; }
+        public bool IsActive { get; set; } = true;
     }
 }

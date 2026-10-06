@@ -72,6 +72,22 @@ namespace Qlabs.Services.Implementation
         }
 
         // ------------------------------------------------------------------ //
+        //  GET DROPDOWN
+        // ------------------------------------------------------------------ //
+        public async Task<Result<IEnumerable<ApplicantResponseDto>>> GetDropdownAsync()
+        {
+            try
+            {
+                var records = await _repository.GetDropdownAsync();
+                return Result.Ok(records);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<IEnumerable<ApplicantResponseDto>>($"Unexpected error: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
         //  GET BY ID
         // ------------------------------------------------------------------ //
         public async Task<Result<ApplicantResponseDto>> GetByIdAsync(int id)
@@ -108,6 +124,8 @@ namespace Qlabs.Services.Implementation
                 entity.ApplicantName = dto.ApplicantName.Trim();
                 entity.Email         = dto.Email?.Trim();
                 entity.ContactNumber = dto.ContactNumber?.Trim();
+                if (dto.IsActive.HasValue)
+                    entity.IsActive = dto.IsActive.Value;
                 entity.UpdatedBy     = userBioId;
                 entity.UpdateDate    = DateTime.UtcNow;
 

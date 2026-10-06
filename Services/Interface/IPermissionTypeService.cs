@@ -10,6 +10,7 @@ namespace Qlabs.Services.Interface
         Task<Result<PermissionTypeDto>> CreateAsync(CreatePermissionTypeDto dto, int userBioId);
         Task<Result<PermissionTypeDto>> GetByIdAsync(int id);
         Task<Result<IEnumerable<PermissionTypeDto>>> GetAllAsync();
+        Task<Result<IEnumerable<PermissionTypeDto>>> GetDropdownAsync();
         Task<Result<PermissionTypeDto>> UpdateAsync(int id, UpdatePermissionTypeDto dto, int userBioId);
         Task<Result> DeleteAsync(int id, int userBioId);
     }

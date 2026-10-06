@@ -12,6 +12,8 @@ namespace Qlabs.Repositories.Interface
 
         Task<IEnumerable<PrintTypeResponseDto>> GetAllAsync();
 
+        Task<IEnumerable<PrintTypeResponseDto>> GetDropdownAsync();
+
         Task<PrintTypeResponseDto?> GetByIdDtoAsync(int id);
 
         /// <summary>Returns the raw entity for Update / SoftDelete operations.</summary>
