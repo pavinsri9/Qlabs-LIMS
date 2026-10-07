@@ -146,6 +146,33 @@ namespace Qlabs.Services.Implementation
             }
         }
 
+        public async Task<Result<PrintTypeResponseDto>> UpdateStatusAsync(int id, bool? isActive, int userBioId)
+        {
+            try
+            {
+                var entity = await _repository.GetByIdAsync(id);
+                if (entity == null)
+                    return Result.Fail<PrintTypeResponseDto>("Print type not found.");
+
+                entity.IsActive   = isActive ?? !entity.IsActive;
+                entity.UpdatedBy  = userBioId;
+                entity.UpdateDate = DateTime.UtcNow;
+
+                var updateResult = await _repository.UpdateAsync(entity);
+                if (updateResult.IsFailed)
+                    return Result.Fail<PrintTypeResponseDto>(updateResult.Errors);
+
+                var responseDto = await _repository.GetByIdDtoAsync(id);
+                return responseDto != null
+                    ? Result.Ok(responseDto)
+                    : Result.Fail<PrintTypeResponseDto>("Record updated but could not be retrieved.");
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<PrintTypeResponseDto>($"Unexpected error: {ex.Message}");
+            }
+        }
+
         // ------------------------------------------------------------------ //
         //  SOFT DELETE
         // ------------------------------------------------------------------ //

@@ -115,6 +115,30 @@ namespace Qlabs.Services.Implementation
             }
         }
 
+        public async Task<Result<ColorFastnessResponseDto>> UpdateStatusAsync(int id, bool? isActive, int userBioId)
+        {
+            try
+            {
+                var entity = await _repository.GetByIdAsync(id);
+                if (entity == null)
+                    return Result.Fail<ColorFastnessResponseDto>("Color fastness not found.");
+
+                entity.IsActive   = isActive ?? !entity.IsActive;
+                entity.UpdatedBy  = userBioId;
+                entity.UpdateDate = DateTime.UtcNow;
+
+                var result = await _repository.UpdateAsync(entity);
+                if (result.IsFailed)
+                    return Result.Fail<ColorFastnessResponseDto>(result.Errors);
+
+                return Result.Ok(MapToDto(entity));
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<ColorFastnessResponseDto>($"Unexpected error: {ex.Message}");
+            }
+        }
+
         public async Task<Result> SoftDeleteAsync(int id, int userBioId)
         {
             try

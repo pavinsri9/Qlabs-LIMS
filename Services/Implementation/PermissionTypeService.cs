@@ -136,6 +136,30 @@ namespace Qlabs.Services.Implementation
             }
         }
 
+        public async Task<Result<PermissionTypeDto>> UpdateStatusAsync(int id, bool? isActive, int userBioId)
+        {
+            try
+            {
+                var item = await _permissionTypeRepository.GetByIdAsync(id);
+                if (item == null)
+                    return Result.Fail<PermissionTypeDto>("Permission type not found.");
+
+                item.IsActive = isActive ?? !item.IsActive;
+                item.UpdatedBy = userBioId;
+                item.UpdateDate = DateTime.UtcNow;
+
+                var result = await _permissionTypeRepository.UpdateAsync(item);
+                if (result.IsFailed)
+                    return Result.Fail<PermissionTypeDto>(result.Errors);
+
+                return Result.Ok(ToDto(item));
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<PermissionTypeDto>($"Unexpected error updating permission type status: {ex.Message}");
+            }
+        }
+
         public async Task<Result> DeleteAsync(int id, int userBioId)
         {
             try

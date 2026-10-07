@@ -88,6 +88,23 @@ namespace Qlabs.Controllers
             return Ok(new { Message = "Successfully updated" });
         }
 
+        // PATCH /api/CustomerReview/{id}/status
+        [HttpPatch("{id}/status")]
+        [HttpPatch("{id}")]
+        [RequirePermission("CUSTOMER_REVIEW", "EDIT")]
+        public async Task<IActionResult> ToggleStatus(int id, [FromBody] Qlabs.Models.DTOs.Common.ToggleStatusDto? dto)
+        {
+            var result = await _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Customer review not found."
+                });
+
+            return Ok(new { Message = "Status updated successfully", Data = result.Value });
+        }
+
         [HttpDelete("{id}")]
         [RequirePermission("CUSTOMER_REVIEW", "DELETE")]
         public async Task<IActionResult> SoftDelete(int id)

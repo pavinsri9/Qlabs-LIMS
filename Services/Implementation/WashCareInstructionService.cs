@@ -134,6 +134,30 @@ namespace Qlabs.Services.Implementation
             }
         }
 
+        public async Task<Result<WashCareInstructionResponseDto>> UpdateStatusAsync(int id, bool? isActive, int userBioId)
+        {
+            try
+            {
+                var entity = await _repository.GetByIdAsync(id);
+                if (entity == null)
+                    return Result.Fail<WashCareInstructionResponseDto>("Wash care instruction not found.");
+
+                entity.IsActive   = isActive ?? !entity.IsActive;
+                entity.UpdatedBy  = userBioId;
+                entity.UpdateDate = DateTime.UtcNow;
+
+                var updateResult = await _repository.UpdateAsync(entity);
+                if (updateResult.IsFailed)
+                    return Result.Fail<WashCareInstructionResponseDto>(updateResult.Errors);
+
+                return Result.Ok(MapToDto(entity));
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<WashCareInstructionResponseDto>($"Unexpected error: {ex.Message}");
+            }
+        }
+
         // ------------------------------------------------------------------ //
         //  SOFT DELETE (Uses repository.UpdateAsync instead of repository delete method)
         // ------------------------------------------------------------------ //

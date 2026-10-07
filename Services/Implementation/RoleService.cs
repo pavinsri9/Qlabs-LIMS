@@ -135,6 +135,35 @@ public class RoleService : IRoleService
         }
     }
 
+    public async Task<Result<RoleDto>> UpdateStatusAsync(int roleId, bool? isActive, int UserBioId)
+    {
+        try
+        {
+            var existingRole = await _roleRepository.GetByIdAsync(roleId);
+            if (existingRole == null)
+                return Result.Fail<RoleDto>("Role not found");
+
+            existingRole.IsActive   = isActive ?? !existingRole.IsActive;
+            existingRole.UpdatedBy  = UserBioId;
+            existingRole.UpdateDate = DateTime.UtcNow;
+
+            var result = await _roleRepository.UpdateAsync(existingRole);
+            if (result.IsFailed)
+                return Result.Fail<RoleDto>(result.Errors);
+
+            return Result.Ok(new RoleDto
+            {
+                RoleId   = existingRole.RoleId,
+                RoleName = existingRole.RoleName,
+                IsActive = existingRole.IsActive
+            });
+        }
+        catch (Exception ex)
+        {
+            return Result.Fail<RoleDto>($"Unexpected error: {ex.Message}");
+        }
+    }
+
     public async Task<Result> DeleteRoleAsync(int roleId, int UserBioId)
     {
         try

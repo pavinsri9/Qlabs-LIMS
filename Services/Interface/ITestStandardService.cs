@@ -17,6 +17,8 @@ namespace Qlabs.Services.Interface
 
         Task<Result<TestStandardResponseDto>> UpdateAsync(int id, UpdateTestStandardDto dto, int userBioId);
 
+        Task<Result<TestStandardResponseDto>> UpdateStatusAsync(int id, bool? isActive, int userBioId);
+
         Task<Result> SoftDeleteAsync(int id, int userBioId);
     }
 }

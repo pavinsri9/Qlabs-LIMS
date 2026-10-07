@@ -82,6 +82,21 @@ namespace Qlabs.Controllers
             return Ok(new { Message = "Permission type successfully updated", Data = result.Value });
         }
 
+        // PATCH /api/PermissionType/{id}/status
+        [HttpPatch("{id}/status")]
+        [HttpPatch("{id}")]
+        [RequirePermission("PERMISSION_TYPE", "EDIT")]
+        public async Task<IActionResult> ToggleStatus(int id, [FromBody] Qlabs.Models.DTOs.Common.ToggleStatusDto? dto)
+        {
+            var result = await _permissionTypeService.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId);
+            if (result.IsFailed)
+            {
+                return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Permission type not found." });
+            }
+
+            return Ok(new { Message = "Status updated successfully", Data = result.Value });
+        }
+
         [HttpDelete("{id}")]
         [RequirePermission("PERMISSION_TYPE", "DELETE")]
         public async Task<IActionResult> Delete(int id)

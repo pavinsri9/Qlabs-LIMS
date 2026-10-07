@@ -141,6 +141,37 @@ namespace Qlabs.Services.Implementation
         }
 
         // ------------------------------------------------------------------ //
+        //  UPDATE STATUS (PATCH)
+        // ------------------------------------------------------------------ //
+
+        public async Task<Result<SampleTypeResponseDto>> UpdateStatusAsync(int id, bool? isActive, int userBioId)
+        {
+            try
+            {
+                var entity = await _repository.GetByIdAsync(id);
+                if (entity == null)
+                    return Result.Fail<SampleTypeResponseDto>("Sample type not found.");
+
+                entity.IsActive   = isActive ?? !entity.IsActive;
+                entity.UpdatedBy  = userBioId;
+                entity.UpdateDate = DateTime.UtcNow;
+
+                var updateResult = await _repository.UpdateAsync(entity);
+                if (updateResult.IsFailed)
+                    return Result.Fail<SampleTypeResponseDto>(updateResult.Errors);
+
+                var responseDto = await _repository.GetByIdDtoAsync(id);
+                return responseDto != null
+                    ? Result.Ok(responseDto)
+                    : Result.Fail<SampleTypeResponseDto>("Record updated but could not be retrieved.");
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<SampleTypeResponseDto>($"Unexpected error: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
         //  SOFT DELETE
         // ------------------------------------------------------------------ //
 

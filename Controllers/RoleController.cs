@@ -88,6 +88,21 @@ public class RoleController : BaseController
 
         return Ok(new { Message = "Successfully updated" });
     }
+
+    // PATCH /api/Role/{id}/status
+    [HttpPatch("{id}/status")]
+    [HttpPatch("{id}")]
+    [RequirePermission("ROLE", "EDIT")]
+    public async Task<IActionResult> ToggleStatus(int id, [FromBody] Qlabs.Models.DTOs.Common.ToggleStatusDto? dto)
+    {
+        var result = await _roleService.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId);
+        if (result.IsFailed)
+        {
+            return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Role not found." });
+        }
+
+        return Ok(new { Message = "Status updated successfully", Data = result.Value });
+    }
     
     [HttpDelete("{id}")]
     [RequirePermission("ROLE", "DELETE")]

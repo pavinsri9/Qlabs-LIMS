@@ -90,6 +90,23 @@ namespace Qlabs.Controllers
             return Ok(new { Message = "Successfully updated", Data = result.Value });
         }
 
+        // PATCH /api/LabLocation/{id}/status
+        [HttpPatch("{id}/status")]
+        [HttpPatch("{id}")]
+        [RequirePermission("LAB_LOCATION", "EDIT")]
+        public async Task<IActionResult> ToggleStatus(int id, [FromBody] Qlabs.Models.DTOs.Common.ToggleStatusDto? dto)
+        {
+            var result = await _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Lab location not found."
+                });
+
+            return Ok(new { Message = "Status updated successfully", Data = result.Value });
+        }
+
         // DELETE /api/LabLocation/{id}
         [HttpDelete("{id}")]
         [RequirePermission("LAB_LOCATION", "DELETE")]

@@ -12,6 +12,7 @@ namespace Qlabs.Services.Interface
         Task<Result<List<WashCareInstructionResponseDto>>> GetDropdownAsync(int? groupId = null);
         Task<Result<WashCareInstructionResponseDto>> GetByIdAsync(int id);
         Task<Result<WashCareInstructionResponseDto>> UpdateAsync(int id, UpdateWashCareInstructionDto dto, int userBioId);
+        Task<Result<WashCareInstructionResponseDto>> UpdateStatusAsync(int id, bool? isActive, int userBioId);
         Task<Result> SoftDeleteAsync(int id, int userBioId);
     }
 }

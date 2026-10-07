@@ -12,6 +12,7 @@ namespace Qlabs.Services.Interface
         Task<Result<List<ColorFastnessResponseDto>>> GetDropdownAsync();
         Task<Result<ColorFastnessResponseDto>> GetByIdAsync(int id);
         Task<Result<ColorFastnessResponseDto>> UpdateAsync(int id, UpdateColorFastnessDto dto, int userBioId);
+        Task<Result<ColorFastnessResponseDto>> UpdateStatusAsync(int id, bool? isActive, int userBioId);
         Task<Result> SoftDeleteAsync(int id, int userBioId);
     }
 }

@@ -175,6 +175,37 @@ namespace Qlabs.Services.Implementation
             }
         }
 
+        public async Task<Result<LabLocationResponseDto>> UpdateStatusAsync(int id, bool? isActive, int userBioId)
+        {
+            try
+            {
+                var entity = await _repository.GetByIdAsync(id);
+                if (entity == null)
+                    return Result.Fail<LabLocationResponseDto>("Lab location not found.");
+
+                entity.IsActive   = isActive ?? !entity.IsActive;
+                entity.UpdatedBy  = userBioId;
+                entity.UpdateDate = DateTime.UtcNow;
+
+                var updateResult = await _repository.UpdateAsync(entity);
+                if (updateResult.IsFailed)
+                    return Result.Fail<LabLocationResponseDto>(updateResult.Errors);
+
+                var responseDto = await _repository.GetByIdDtoAsync(id);
+                if (responseDto != null)
+                {
+                    await EnrichDtoAsync(responseDto);
+                    return Result.Ok(responseDto);
+                }
+
+                return Result.Fail<LabLocationResponseDto>("Record updated but could not be retrieved.");
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<LabLocationResponseDto>($"Unexpected error: {ex.Message}");
+            }
+        }
+
         // ------------------------------------------------------------------ //
         //  SOFT DELETE
         // ------------------------------------------------------------------ //

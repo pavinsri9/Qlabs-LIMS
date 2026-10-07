@@ -86,8 +86,24 @@ namespace Qlabs.Controllers
                 {
                     Message = result.Errors.FirstOrDefault()?.Message ?? "Color fastness not found."
                 });
-
             return Ok(result.Value);
+        }
+
+        // PATCH /api/ColorFastness/{id}/status
+        [HttpPatch("{id}/status")]
+        [HttpPatch("{id}")]
+        [RequirePermission("COLOR_FASTNESS", "EDIT")]
+        public async Task<IActionResult> ToggleStatus(int id, [FromBody] Qlabs.Models.DTOs.Common.ToggleStatusDto? dto)
+        {
+            var result = await _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId);
+
+            if (result.IsFailed)
+                return NotFound(new
+                {
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Color fastness not found."
+                });
+
+            return Ok(new { Message = "Status updated successfully", Data = result.Value });
         }
 
         // DELETE /api/ColorFastness/{id}

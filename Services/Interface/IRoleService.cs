@@ -13,6 +13,7 @@ namespace Qlabs.Services.Implementation
         Task<Result<IEnumerable<RoleDto>>> RoleFilterAsync(RoleFilterDto dtos);
         Task<Result<IEnumerable<RoleDropdownDto>>> GetDropdownAsync();
         Task<Result<RoleDto>> UpdateRoleAsync(int roleId, RoleDto udto, int UserBioId);
+        Task<Result<RoleDto>> UpdateStatusAsync(int roleId, bool? isActive, int UserBioId);
         Task<Result> DeleteRoleAsync(int roleId, int UserBioId);
     }
 }

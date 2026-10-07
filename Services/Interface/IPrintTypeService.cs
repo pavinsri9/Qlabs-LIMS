@@ -17,6 +17,8 @@ namespace Qlabs.Services.Interface
 
         Task<Result<PrintTypeResponseDto>> UpdateAsync(int id, UpdatePrintTypeDto dto, int userBioId);
 
+        Task<Result<PrintTypeResponseDto>> UpdateStatusAsync(int id, bool? isActive, int userBioId);
+
         Task<Result> SoftDeleteAsync(int id, int userBioId);
     }
 }
