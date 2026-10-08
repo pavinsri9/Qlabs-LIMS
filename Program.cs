@@ -80,8 +80,8 @@ builder.Services.AddScoped<ITestStageService, TestStageService>();
 builder.Services.AddScoped<IPrintTypeRepository, PrintTypeRepository>();
 builder.Services.AddScoped<IPrintTypeService, PrintTypeService>();
 
-builder.Services.AddScoped<IFacilityTypeRepository, FacilityTypeRepository>();
-builder.Services.AddScoped<IFacilityTypeService, FacilityTypeService>();
+builder.Services.AddScoped<IDivisionRepository, DivisionRepository>();
+builder.Services.AddScoped<IDivisionService, DivisionService>();
 
 builder.Services.AddHttpClient<IInternalAPIService, InternalAPIService>(client =>
 {

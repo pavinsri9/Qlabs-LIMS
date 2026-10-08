@@ -5,37 +5,37 @@ using Qlabs.Models.Entity;
 
 namespace Qlabs.Configurations
 {
-    public class FacilityTypeConfiguration : BaseEntityConfiguration<FacilityType>
+    public class DivisionConfiguration : BaseEntityConfiguration<Division>
     {
-        public override void Configure(EntityTypeBuilder<FacilityType> builder)
+        public override void Configure(EntityTypeBuilder<Division> builder)
         {
             base.Configure(builder);
 
-            builder.ToTable("FacilityTypes");
+            builder.ToTable("Divisions");
 
-            builder.HasKey(f => f.FacilityTypeId);
+            builder.HasKey(d => d.DivisionId);
 
-            builder.Property(f => f.Facility)
+            builder.Property(d => d.Category)
                 .IsRequired()
                 .HasConversion<string>();
 
-            builder.Property(f => f.BioId)
+            builder.Property(d => d.BioId)
                 .IsRequired();
 
-            builder.Property(f => f.Name)
+            builder.Property(d => d.Name)
                 .IsRequired()
                 .HasMaxLength(250);
 
-            builder.Property(f => f.ContactPerson)
+            builder.Property(d => d.ContactPerson)
                 .HasMaxLength(200);
 
-            builder.Property(f => f.Email)
+            builder.Property(d => d.Email)
                 .HasMaxLength(200);
 
-            builder.Property(f => f.PhoneNumber)
+            builder.Property(d => d.PhoneNumber)
                 .HasMaxLength(50);
 
-            builder.Property(f => f.IsActive)
+            builder.Property(d => d.IsActive)
                 .HasDefaultValue(true);
         }
     }

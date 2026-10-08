@@ -34,10 +34,28 @@ namespace Qlabs.Authorization.Services
             var spaceFeatureCode = normalizedFeatureCode.Replace("_", " ");
             var underscoreFeatureCode = normalizedFeatureCode.Replace(" ", "_");
 
+            var candidateCodes = new System.Collections.Generic.List<string>
+            {
+                normalizedFeatureCode,
+                spaceFeatureCode,
+                underscoreFeatureCode
+            };
+
+            if (normalizedFeatureCode == "DIVISION")
+            {
+                candidateCodes.Add("FACILITY_TYPE");
+                candidateCodes.Add("FACILITY TYPE");
+                candidateCodes.Add("FACILITYTYPE");
+            }
+            else if (normalizedFeatureCode == "FACILITY_TYPE" || normalizedFeatureCode == "FACILITY TYPE" || normalizedFeatureCode == "FACILITYTYPE")
+            {
+                candidateCodes.Add("DIVISION");
+            }
+
             return await _context.RoleFeaturePermissions.AsNoTracking()
                 .Where(rfp => rfp.RoleId == roleIdInt && rfp.IsActive && !rfp.IsDelete)
                 .Where(rfp => rfp.Feature != null && 
-                    (rfp.Feature.Code == normalizedFeatureCode || rfp.Feature.Code == spaceFeatureCode || rfp.Feature.Code == underscoreFeatureCode) && 
+                    candidateCodes.Contains(rfp.Feature.Code) && 
                     rfp.Feature.IsActive && !rfp.Feature.IsDelete)
                 .Where(rfp => rfp.PermissionType != null && rfp.PermissionType.Code == normalizedPermissionCode && rfp.PermissionType.IsActive && !rfp.PermissionType.IsDelete)
                 .AnyAsync(cancellationToken);

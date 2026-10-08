@@ -1,9 +1,9 @@
 namespace Qlabs.Models.Enums
 {
-    public enum Facility
+    public enum DivisionCategory
     {
         Spinning = 1,
-        knitting  = 2,
+        Knitting = 2,
         Dyeing = 3,
         Printing = 4,
     }

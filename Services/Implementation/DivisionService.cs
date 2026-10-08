@@ -3,18 +3,18 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using FluentResults;
-using Qlabs.Models.DTOs.FacilityTypeDto;
+using Qlabs.Models.DTOs.DivisionDto;
 using Qlabs.Models.Entity;
 using Qlabs.Repositories.Interface;
 using Qlabs.Services.Interface;
 
 namespace Qlabs.Services.Implementation
 {
-    public class FacilityTypeService : IFacilityTypeService
+    public class DivisionService : IDivisionService
     {
-        private readonly IFacilityTypeRepository _repository;
+        private readonly IDivisionRepository _repository;
 
-        public FacilityTypeService(IFacilityTypeRepository repository)
+        public DivisionService(IDivisionRepository repository)
         {
             _repository = repository;
         }
@@ -23,19 +23,19 @@ namespace Qlabs.Services.Implementation
         //  CREATE
         // ------------------------------------------------------------------ //
 
-        public async Task<Result<FacilityTypeResponseDto>> CreateAsync(CreateFacilityTypeDto dto, int userBioId)
+        public async Task<Result<DivisionResponseDto>> CreateAsync(CreateDivisionDto dto, int userBioId)
         {
             try
             {
                 if (string.IsNullOrWhiteSpace(dto.Name))
-                    return Result.Fail<FacilityTypeResponseDto>("Facility type name cannot be empty.");
+                    return Result.Fail<DivisionResponseDto>("Division name cannot be empty.");
 
                 if (dto.BioId <= 0)
-                    return Result.Fail<FacilityTypeResponseDto>("BioId must be a valid positive number.");
+                    return Result.Fail<DivisionResponseDto>("BioId must be a valid positive number.");
 
-                var entity = new FacilityType
+                var entity = new Division
                 {
-                    Facility      = dto.Facility,
+                    Category      = dto.Category,
                     BioId         = dto.BioId,
                     Name          = dto.Name.Trim(),
                     ContactPerson = string.IsNullOrWhiteSpace(dto.ContactPerson) ? null : dto.ContactPerson.Trim(),
@@ -49,17 +49,17 @@ namespace Qlabs.Services.Implementation
 
                 var createResult = await _repository.CreateAsync(entity);
                 if (createResult.IsFailed)
-                    return Result.Fail<FacilityTypeResponseDto>(createResult.Errors);
+                    return Result.Fail<DivisionResponseDto>(createResult.Errors);
 
-                var responseDto = await _repository.GetByIdDtoAsync(createResult.Value.FacilityTypeId);
+                var responseDto = await _repository.GetByIdDtoAsync(createResult.Value.DivisionId);
 
                 return responseDto != null
                     ? Result.Ok(responseDto)
-                    : Result.Fail<FacilityTypeResponseDto>("Record created but could not be retrieved.");
+                    : Result.Fail<DivisionResponseDto>("Record created but could not be retrieved.");
             }
             catch (Exception ex)
             {
-                return Result.Fail<FacilityTypeResponseDto>($"Unexpected error: {ex.Message}");
+                return Result.Fail<DivisionResponseDto>($"Unexpected error: {ex.Message}");
             }
         }
 
@@ -67,7 +67,7 @@ namespace Qlabs.Services.Implementation
         //  GET ALL
         // ------------------------------------------------------------------ //
 
-        public async Task<Result<List<FacilityTypeResponseDto>>> GetAllAsync()
+        public async Task<Result<List<DivisionResponseDto>>> GetAllAsync()
         {
             try
             {
@@ -76,7 +76,7 @@ namespace Qlabs.Services.Implementation
             }
             catch (Exception ex)
             {
-                return Result.Fail<List<FacilityTypeResponseDto>>($"Unexpected error: {ex.Message}");
+                return Result.Fail<List<DivisionResponseDto>>($"Unexpected error: {ex.Message}");
             }
         }
 
@@ -84,7 +84,7 @@ namespace Qlabs.Services.Implementation
         //  GET DROPDOWN
         // ------------------------------------------------------------------ //
 
-        public async Task<Result<IEnumerable<FacilityTypeResponseDto>>> GetDropdownAsync()
+        public async Task<Result<IEnumerable<DivisionResponseDto>>> GetDropdownAsync()
         {
             try
             {
@@ -93,7 +93,7 @@ namespace Qlabs.Services.Implementation
             }
             catch (Exception ex)
             {
-                return Result.Fail<IEnumerable<FacilityTypeResponseDto>>($"Unexpected error: {ex.Message}");
+                return Result.Fail<IEnumerable<DivisionResponseDto>>($"Unexpected error: {ex.Message}");
             }
         }
 
@@ -101,20 +101,20 @@ namespace Qlabs.Services.Implementation
         //  GET BY ID
         // ------------------------------------------------------------------ //
 
-        public async Task<Result<FacilityTypeResponseDto>> GetByIdAsync(int id)
+        public async Task<Result<DivisionResponseDto>> GetByIdAsync(int id)
         {
             try
             {
                 var record = await _repository.GetByIdDtoAsync(id);
 
                 if (record == null)
-                    return Result.Fail<FacilityTypeResponseDto>("Facility type not found.");
+                    return Result.Fail<DivisionResponseDto>("Division not found.");
 
                 return Result.Ok(record);
             }
             catch (Exception ex)
             {
-                return Result.Fail<FacilityTypeResponseDto>($"Unexpected error: {ex.Message}");
+                return Result.Fail<DivisionResponseDto>($"Unexpected error: {ex.Message}");
             }
         }
 
@@ -122,21 +122,21 @@ namespace Qlabs.Services.Implementation
         //  UPDATE
         // ------------------------------------------------------------------ //
 
-        public async Task<Result<FacilityTypeResponseDto>> UpdateAsync(int id, UpdateFacilityTypeDto dto, int userBioId)
+        public async Task<Result<DivisionResponseDto>> UpdateAsync(int id, UpdateDivisionDto dto, int userBioId)
         {
             try
             {
                 if (string.IsNullOrWhiteSpace(dto.Name))
-                    return Result.Fail<FacilityTypeResponseDto>("Facility type name cannot be empty.");
+                    return Result.Fail<DivisionResponseDto>("Division name cannot be empty.");
 
                 if (dto.BioId <= 0)
-                    return Result.Fail<FacilityTypeResponseDto>("BioId must be a valid positive number.");
+                    return Result.Fail<DivisionResponseDto>("BioId must be a valid positive number.");
 
                 var entity = await _repository.GetByIdAsync(id);
                 if (entity == null)
-                    return Result.Fail<FacilityTypeResponseDto>("Facility type not found.");
+                    return Result.Fail<DivisionResponseDto>("Division not found.");
 
-                entity.Facility      = dto.Facility;
+                entity.Category      = dto.Category;
                 entity.BioId         = dto.BioId;
                 entity.Name          = dto.Name.Trim();
                 entity.ContactPerson = string.IsNullOrWhiteSpace(dto.ContactPerson) ? null : dto.ContactPerson.Trim();
@@ -149,26 +149,26 @@ namespace Qlabs.Services.Implementation
 
                 var updateResult = await _repository.UpdateAsync(entity);
                 if (updateResult.IsFailed)
-                    return Result.Fail<FacilityTypeResponseDto>(updateResult.Errors);
+                    return Result.Fail<DivisionResponseDto>(updateResult.Errors);
 
                 var responseDto = await _repository.GetByIdDtoAsync(id);
                 return responseDto != null
                     ? Result.Ok(responseDto)
-                    : Result.Fail<FacilityTypeResponseDto>("Record updated but could not be retrieved.");
+                    : Result.Fail<DivisionResponseDto>("Record updated but could not be retrieved.");
             }
             catch (Exception ex)
             {
-                return Result.Fail<FacilityTypeResponseDto>($"Unexpected error: {ex.Message}");
+                return Result.Fail<DivisionResponseDto>($"Unexpected error: {ex.Message}");
             }
         }
 
-        public async Task<Result<FacilityTypeResponseDto>> UpdateStatusAsync(int id, bool? isActive, int userBioId)
+        public async Task<Result<DivisionResponseDto>> UpdateStatusAsync(int id, bool? isActive, int userBioId)
         {
             try
             {
                 var entity = await _repository.GetByIdAsync(id);
                 if (entity == null)
-                    return Result.Fail<FacilityTypeResponseDto>("Facility type not found.");
+                    return Result.Fail<DivisionResponseDto>("Division not found.");
 
                 entity.IsActive   = isActive ?? !entity.IsActive;
                 entity.UpdatedBy  = userBioId;
@@ -176,16 +176,16 @@ namespace Qlabs.Services.Implementation
 
                 var updateResult = await _repository.UpdateAsync(entity);
                 if (updateResult.IsFailed)
-                    return Result.Fail<FacilityTypeResponseDto>(updateResult.Errors);
+                    return Result.Fail<DivisionResponseDto>(updateResult.Errors);
 
                 var responseDto = await _repository.GetByIdDtoAsync(id);
                 return responseDto != null
                     ? Result.Ok(responseDto)
-                    : Result.Fail<FacilityTypeResponseDto>("Record updated but could not be retrieved.");
+                    : Result.Fail<DivisionResponseDto>("Record updated but could not be retrieved.");
             }
             catch (Exception ex)
             {
-                return Result.Fail<FacilityTypeResponseDto>($"Unexpected error: {ex.Message}");
+                return Result.Fail<DivisionResponseDto>($"Unexpected error: {ex.Message}");
             }
         }
 
@@ -199,7 +199,7 @@ namespace Qlabs.Services.Implementation
             {
                 var entity = await _repository.GetByIdAsync(id);
                 if (entity == null)
-                    return Result.Fail("Facility type not found.");
+                    return Result.Fail("Division not found.");
 
                 entity.UpdatedBy  = userBioId;
                 entity.UpdateDate = DateTime.UtcNow;

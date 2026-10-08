@@ -218,16 +218,20 @@ namespace Qlabs.Migrations
                     b.ToTable("CustomerReviews", (string)null);
                 });
 
-            modelBuilder.Entity("Qlabs.Models.Entity.FacilityType", b =>
+            modelBuilder.Entity("Qlabs.Models.Entity.Division", b =>
                 {
-                    b.Property<int>("FacilityTypeId")
+                    b.Property<int>("DivisionId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("FacilityTypeId"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("DivisionId"));
 
                     b.Property<int>("BioId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("ContactPerson")
                         .HasMaxLength(200)
@@ -242,10 +246,6 @@ namespace Qlabs.Migrations
                     b.Property<string>("Email")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
-
-                    b.Property<string>("Facility")
-                        .IsRequired()
-                        .HasColumnType("text");
 
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
@@ -272,9 +272,9 @@ namespace Qlabs.Migrations
                     b.Property<int?>("UpdatedBy")
                         .HasColumnType("integer");
 
-                    b.HasKey("FacilityTypeId");
+                    b.HasKey("DivisionId");
 
-                    b.ToTable("FacilityTypes", (string)null);
+                    b.ToTable("Divisions", (string)null);
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.Feature", b =>

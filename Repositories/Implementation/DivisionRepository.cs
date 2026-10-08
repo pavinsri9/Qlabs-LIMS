@@ -5,17 +5,17 @@ using System.Threading.Tasks;
 using FluentResults;
 using Microsoft.EntityFrameworkCore;
 using Qlabs.API.Data;
-using Qlabs.Models.DTOs.FacilityTypeDto;
+using Qlabs.Models.DTOs.DivisionDto;
 using Qlabs.Models.Entity;
 using Qlabs.Repositories.Interface;
 
 namespace Qlabs.Repositories.Implementation
 {
-    public class FacilityTypeRepository : IFacilityTypeRepository
+    public class DivisionRepository : IDivisionRepository
     {
         private readonly AppDbContext _context;
 
-        public FacilityTypeRepository(AppDbContext context)
+        public DivisionRepository(AppDbContext context)
         {
             _context = context;
         }
@@ -24,23 +24,23 @@ namespace Qlabs.Repositories.Implementation
         //  CREATE
         // ------------------------------------------------------------------ //
 
-        public async Task<Result<FacilityType>> CreateAsync(FacilityType entity)
+        public async Task<Result<Division>> CreateAsync(Division entity)
         {
             try
             {
-                _context.FacilityTypes.Add(entity);
+                _context.Divisions.Add(entity);
                 await _context.SaveChangesAsync();
                 return Result.Ok(entity);
             }
             catch (DbUpdateException ex)
             {
-                return Result.Fail<FacilityType>(
-                    $"Database error while creating facility type: {ex.InnerException?.Message ?? ex.Message}");
+                return Result.Fail<Division>(
+                    $"Database error while creating division: {ex.InnerException?.Message ?? ex.Message}");
             }
             catch (Exception ex)
             {
-                return Result.Fail<FacilityType>(
-                    $"Unexpected error while creating facility type: {ex.Message}");
+                return Result.Fail<Division>(
+                    $"Unexpected error while creating division: {ex.Message}");
             }
         }
 
@@ -48,9 +48,9 @@ namespace Qlabs.Repositories.Implementation
         //  GET ALL
         // ------------------------------------------------------------------ //
 
-        public async Task<IEnumerable<FacilityTypeResponseDto>> GetAllAsync()
+        public async Task<IEnumerable<DivisionResponseDto>> GetAllAsync()
         {
-            var records = await _context.FacilityTypes
+            var records = await _context.Divisions
                 .Where(x => !x.IsDelete)
                 .AsNoTracking()
                 .ToListAsync();
@@ -62,9 +62,9 @@ namespace Qlabs.Repositories.Implementation
         //  GET DROPDOWN
         // ------------------------------------------------------------------ //
 
-        public async Task<IEnumerable<FacilityTypeResponseDto>> GetDropdownAsync()
+        public async Task<IEnumerable<DivisionResponseDto>> GetDropdownAsync()
         {
-            var records = await _context.FacilityTypes
+            var records = await _context.Divisions
                 .Where(x => !x.IsDelete && x.IsActive)
                 .OrderBy(x => x.Name)
                 .AsNoTracking()
@@ -77,10 +77,10 @@ namespace Qlabs.Repositories.Implementation
         //  GET BY ID — DTO
         // ------------------------------------------------------------------ //
 
-        public async Task<FacilityTypeResponseDto?> GetByIdDtoAsync(int id)
+        public async Task<DivisionResponseDto?> GetByIdDtoAsync(int id)
         {
-            var entity = await _context.FacilityTypes
-                .Where(x => x.FacilityTypeId == id && !x.IsDelete)
+            var entity = await _context.Divisions
+                .Where(x => x.DivisionId == id && !x.IsDelete)
                 .AsNoTracking()
                 .FirstOrDefaultAsync();
 
@@ -91,10 +91,10 @@ namespace Qlabs.Repositories.Implementation
         //  GET BY ID — raw entity
         // ------------------------------------------------------------------ //
 
-        public async Task<FacilityType?> GetByIdAsync(int id)
+        public async Task<Division?> GetByIdAsync(int id)
         {
-            return await _context.FacilityTypes
-                .Where(x => x.FacilityTypeId == id && !x.IsDelete)
+            return await _context.Divisions
+                .Where(x => x.DivisionId == id && !x.IsDelete)
                 .FirstOrDefaultAsync();
         }
 
@@ -102,23 +102,23 @@ namespace Qlabs.Repositories.Implementation
         //  UPDATE
         // ------------------------------------------------------------------ //
 
-        public async Task<Result> UpdateAsync(FacilityType entity)
+        public async Task<Result> UpdateAsync(Division entity)
         {
             try
             {
-                _context.FacilityTypes.Update(entity);
+                _context.Divisions.Update(entity);
                 await _context.SaveChangesAsync();
                 return Result.Ok();
             }
             catch (DbUpdateException ex)
             {
                 return Result.Fail(
-                    $"Database error while updating facility type: {ex.InnerException?.Message ?? ex.Message}");
+                    $"Database error while updating division: {ex.InnerException?.Message ?? ex.Message}");
             }
             catch (Exception ex)
             {
                 return Result.Fail(
-                    $"Unexpected error while updating facility type: {ex.Message}");
+                    $"Unexpected error while updating division: {ex.Message}");
             }
         }
 
@@ -126,26 +126,26 @@ namespace Qlabs.Repositories.Implementation
         //  SOFT DELETE
         // ------------------------------------------------------------------ //
 
-        public async Task<Result> SoftDeleteAsync(FacilityType entity)
+        public async Task<Result> SoftDeleteAsync(Division entity)
         {
             try
             {
                 entity.IsDelete   = true;
                 entity.UpdateDate = DateTime.UtcNow;
 
-                _context.FacilityTypes.Update(entity);
+                _context.Divisions.Update(entity);
                 await _context.SaveChangesAsync();
                 return Result.Ok();
             }
             catch (DbUpdateException ex)
             {
                 return Result.Fail(
-                    $"Database error while deleting facility type: {ex.InnerException?.Message ?? ex.Message}");
+                    $"Database error while deleting division: {ex.InnerException?.Message ?? ex.Message}");
             }
             catch (Exception ex)
             {
                 return Result.Fail(
-                    $"Unexpected error while deleting facility type: {ex.Message}");
+                    $"Unexpected error while deleting division: {ex.Message}");
             }
         }
 
@@ -153,17 +153,17 @@ namespace Qlabs.Repositories.Implementation
         //  PRIVATE HELPER
         // ------------------------------------------------------------------ //
 
-        private static FacilityTypeResponseDto MapToDto(FacilityType entity) =>
-            new FacilityTypeResponseDto
+        private static DivisionResponseDto MapToDto(Division entity) =>
+            new DivisionResponseDto
             {
-                FacilityTypeId = entity.FacilityTypeId,
-                Facility       = entity.Facility,
-                BioId          = entity.BioId,
-                Name           = entity.Name,
-                ContactPerson  = entity.ContactPerson,
-                Email          = entity.Email,
-                PhoneNumber    = entity.PhoneNumber,
-                IsActive       = entity.IsActive
+                DivisionId    = entity.DivisionId,
+                Category      = entity.Category,
+                BioId         = entity.BioId,
+                Name          = entity.Name,
+                ContactPerson = entity.ContactPerson,
+                Email         = entity.Email,
+                PhoneNumber   = entity.PhoneNumber,
+                IsActive      = entity.IsActive
             };
     }
 }

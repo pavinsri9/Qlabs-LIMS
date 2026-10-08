@@ -29,7 +29,7 @@ namespace Qlabs.API.Data
         public DbSet<TestMethod> TestMethods { get; set; }
         public DbSet<TestStage> TestStages { get; set; }
         public DbSet<PrintType> PrintTypes { get; set; }
-        public DbSet<FacilityType> FacilityTypes { get; set; }
+        public DbSet<Division> Divisions { get; set; }
         // --- RBAC: Policy-Based Permission System ---
         public DbSet<Feature> Features { get; set; }
         public DbSet<PermissionType> PermissionTypes { get; set; }

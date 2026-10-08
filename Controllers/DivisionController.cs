@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Qlabs.Authorization.Attributes;
-using Qlabs.Models.DTOs.FacilityTypeDto;
+using Qlabs.Models.DTOs.DivisionDto;
 using Qlabs.Models.Enums;
 using Qlabs.Services.Interface;
 
@@ -13,21 +13,23 @@ namespace Qlabs.Controllers
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
-    public class FacilityTypeController : BaseController
+    public class DivisionController : BaseController
     {
-        private readonly IFacilityTypeService _service;
+        private readonly IDivisionService _service;
 
-        public FacilityTypeController(IFacilityTypeService service)
+        public DivisionController(IDivisionService service)
         {
             _service = service;
         }
 
-        // GET /api/FacilityType/facilities
+        // GET /api/Division/categories (also alias /facilities)
+        [HttpGet("categories")]
         [HttpGet("facilities")]
+        [HttpGet("divisions")]
         [AllowAnonymous]
-        public IActionResult GetFacilities()
+        public IActionResult GetCategories()
         {
-            var facilities = Enum.GetValues<Facility>()
+            var categories = Enum.GetValues<DivisionCategory>()
                 .Select(f => new
                 {
                     Value = f.ToString(),
@@ -36,13 +38,13 @@ namespace Qlabs.Controllers
                 })
                 .ToList();
 
-            return Ok(facilities);
+            return Ok(categories);
         }
 
-        // POST /api/FacilityType
+        // POST /api/Division
         [HttpPost]
-        [RequirePermission("FACILITY_TYPE", "CREATE")]
-        public async Task<IActionResult> Create([FromBody] CreateFacilityTypeDto dto)
+        [RequirePermission("DIVISION", "CREATE")]
+        public async Task<IActionResult> Create([FromBody] CreateDivisionDto dto)
         {
             var result = await _service.CreateAsync(dto, CurrentUserBioId);
 
@@ -52,7 +54,7 @@ namespace Qlabs.Controllers
             return Ok(new { Message = "Successfully saved", Data = result.Value });
         }
 
-        // GET /api/FacilityType/dropdown
+        // GET /api/Division/dropdown
         [HttpGet("dropdown")]
         public async Task<IActionResult> GetDropdown()
         {
@@ -64,9 +66,9 @@ namespace Qlabs.Controllers
             return Ok(result.Value);
         }
 
-        // GET /api/FacilityType
+        // GET /api/Division
         [HttpGet]
-        [RequirePermission("FACILITY_TYPE", "VIEW")]
+        [RequirePermission("DIVISION", "VIEW")]
         public async Task<IActionResult> GetAll()
         {
             var result = await _service.GetAllAsync();
@@ -77,9 +79,9 @@ namespace Qlabs.Controllers
             return Ok(result.Value);
         }
 
-        // GET /api/FacilityType/{id}
+        // GET /api/Division/{id}
         [HttpGet("{id}")]
-        [RequirePermission("FACILITY_TYPE", "VIEW")]
+        [RequirePermission("DIVISION", "VIEW")]
         public async Task<IActionResult> GetById(int id)
         {
             var result = await _service.GetByIdAsync(id);
@@ -87,32 +89,32 @@ namespace Qlabs.Controllers
             if (result.IsFailed)
                 return NotFound(new
                 {
-                    Message = result.Errors.FirstOrDefault()?.Message ?? "Facility type not found."
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Division not found."
                 });
 
             return Ok(result.Value);
         }
 
-        // PUT /api/FacilityType/{id}
+        // PUT /api/Division/{id}
         [HttpPut("{id}")]
-        [RequirePermission("FACILITY_TYPE", "EDIT")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateFacilityTypeDto dto)
+        [RequirePermission("DIVISION", "EDIT")]
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateDivisionDto dto)
         {
             var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
 
             if (result.IsFailed)
                 return NotFound(new
                 {
-                    Message = result.Errors.FirstOrDefault()?.Message ?? "Facility type not found."
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Division not found."
                 });
 
             return Ok(new { Message = "Successfully updated", Data = result.Value });
         }
 
-        // PATCH /api/FacilityType/{id}/status
+        // PATCH /api/Division/{id}/status
         [HttpPatch("{id}/status")]
         [HttpPatch("{id}")]
-        [RequirePermission("FACILITY_TYPE", "EDIT")]
+        [RequirePermission("DIVISION", "EDIT")]
         public async Task<IActionResult> ToggleStatus(int id, [FromBody] Qlabs.Models.DTOs.Common.ToggleStatusDto? dto)
         {
             var result = await _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId);
@@ -120,15 +122,15 @@ namespace Qlabs.Controllers
             if (result.IsFailed)
                 return NotFound(new
                 {
-                    Message = result.Errors.FirstOrDefault()?.Message ?? "Facility type not found."
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Division not found."
                 });
 
             return Ok(new { Message = "Status updated successfully", Data = result.Value });
         }
 
-        // DELETE /api/FacilityType/{id}
+        // DELETE /api/Division/{id}
         [HttpDelete("{id}")]
-        [RequirePermission("FACILITY_TYPE", "DELETE")]
+        [RequirePermission("DIVISION", "DELETE")]
         public async Task<IActionResult> SoftDelete(int id)
         {
             var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);
@@ -136,10 +138,10 @@ namespace Qlabs.Controllers
             if (result.IsFailed)
                 return NotFound(new
                 {
-                    Message = result.Errors.FirstOrDefault()?.Message ?? "Facility type not found."
+                    Message = result.Errors.FirstOrDefault()?.Message ?? "Division not found."
                 });
 
-            return Ok(new { Message = "Facility type deleted successfully." });
+            return Ok(new { Message = "Division deleted successfully." });
         }
     }
 }
