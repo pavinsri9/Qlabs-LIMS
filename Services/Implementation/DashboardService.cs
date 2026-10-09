@@ -33,7 +33,7 @@ namespace Qlabs.Services.Implementation
             var allRequests  = await _db.TestRequests.AsNoTracking()
                                          .Where(r => !r.IsDelete)
                                          .Include(r => r.SampleType)
-                                         .Include(r => r.Applicant)
+                                         .Include(r => r.Division)
                                          .ToListAsync();
 
             var allReports   = await _db.TestReports.AsNoTracking()
@@ -148,7 +148,7 @@ namespace Qlabs.Services.Implementation
                     TestRequestId = r.TestRequestId,
                     BarCode       = r.BarCode,
                     TestReportNo  = r.TestReportNo,
-                    ApplicantName = r.Applicant?.ApplicantName ?? r.ContactPersonName ?? "—",
+                    ApplicantName = r.Division?.Name ?? r.ContactPersonName ?? "—",
                     SampleType    = r.SampleType?.SampleName ?? "—",
                     Status        = r.Status.ToString(),
                     ReceivedDate  = r.ReceivedDate.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
@@ -164,7 +164,7 @@ namespace Qlabs.Services.Implementation
                 {
                     Kind      = "Request",
                     Reference = r.BarCode.Length > 0 ? r.BarCode : $"REQ-{r.TestRequestId}",
-                    Detail    = r.Applicant?.ApplicantName ?? r.ContactPersonName ?? r.Brand ?? "—",
+                    Detail    = r.Division?.Name ?? r.ContactPersonName ?? r.Brand ?? "—",
                     Status    = r.Status.ToString(),
                     Date      = (r.UpdateDate ?? r.CreatedDate ?? DateTime.UtcNow)
                                     .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
@@ -239,7 +239,7 @@ namespace Qlabs.Services.Implementation
                         RequireDate   = r.RequireDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         RequireTime   = r.RequireTime.ToString("HH:mm", CultureInfo.InvariantCulture),
                         DaysRemaining = daysRemaining,
-                        ApplicantName = r.Applicant?.ApplicantName ?? r.ContactPersonName ?? "—",
+                        ApplicantName = r.Division?.Name ?? r.ContactPersonName ?? "—",
                     };
                 })
                 .ToList();

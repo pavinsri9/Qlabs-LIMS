@@ -65,9 +65,6 @@ builder.Services.AddScoped<IColorFastnessService, ColorFastnessService>();
 builder.Services.AddScoped<ILevelRepository, LevelRepository>();
 builder.Services.AddScoped<ILevelService, LevelService>();
 
-builder.Services.AddScoped<IApplicantRepository, ApplicantRepository>();
-builder.Services.AddScoped<IApplicantService, ApplicantService>();
-
 builder.Services.AddScoped<ILabLocationRepository, LabLocationRepository>();
 builder.Services.AddScoped<ILabLocationService, LabLocationService>();
 

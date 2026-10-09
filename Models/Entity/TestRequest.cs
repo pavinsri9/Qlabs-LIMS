@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 using Qlabs.Models.Common;
 using Qlabs.Models.Enums;
 using Qlabs_Api_main.Models.Entity;
@@ -21,9 +22,17 @@ namespace Qlabs.Models.Entity
         public virtual Level? Level { get; set; }
 
         // --- Customer Details ---
-        public int UserBioId { get; set; }
-        public int? ApplicantId { get; set; }
-        public virtual Applicant? Applicant { get; set; }
+        public int ApplicantBioId { get; set; }
+        // Backward-compatibility alias
+        [NotMapped]
+        public int UserBioId
+        {
+            get => ApplicantBioId;
+            set => ApplicantBioId = value;
+        }
+
+        public int? DivisionId { get; set; }
+        public virtual Division? Division { get; set; }
         public string? ContactPersonName { get; set; } = string.Empty;
         public string? Address { get; set; } = string.Empty;
         public string? FmName { get; set; } = string.Empty;

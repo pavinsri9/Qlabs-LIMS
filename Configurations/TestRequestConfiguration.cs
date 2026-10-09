@@ -72,6 +72,8 @@ namespace Qlabs.Configurations
                 .HasMaxLength(500);
 
             // Customer Details
+            builder.Ignore(tr => tr.UserBioId);
+
             builder.Property(tr => tr.ContactPersonName)
                 .HasMaxLength(200);
 
@@ -91,9 +93,9 @@ namespace Qlabs.Configurations
                 .HasMaxLength(500);
 
             // Relationships
-            builder.HasOne(tr => tr.Applicant)
+            builder.HasOne(tr => tr.Division)
                 .WithMany()
-                .HasForeignKey(tr => tr.ApplicantId)
+                .HasForeignKey(tr => tr.DivisionId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(tr => tr.SampleType)

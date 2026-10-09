@@ -24,7 +24,6 @@ namespace Qlabs.API.Data
         public DbSet<TestRequest> TestRequests { get; set; }
         public DbSet<ColorFastness> ColorFastnesses { get; set; }
         public DbSet<Level> Levels {get; set; }
-        public DbSet<Applicant> Applicants { get; set; }
         public DbSet<LabLocation> LabLocations { get; set; }
         public DbSet<TestMethod> TestMethods { get; set; }
         public DbSet<TestStage> TestStages { get; set; }

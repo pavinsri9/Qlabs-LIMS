@@ -27,9 +27,28 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string? LevelName { get; set; }
 
         // --- Customer Info ---
-        public int UserBioId { get; set; }
-        public int? ApplicantId { get; set; }
-        public string? ApplicantName { get; set; }
+        public int ApplicantBioId { get; set; }
+        public int UserBioId
+        {
+            get => ApplicantBioId;
+            set => ApplicantBioId = value;
+        }
+
+        public int? DivisionId { get; set; }
+        public int? ApplicantId
+        {
+            get => DivisionId;
+            set => DivisionId = value;
+        }
+
+        public string? DivisionHeadName { get; set; }
+        public string? DivisionCategory { get; set; }
+        public string? ApplicantName
+        {
+            get => DivisionHeadName;
+            set => DivisionHeadName = value;
+        }
+
         public string? ContactPersonName { get; set; }
         public string? FmName { get; set; }
         public long? ContactNumber { get; set; }

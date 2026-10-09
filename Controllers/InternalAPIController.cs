@@ -79,15 +79,24 @@ namespace Qlabs.Controllers
         }
 
         [HttpGet("User-name")]
-        public async Task<IActionResult> GetUserName(int userBioId)
+        [HttpGet("GetUserName")]
+        public async Task<IActionResult> GetUserName([FromQuery] int? userBioId, [FromQuery] int? BioId, [FromQuery] int? bioId)
         {
-           
-            var result = await _InternalAPIService.GetNameByBioIdAsync(userBioId);
+            int targetBioId = (userBioId.HasValue && userBioId.Value > 0) ? userBioId.Value
+                : (BioId.HasValue && BioId.Value > 0) ? BioId.Value
+                : (bioId.HasValue && bioId.Value > 0) ? bioId.Value : 0;
 
-            if(result.IsFailed)
+            if (targetBioId <= 0)
             {
-                if(result.Errors.Any(e => e.Message.Contains("unavailable")))
-                    return StatusCode(503, new {Message = result.Errors.FirstOrDefault()?.Message ?? "UserName Service is currently unavialable"});
+                return BadRequest(new { Message = "A valid positive Bio ID is required." });
+            }
+
+            var result = await _InternalAPIService.GetNameByBioIdAsync(targetBioId);
+
+            if (result.IsFailed)
+            {
+                if (result.Errors.Any(e => e.Message.Contains("unavailable", StringComparison.OrdinalIgnoreCase)))
+                    return StatusCode(503, new { Message = result.Errors.FirstOrDefault()?.Message ?? "UserName Service is currently unavailable" });
                 return BadRequest(result.Errors.Select(x => x.Message));
             }
             return Ok(result.Value);

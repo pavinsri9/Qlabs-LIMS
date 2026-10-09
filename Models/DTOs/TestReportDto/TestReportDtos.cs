@@ -133,9 +133,13 @@ namespace Testing_Module.Models.DTOs.TestReportDto
     );
 
     public record ReportCustomerDetailsDto(
-        string? ApplicantName,
-        string? ContactPersonName
-    );
+        string? DivisionHeadName,
+        string? ContactPersonName,
+        string? ApplicantName = null
+    )
+    {
+        public string? ApplicantName { get; init; } = ApplicantName ?? DivisionHeadName;
+    };
 
     public record ReportWashCareDto(
         int GroupId,

@@ -53,7 +53,7 @@ namespace Testing_Module.Services.Implementation
 
                 // 1. Fetch TestRequest with relationships (AsNoTracking + AsSplitQuery for max read performance)
                 var query = _context.TestRequests
-                    .Include(tr => tr.Applicant)
+                    .Include(tr => tr.Division)
                     .Include(tr => tr.SampleType)
                     .Include(tr => tr.TestStandard)
                     .Include(tr => tr.Level)
@@ -403,7 +403,7 @@ namespace Testing_Module.Services.Implementation
                     status.ToString(),
                     labLocationDto,
                     testMethodDto,
-                    new ReportCustomerDetailsDto(testRequest.Applicant?.ApplicantName, testRequest.ContactPersonName),
+                    new ReportCustomerDetailsDto(testRequest.Division?.Name, testRequest.ContactPersonName),
                     sampleDetailsDto,
                     testSummaryDto,
                     createdByName,
@@ -869,7 +869,7 @@ namespace Testing_Module.Services.Implementation
                     r.LabLocation?.LabName,
                     r.TestMethodId,
                     r.TestMethod?.TestMethodName,
-                    r.TestRequest?.Applicant?.ApplicantName,
+                    r.TestRequest?.Division?.Name,
                     r.TestRequest?.JobNo,
                     bioIdToNameMap.TryGetValue(r.CreatedBy, out var cName) ? cName : (r.CreatedBy > 0 ? r.CreatedBy.ToString() : null),
                     r.ApprovedBy.HasValue && bioIdToNameMap.TryGetValue(r.ApprovedBy.Value, out var aName) ? aName : r.ApprovedBy?.ToString(),

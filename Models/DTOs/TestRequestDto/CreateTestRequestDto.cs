@@ -10,8 +10,19 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public int? LevelId { get; set; }
 
         // --- Customer Details ---
-        public int UserBioId { get; set; }
-        public int? ApplicantId { get; set; }
+        public int ApplicantBioId { get; set; }
+        public int UserBioId
+        {
+            get => ApplicantBioId;
+            set => ApplicantBioId = value;
+        }
+
+        public int? DivisionId { get; set; }
+        public int? ApplicantId
+        {
+            get => DivisionId;
+            set => DivisionId = value;
+        }
         public string? ContactPersonName { get; set; }
         public string? Address { get; set; }
         public string? FmName { get; set; }

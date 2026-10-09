@@ -55,9 +55,11 @@ namespace Qlabs.Repositories.Implementation
                     LevelId          = x.LevelId,
                     LevelName        = x.Level != null ? x.Level.LevelName : null,
 
-                    UserBioId        = x.UserBioId,
-                    ApplicantId      = x.ApplicantId,
-                    ApplicantName    = x.Applicant != null ? x.Applicant.ApplicantName : null,
+                    ApplicantBioId   = x.ApplicantBioId,
+                    UserBioId        = x.ApplicantBioId,
+                    DivisionId       = x.DivisionId,
+                    DivisionHeadName = x.Division != null ? x.Division.Name : null,
+                    DivisionCategory = x.Division != null ? x.Division.Category.ToString() : null,
                     ContactPersonName = x.ContactPersonName,
                     FmName           = x.FmName,
                     ContactNumber    = x.ContactNumber,
@@ -108,7 +110,7 @@ namespace Qlabs.Repositories.Implementation
         {
             return await _context.TestRequests
                 .Where(x => !x.IsDelete)
-                .Include(x => x.Applicant)
+                .Include(x => x.Division)
                 .Include(x => x.SampleType)
                 .Include(x => x.TestStandard)
                 .Include(x => x.Level)
@@ -125,7 +127,7 @@ namespace Qlabs.Repositories.Implementation
         {
             return await _context.TestRequests
                 .Where(x => x.TestRequestId == id && !x.IsDelete)
-                .Include(x => x.Applicant)
+                .Include(x => x.Division)
                 .Include(x => x.SampleType)
                 .Include(x => x.TestStandard)
                 .Include(x => x.Level)

@@ -24,7 +24,7 @@ namespace Testing_Module.Repositories.Implementation
         {
             var query = _context.TestReports
                 .Include(r => r.TestRequest)
-                    .ThenInclude(tr => tr!.Applicant)
+                    .ThenInclude(tr => tr!.Division)
                 .Include(r => r.LabLocation)
                 .Include(r => r.TestMethod)
                     .ThenInclude(tm => tm!.TestStandard)
@@ -57,7 +57,7 @@ namespace Testing_Module.Repositories.Implementation
                 .Include(r => r.TestMethod)
                     .ThenInclude(tm => tm!.TestStandard)
                 .Include(r => r.TestRequest)
-                    .ThenInclude(tr => tr!.Applicant)
+                    .ThenInclude(tr => tr!.Division)
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
                     .ThenInclude(s => s.Columns.OrderBy(c => c.Sequence))
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
@@ -84,7 +84,7 @@ namespace Testing_Module.Repositories.Implementation
                 .Include(r => r.TestMethod)
                     .ThenInclude(tm => tm!.TestStandard)
                 .Include(r => r.TestRequest)
-                    .ThenInclude(tr => tr!.Applicant)
+                    .ThenInclude(tr => tr!.Division)
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
                     .ThenInclude(s => s.Columns.OrderBy(c => c.Sequence))
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))

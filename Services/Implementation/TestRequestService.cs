@@ -65,12 +65,12 @@ namespace Qlabs.Services.Implementation
                         return Result.Fail<TestRequestResponseDto>($"Level with ID {dto.LevelId.Value} does not exist.");
                 }
 
-                // Validate Applicant existence if provided
-                if (dto.ApplicantId.HasValue && dto.ApplicantId.Value > 0)
+                // Validate Division existence if provided
+                if (dto.DivisionId.HasValue && dto.DivisionId.Value > 0)
                 {
-                    var applicantExists = await _context.Applicants.AnyAsync(a => a.ApplicantId == dto.ApplicantId.Value && !a.IsDelete);
-                    if (!applicantExists)
-                        return Result.Fail<TestRequestResponseDto>($"Applicant with ID {dto.ApplicantId.Value} does not exist.");
+                    var divisionExists = await _context.Divisions.AnyAsync(d => d.DivisionId == dto.DivisionId.Value && !d.IsDelete);
+                    if (!divisionExists)
+                        return Result.Fail<TestRequestResponseDto>($"Division with ID {dto.DivisionId.Value} does not exist.");
                 }
 
                 // Load relationships
@@ -103,8 +103,8 @@ namespace Qlabs.Services.Implementation
                     LevelId             = dto.LevelId > 0 ? dto.LevelId : null,
 
                     // Customer Details
-                    UserBioId           = dto.UserBioId,
-                    ApplicantId         = dto.ApplicantId > 0 ? dto.ApplicantId : null,
+                    ApplicantBioId      = dto.ApplicantBioId > 0 ? dto.ApplicantBioId : dto.UserBioId,
+                    DivisionId          = dto.DivisionId > 0 ? dto.DivisionId : (dto.ApplicantId > 0 ? dto.ApplicantId : null),
                     ContactPersonName   = dto.ContactPersonName,
                     Address             = dto.Address,
                     FmName              = dto.FmName,
@@ -152,11 +152,16 @@ namespace Qlabs.Services.Implementation
 
                 var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
                 var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
+                var applicantResult = createdEntity.ApplicantBioId > 0
+                    ? await _internalApiService.GetNameByBioIdAsync(createdEntity.ApplicantBioId)
+                    : null;
 
                 return Result.Ok(MapToResponseDto(
                     createdEntity,
                     fabricResult.IsSuccess ? fabricResult.Value : null,
-                    comboResult.IsSuccess ? comboResult.Value : null));
+                    comboResult.IsSuccess ? comboResult.Value : null,
+                    false,
+                    applicantResult?.Value?.EmpName));
             }
             catch (Exception ex)
             {
@@ -197,15 +202,18 @@ namespace Qlabs.Services.Implementation
 
                 var jobIdStr = entity.JobId.ToString();
 
-                // Fetch fabric details, combo details, and report approval status concurrently
+                // Fetch fabric details, combo details, report approval status, and applicant name concurrently
                 var fabricTask = _internalApiService.GetFabricDetailsAsync(jobIdStr);
                 var comboTask = _internalApiService.GetOrderComboAsync(jobIdStr, entity.JobNoId ?? string.Empty, entity.FabricId.ToString());
                 var isApprovedTask = _context.TestReports
                     .AsNoTracking()
                     .AnyAsync(r => !r.IsDelete && r.Status == TestReportStatus.Approved &&
                                    (r.TestRequestId == entity.TestRequestId || (!string.IsNullOrEmpty(entity.BarCode) && r.BarCode == entity.BarCode)));
+                var applicantTask = entity.ApplicantBioId > 0
+                    ? _internalApiService.GetNameByBioIdAsync(entity.ApplicantBioId)
+                    : Task.FromResult(Result.Ok(new UserDetailsDto()));
 
-                await Task.WhenAll(fabricTask, comboTask, isApprovedTask);
+                await Task.WhenAll(fabricTask, comboTask, isApprovedTask, applicantTask);
 
                 var fabricResult = await fabricTask;
                 var fabricList = fabricResult.IsSuccess && fabricResult.Value != null
@@ -214,12 +222,14 @@ namespace Qlabs.Services.Implementation
 
                 var comboResult = await comboTask;
                 var isApproved = await isApprovedTask;
+                var applicantResult = await applicantTask;
 
                 return Result.Ok(MapToResponseDto(
                     entity,
                     fabricList,
                     comboResult.IsSuccess ? comboResult.Value : null,
-                    isApproved));
+                    isApproved,
+                    applicantResult.IsSuccess ? applicantResult.Value?.EmpName : null));
             }
             catch (Exception ex)
             {
@@ -269,12 +279,12 @@ namespace Qlabs.Services.Implementation
                         return Result.Fail<TestRequestResponseDto>($"Level with ID {dto.LevelId.Value} does not exist.");
                 }
 
-                // Validate Applicant existence if provided
-                if (dto.ApplicantId.HasValue && dto.ApplicantId.Value > 0)
+                // Validate Division existence if provided
+                if (dto.DivisionId.HasValue && dto.DivisionId.Value > 0)
                 {
-                    var applicantExists = await _context.Applicants.AnyAsync(a => a.ApplicantId == dto.ApplicantId.Value && !a.IsDelete);
-                    if (!applicantExists)
-                        return Result.Fail<TestRequestResponseDto>($"Applicant with ID {dto.ApplicantId.Value} does not exist.");
+                    var divisionExists = await _context.Divisions.AnyAsync(d => d.DivisionId == dto.DivisionId.Value && !d.IsDelete);
+                    if (!divisionExists)
+                        return Result.Fail<TestRequestResponseDto>($"Division with ID {dto.DivisionId.Value} does not exist.");
                 }
 
                 // Update relationships
@@ -311,8 +321,8 @@ namespace Qlabs.Services.Implementation
                 entity.LevelId             = dto.LevelId > 0 ? dto.LevelId : null;
 
                 // Customer Details
-                entity.UserBioId           = dto.UserBioId;
-                entity.ApplicantId         = dto.ApplicantId > 0 ? dto.ApplicantId : null;
+                entity.ApplicantBioId      = dto.ApplicantBioId > 0 ? dto.ApplicantBioId : dto.UserBioId;
+                entity.DivisionId          = dto.DivisionId > 0 ? dto.DivisionId : (dto.ApplicantId > 0 ? dto.ApplicantId : null);
                 entity.ContactPersonName   = dto.ContactPersonName;
                 entity.Address             = dto.Address;
                 entity.FmName              = dto.FmName;
@@ -355,10 +365,16 @@ namespace Qlabs.Services.Implementation
                 var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
                 var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
 
+                var applicantResult = entity.ApplicantBioId > 0
+                    ? await _internalApiService.GetNameByBioIdAsync(entity.ApplicantBioId)
+                    : null;
+
                 return Result.Ok(MapToResponseDto(
                     entity,
                     fabricResult.IsSuccess ? fabricResult.Value : null,
-                    comboResult.IsSuccess ? comboResult.Value : null));
+                    comboResult.IsSuccess ? comboResult.Value : null,
+                    false,
+                    applicantResult?.Value?.EmpName));
             }
             catch (Exception ex)
             {
@@ -573,7 +589,8 @@ namespace Qlabs.Services.Implementation
             TestRequest entity,
             List<FabricDetailsDto>? fabricDetails,
             OrderComboResponseDto? comboDetails,
-            bool isReportApproved = false)
+            bool isReportApproved = false,
+            string? applicantName = null)
         {
             var header = comboDetails?.JobDetails?.FirstOrDefault();
 
@@ -591,9 +608,12 @@ namespace Qlabs.Services.Implementation
                 LevelName           = entity.Level?.LevelName ?? string.Empty,
 
                 // Customer Details
-                UserBioId           = entity.UserBioId,
-                ApplicantId         = entity.ApplicantId,
-                ApplicantName       = entity.Applicant?.ApplicantName ?? string.Empty,
+                ApplicantBioId      = entity.ApplicantBioId,
+                UserBioId           = entity.ApplicantBioId,
+                ApplicantName       = applicantName,
+                DivisionId          = entity.DivisionId,
+                DivisionHeadName    = entity.Division?.Name,
+                DivisionCategory    = entity.Division?.Category.ToString(),
                 ContactPersonName   = entity.ContactPersonName,
                 Address             = entity.Address,
                 FmName              = entity.FmName,
