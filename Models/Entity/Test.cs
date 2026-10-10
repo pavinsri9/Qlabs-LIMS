@@ -1,4 +1,5 @@
 using Qlabs.Models.Common;
+using Qlabs.Models.Enums;
 using Testing_Module.Models.Entity;
 
 namespace Qlabs.Models.Entity
@@ -17,5 +18,11 @@ namespace Qlabs.Models.Entity
         /// </summary>
         public int? ReportTemplateId { get; set; }
         public virtual ReportTemplate? ReportTemplate { get; set; }
+
+        /// <summary>
+        /// Optional category (Physical Test = 1, Colour fastness Test = 2)
+        /// Nullable.
+        /// </summary>
+        public TestCategory? CategoryId { get; set; }
     }
 }

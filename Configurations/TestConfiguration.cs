@@ -25,6 +25,9 @@ namespace Qlabs.Configurations
             builder.Property(t => t.IsActive)
                 .HasDefaultValue(true);
 
+            builder.Property(t => t.CategoryId)
+                .IsRequired(false);
+
             // Many Tests can share one ReportTemplate (many-to-one).
             // Deleting a ReportTemplate NULLs this FK rather than cascading.
             builder.HasOne(t => t.ReportTemplate)

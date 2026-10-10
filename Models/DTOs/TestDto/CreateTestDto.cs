@@ -1,3 +1,5 @@
+    using Qlabs.Models.Enums;
+
 namespace Qlabs.Models.DTOs.TestDto
 {
     /// <summary>
@@ -13,6 +15,12 @@ namespace Qlabs.Models.DTOs.TestDto
         /// Optionally assign a ReportTemplate at creation time.
         /// </summary>
         public int? ReportTemplateId { get; set; }
+
+        /// <summary>
+        /// Optional category (Physical Test = 1, Colour fastness Test = 2). Nullable.
+        /// </summary>
+        public TestCategory? CategoryId { get; set; }
+
         public bool IsActive { get; set; } = true;
     }
 }

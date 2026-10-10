@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Qlabs.API.Data;
 using Qlabs.Models.DTOs.TestDto;
 using Qlabs.Models.Entity;
+using Qlabs.Models.Enums;
 using Qlabs.Repositories.Interface;
 
 namespace Qlabs.Repositories.Implementation
@@ -14,7 +15,7 @@ namespace Qlabs.Repositories.Implementation
     public class TestRepository : ITestRepository
     {
         private readonly AppDbContext _context;
-
+ 
         public TestRepository(AppDbContext context)
         {
             _context = context;
@@ -174,6 +175,13 @@ namespace Qlabs.Repositories.Implementation
                 Remarks            = entity.Remarks,
                 ReportTemplateId   = entity.ReportTemplateId,
                 ReportTemplateName = entity.ReportTemplate?.Name,
+                CategoryId         = (int?)entity.CategoryId,
+                CategoryName       = entity.CategoryId switch
+                {
+                    TestCategory.PhysicalTest => "Physical Test",
+                    TestCategory.ColourFastnessTest => "Colour fastness Test",
+                    _ => null
+                },
                 IsActive           = entity.IsActive
             };
     }

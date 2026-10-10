@@ -45,6 +45,7 @@ namespace Qlabs.Services.Implementation
                     TestName         = dto.TestName,
                     Remarks          = dto.Remarks?.Trim(),
                     ReportTemplateId = dto.ReportTemplateId,
+                    CategoryId       = dto.CategoryId,
                     IsActive         = dto.IsActive,
                     CreatedBy        = userBioId,
                     CreatedDate      = DateTime.UtcNow,
@@ -148,6 +149,7 @@ namespace Qlabs.Services.Implementation
                 entity.TestName         = dto.TestName.Trim();
                 entity.Remarks          = dto.Remarks?.Trim();
                 entity.ReportTemplateId = dto.ReportTemplateId;
+                entity.CategoryId       = dto.CategoryId;
                 if (dto.IsActive.HasValue)
                     entity.IsActive = dto.IsActive.Value;
                 entity.UpdatedBy        = userBioId;
