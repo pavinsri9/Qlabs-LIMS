@@ -35,8 +35,6 @@ namespace Qlabs.Configurations
                 .IsRequired()
                 .HasMaxLength(250);
 
-            builder.Property(tr => tr.Brand)
-                .HasMaxLength(250);
 
             builder.Property(tr => tr.EndUse)
                 .HasMaxLength(250);
@@ -50,8 +48,6 @@ namespace Qlabs.Configurations
             builder.Property(tr => tr.Size)
                 .HasMaxLength(250);
 
-            builder.Property(tr => tr.BuyingOffice)
-                .HasMaxLength(250);
 
             builder.Property(tr => tr.Lot)
                 .HasMaxLength(250);
@@ -62,14 +58,29 @@ namespace Qlabs.Configurations
             builder.Property(tr => tr.Others)
                 .HasMaxLength(500);
 
-            builder.Property(tr => tr.PrintType)
-                .HasMaxLength(250);
-
             builder.Property(tr => tr.PrintColor)
                 .HasMaxLength(250);
 
-            builder.Property(tr => tr.FusingSpecification)
+            builder.Property(tr => tr.SampleColor)
                 .HasMaxLength(500);
+
+            builder.Property(tr => tr.SampleDescription)
+                .HasMaxLength(500);
+
+            builder.Property(tr => tr.WashLaunderingTemperature)
+                .HasMaxLength(100);
+
+            builder.Property(tr => tr.FusingTemperature)
+                .HasMaxLength(100);
+
+            builder.Property(tr => tr.FusingDuration)
+                .HasMaxLength(100);
+
+            builder.Property(tr => tr.FusingPressure)
+                .HasMaxLength(100);
+
+            builder.Property(tr => tr.FusingMachineNo)
+                .HasMaxLength(100);
 
             // Customer Details
             builder.Ignore(tr => tr.UserBioId);
@@ -89,8 +100,6 @@ namespace Qlabs.Configurations
             builder.Property(tr => tr.IsSampleReturn)
                 .HasDefaultValue(false);
 
-            builder.Property(tr => tr.GarmentCareValue)
-                .HasMaxLength(500);
 
             // Relationships
             builder.HasOne(tr => tr.Division)
@@ -113,6 +122,24 @@ namespace Qlabs.Configurations
                 .HasForeignKey(tr => tr.LevelId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            builder.HasOne(tr => tr.TestStage)
+                .WithMany()
+                .HasForeignKey(tr => tr.TestStageId)
+                .IsRequired()
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(tr => tr.PrintTypeNav)
+                .WithMany()
+                .HasForeignKey(tr => tr.PrintTypeId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            builder.HasOne(tr => tr.ReferenceTestRequest)
+                .WithMany()
+                .HasForeignKey(tr => tr.ReferenceTestRequestId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull);
+
             builder.HasMany(tr => tr.WashCares)
                 .WithMany();
 
@@ -120,9 +147,6 @@ namespace Qlabs.Configurations
                 .WithMany();
 
             builder.HasMany(tr => tr.CustomerReviews)
-                .WithMany();
-
-            builder.HasMany(tr => tr.ColorFastnesses)
                 .WithMany();
         }
     }

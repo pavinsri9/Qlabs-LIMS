@@ -164,7 +164,7 @@ namespace Qlabs.Services.Implementation
                 {
                     Kind      = "Request",
                     Reference = r.BarCode.Length > 0 ? r.BarCode : $"REQ-{r.TestRequestId}",
-                    Detail    = r.Division?.Name ?? r.ContactPersonName ?? r.Brand ?? "—",
+                    Detail    = r.Division?.Name ?? r.ContactPersonName ?? "—",
                     Status    = r.Status.ToString(),
                     Date      = (r.UpdateDate ?? r.CreatedDate ?? DateTime.UtcNow)
                                     .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),

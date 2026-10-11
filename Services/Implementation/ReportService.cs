@@ -301,7 +301,7 @@ namespace Testing_Module.Services.Implementation
                     matchedFabric?.FabricFullName,
                     matchedFabric?.Yarn ?? matchedFabric?.FabricYarn,
                     matchedFabric?.Ratio,
-                    testRequest.PrintType,
+                    testRequest.PrintTypeNav?.PrintTyp,
                     testRequest.WashCares.Select(w => new ReportWashCareDto(
                         w.GroupId,
                         w.WashCareInstructionId,
@@ -880,7 +880,7 @@ namespace Testing_Module.Services.Implementation
                     r.UpdateDate,
                     r.TestRequest?.ServiceTime,
                     r.TestRequest != null ? (r.TestRequest.ServiceTime == 1 ? "express" : r.TestRequest.ServiceTime == 2 ? "emergency" : "regular") : "regular",
-                    !string.IsNullOrWhiteSpace(r.TestRequest?.BuyingOffice) ? r.TestRequest.BuyingOffice : (!string.IsNullOrWhiteSpace(r.TestRequest?.Brand) ? r.TestRequest.Brand : null)
+                    null
                 )).ToList();
 
                 return Result.Ok(list);

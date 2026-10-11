@@ -52,6 +52,9 @@ namespace Qlabs.Repositories.Implementation
                     TestStandardId   = x.TestStandardId,
                     TestStandardName = x.TestStandard != null ? x.TestStandard.TestStandardName : null,
 
+                    TestStageId      = x.TestStageId,
+                    TestStageName    = x.TestStage != null ? x.TestStage.Name : null,
+
                     LevelId          = x.LevelId,
                     LevelName        = x.Level != null ? x.Level.LevelName : null,
 
@@ -68,10 +71,19 @@ namespace Qlabs.Repositories.Implementation
                     JobNoId          = x.JobNoId,
                     FabricId         = x.FabricId,
                     JobNo            = x.JobNo,
-                    Brand            = x.Brand,
                     EndUse           = x.EndUse,
-                    BuyingOffice     = x.BuyingOffice,
                     Destination      = x.Destination,
+                    PrintTypeId      = x.PrintTypeId,
+                    PrintTypeName    = x.PrintTypeNav != null ? x.PrintTypeNav.PrintTyp : null,
+                    SampleColor      = x.SampleColor,
+                    SampleDescription = x.SampleDescription,
+
+                    NumberOfWashes   = x.NumberOfWashes,
+                    WashLaunderingTemperature = x.WashLaunderingTemperature,
+                    FusingTemperature = x.FusingTemperature,
+                    FusingDuration   = x.FusingDuration,
+                    FusingPressure   = x.FusingPressure,
+                    FusingMachineNo  = x.FusingMachineNo,
 
                     ServiceTime      = x.ServiceTime,
                     RequireDate      = x.RequireDate,
@@ -113,11 +125,12 @@ namespace Qlabs.Repositories.Implementation
                 .Include(x => x.Division)
                 .Include(x => x.SampleType)
                 .Include(x => x.TestStandard)
+                .Include(x => x.TestStage)
                 .Include(x => x.Level)
+                .Include(x => x.PrintTypeNav)
                 .Include(x => x.WashCares)
                 .Include(x => x.Tests)
                 .Include(x => x.CustomerReviews)
-                .Include(x => x.ColorFastnesses)
                 .AsNoTracking()
                 .AsSplitQuery()
                 .ToListAsync();
@@ -130,11 +143,13 @@ namespace Qlabs.Repositories.Implementation
                 .Include(x => x.Division)
                 .Include(x => x.SampleType)
                 .Include(x => x.TestStandard)
+                .Include(x => x.TestStage)
                 .Include(x => x.Level)
+                .Include(x => x.PrintTypeNav)
+                .Include(x => x.ReferenceTestRequest)
                 .Include(x => x.WashCares)
                 .Include(x => x.Tests)
                 .Include(x => x.CustomerReviews)
-                .Include(x => x.ColorFastnesses)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync();
         }

@@ -9,6 +9,7 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public TestRequestStatus Status { get; set; }
         public int SampleTypeId { get; set; }
         public int TestStandardId { get; set; }
+        public int TestStageId { get; set; }
         public int? LevelId { get; set; }
         public string? BarCode { get; set; }
 
@@ -36,29 +37,35 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string JobNoId { get; set; } = string.Empty;
         public int FabricId { get; set; }
         public string JobNo { get; set; } = string.Empty;
-        public string? Brand { get; set; }
         public string? EndUse { get; set; }
         public string? Counts { get; set; }
         public string? Dia { get; set; }
         public string? Size { get; set; }
-        public string? BuyingOffice { get; set; }
         public string? Lot { get; set; }
         public string? Destination { get; set; }
         public string? Others { get; set; }
-        public string? PrintType { get; set; }
+        public int? PrintTypeId { get; set; }       // nullable FK to PrintType master
         public string? PrintColor { get; set; }
-        public string? FusingSpecification { get; set; }
-        public int? GarmentCareId { get; set; }
-        public string? GarmentCareValue { get; set; }
+        public string? SampleColor { get; set; }        // new — stored from combos API selection
+        public string? SampleDescription { get; set; }  // new — stored from fabricFullName
         public int ServiceTime { get; set; }
         public DateOnly RequireDate { get; set; }
         public TimeOnly RequireTime { get; set; }
         public bool IsSampleReturn { get; set; } = false;
         public int ReceivedUserBioId { get; set; }
 
+        public int? NumberOfWashes { get; set; }
+        public string? WashLaunderingTemperature { get; set; }
+        public string? FusingTemperature { get; set; }
+        public string? FusingDuration { get; set; }
+        public string? FusingPressure { get; set; }
+        public string? FusingMachineNo { get; set; }
+
         public List<int> WashCareIds { get; set; } = new List<int>();
         public List<int> TestIds { get; set; } = new List<int>();
         public List<int> CustomerReviewIds { get; set; } = new List<int>();
-        public List<int> ColorFastnessIds { get; set; } = new List<int>();
+
+        // Lineage / Reference tracking
+        public int? ReferenceTestRequestId { get; set; }
     }
 }

@@ -6,7 +6,6 @@ using FluentResults;
 using Microsoft.EntityFrameworkCore;
 using Qlabs.API.Data;
 using Qlabs.Models.DTOs;
-using Qlabs.Models.DTOs.ColorFastnessDto;
 using Qlabs.Models.DTOs.CustomerReviewDto;
 using Qlabs.Models.DTOs.TestDto;
 using Qlabs.Models.DTOs.TestRequestDto;
@@ -86,10 +85,6 @@ namespace Qlabs.Services.Implementation
                     .Where(cr => dto.CustomerReviewIds.Contains(cr.CustomerReviewId) && !cr.IsDelete)
                     .ToListAsync();
 
-                var colorFastnesses = await _context.ColorFastnesses
-                    .Where(cf => dto.ColorFastnessIds.Contains(cf.ColorFastnessId) && !cf.IsDelete)
-                    .ToListAsync();
-
                 var barCode = await GenerateBarCodeAsync();
                 var testReportNo = await GenerateTestReportNoAsync();
 
@@ -100,6 +95,7 @@ namespace Qlabs.Services.Implementation
                     TestReportNo        = testReportNo,
                     SampleTypeId        = dto.SampleTypeId,
                     TestStandardId      = dto.TestStandardId,
+                    TestStageId         = dto.TestStageId,
                     LevelId             = dto.LevelId > 0 ? dto.LevelId : null,
 
                     // Customer Details
@@ -110,25 +106,21 @@ namespace Qlabs.Services.Implementation
                     FmName              = dto.FmName,
                     Email               = dto.Email,
                     ContactNumber       = dto.ContactNumber,
-                    GarmentCareId       = dto.GarmentCareId,
-                    GarmentCareValue    = dto.GarmentCareValue,
-
                     JobId               = dto.JobId,
                     JobNoId             = dto.JobNoId ?? string.Empty,
                     FabricId            = dto.FabricId,
                     JobNo               = dto.JobNo.Trim(),
-                    Brand               = dto.Brand,
                     EndUse              = dto.EndUse,
                     Counts              = dto.Counts,
                     Dia                 = dto.Dia,
                     Size                = dto.Size,
-                    BuyingOffice        = dto.BuyingOffice,
                     Lot                 = dto.Lot,
                     Destination         = dto.Destination,
                     Others              = dto.Others,
-                    PrintType           = dto.PrintType,
+                    PrintTypeId         = dto.PrintTypeId,
                     PrintColor          = dto.PrintColor,
-                    FusingSpecification  = dto.FusingSpecification,
+                    SampleColor         = dto.SampleColor,
+                    SampleDescription   = dto.SampleDescription,
                     ServiceTime         = dto.ServiceTime,
                     RequireDate         = dto.RequireDate,
                     RequireTime         = dto.RequireTime,
@@ -138,10 +130,16 @@ namespace Qlabs.Services.Implementation
                     CreatedBy           = userBioId,
                     CreatedDate         = DateTime.UtcNow,
                     IsDelete            = false,
+                    NumberOfWashes      = dto.NumberOfWashes,
+                    WashLaunderingTemperature = dto.WashLaunderingTemperature,
+                    FusingTemperature   = dto.FusingTemperature,
+                    FusingDuration      = dto.FusingDuration,
+                    FusingPressure      = dto.FusingPressure,
+                    FusingMachineNo     = dto.FusingMachineNo,
+                    ReferenceTestRequestId = dto.ReferenceTestRequestId,
                     WashCares           = washCares,
                     Tests               = tests,
-                    CustomerReviews     = customerReviews,
-                    ColorFastnesses     = colorFastnesses
+                    CustomerReviews     = customerReviews
                 };
 
                 var createResult = await _repository.CreateAsync(entity);
@@ -306,18 +304,10 @@ namespace Qlabs.Services.Implementation
                     .ToListAsync();
                 foreach (var cr in customerReviews) entity.CustomerReviews.Add(cr);
 
-                entity.ColorFastnesses.Clear();
-                var colorFastnesses = await _context.ColorFastnesses
-                    .Where(cf => dto.ColorFastnessIds.Contains(cf.ColorFastnessId) && !cf.IsDelete)
-                    .ToListAsync();
-                foreach (var cf in colorFastnesses) entity.ColorFastnesses.Add(cf);
-
-                if (!string.IsNullOrWhiteSpace(dto.BarCode))
-                    entity.BarCode         = dto.BarCode.Trim();
-
                 entity.Status              = dto.Status;
                 entity.SampleTypeId        = dto.SampleTypeId;
                 entity.TestStandardId      = dto.TestStandardId;
+                entity.TestStageId         = dto.TestStageId;
                 entity.LevelId             = dto.LevelId > 0 ? dto.LevelId : null;
 
                 // Customer Details
@@ -328,30 +318,33 @@ namespace Qlabs.Services.Implementation
                 entity.FmName              = dto.FmName;
                 entity.Email               = dto.Email;
                 entity.ContactNumber       = dto.ContactNumber;
-                entity.GarmentCareId       = dto.GarmentCareId;
-                entity.GarmentCareValue    = dto.GarmentCareValue;
-
                 entity.JobId               = dto.JobId;
                 entity.JobNoId             = dto.JobNoId ?? string.Empty;
                 entity.FabricId            = dto.FabricId;
                 entity.JobNo               = dto.JobNo.Trim();
-                entity.Brand               = dto.Brand;
                 entity.EndUse              = dto.EndUse;
                 entity.Counts              = dto.Counts;
                 entity.Dia                 = dto.Dia;
                 entity.Size                = dto.Size;
-                entity.BuyingOffice        = dto.BuyingOffice;
                 entity.Lot                 = dto.Lot;
                 entity.Destination         = dto.Destination;
                 entity.Others              = dto.Others;
-                entity.PrintType           = dto.PrintType;
+                entity.PrintTypeId         = dto.PrintTypeId;
                 entity.PrintColor          = dto.PrintColor;
-                entity.FusingSpecification  = dto.FusingSpecification;
+                entity.SampleColor         = dto.SampleColor;
+                entity.SampleDescription   = dto.SampleDescription;
                 entity.ServiceTime         = dto.ServiceTime;
                 entity.RequireDate         = dto.RequireDate;
                 entity.RequireTime         = dto.RequireTime;
                 entity.IsSampleReturn      = dto.IsSampleReturn;
                 entity.ReceivedUserBioId   = dto.ReceivedUserBioId;
+                entity.NumberOfWashes      = dto.NumberOfWashes;
+                entity.WashLaunderingTemperature = dto.WashLaunderingTemperature;
+                entity.FusingTemperature   = dto.FusingTemperature;
+                entity.FusingDuration      = dto.FusingDuration;
+                entity.FusingPressure      = dto.FusingPressure;
+                entity.FusingMachineNo     = dto.FusingMachineNo;
+                entity.ReferenceTestRequestId = dto.ReferenceTestRequestId;
                 entity.UpdatedBy           = userBioId;
                 entity.UpdateDate          = DateTime.UtcNow;
 
@@ -604,6 +597,8 @@ namespace Qlabs.Services.Implementation
                 SampleTypeName       = entity.SampleType?.SampleName ?? string.Empty,
                 TestStandardId       = entity.TestStandardId,
                 TestStandardName     = entity.TestStandard?.TestStandardName ?? string.Empty,
+                TestStageId          = entity.TestStageId,
+                TestStageName        = entity.TestStage?.Name ?? string.Empty,
                 LevelId             = entity.LevelId,
                 LevelName           = entity.Level?.LevelName ?? string.Empty,
 
@@ -619,19 +614,14 @@ namespace Qlabs.Services.Implementation
                 FmName              = entity.FmName,
                 Email               = entity.Email,
                 ContactNumber       = entity.ContactNumber,
-                GarmentCareId       = entity.GarmentCareId,
-                GarmentCareValue    = entity.GarmentCareValue,
-
                 JobId               = entity.JobId,
                 JobNoId             = entity.JobNoId,
                 FabricId            = entity.FabricId,
                 JobNo                = entity.JobNo,
-                Brand                = entity.Brand,
                 EndUse               = entity.EndUse,
                 Counts               = entity.Counts,
                 Dia                  = entity.Dia,
                 Size                 = entity.Size,
-                BuyingOffice         = entity.BuyingOffice,
                 Lot                  = entity.Lot,
                 Destination          = entity.Destination,
                 Others               = entity.Others,
@@ -642,10 +632,19 @@ namespace Qlabs.Services.Implementation
                 ReceivedUserBioId   = entity.ReceivedUserBioId,
                 ReceivedDate         = entity.ReceivedDate,
 
+                NumberOfWashes       = entity.NumberOfWashes,
+                WashLaunderingTemperature = entity.WashLaunderingTemperature,
+                FusingTemperature    = entity.FusingTemperature,
+                FusingDuration       = entity.FusingDuration,
+                FusingPressure       = entity.FusingPressure,
+                FusingMachineNo      = entity.FusingMachineNo,
+
                 // DB-stored fields
-                PrintType           = entity.PrintType,
+                PrintTypeId         = entity.PrintTypeId,
+                PrintTypeName       = entity.PrintTypeNav?.PrintTyp,
                 PrintColor          = entity.PrintColor,
-                FusingSpecification = entity.FusingSpecification,
+                SampleColor         = entity.SampleColor,
+                SampleDescription   = entity.SampleDescription,
 
                 // Combined Internal API Objects
                 FabricDetails       = fabricDetails ?? new List<FabricDetailsDto>(),
@@ -655,6 +654,7 @@ namespace Qlabs.Services.Implementation
                 StyleNo             = header?.StyleNo,
                 Buyer               = header?.Buyer,
                 AgeGroup            = header?.AgeGroup,
+                OrderNo             = header?.OrderNo,
 
                 // Relationships
                 WashCares = entity.WashCares.Select(w => new WashCareInstructionResponseDto
@@ -666,9 +666,11 @@ namespace Qlabs.Services.Implementation
 
                 Tests = entity.Tests.Select(t => new TestResponseDto
                 {
-                    Id       = t.Id,
-                    TestName = t.TestName,
-                    Remarks  = t.Remarks
+                    Id           = t.Id,
+                    TestName     = t.TestName,
+                    Remarks      = t.Remarks,
+                    CategoryId   = (int?)t.CategoryId,
+                    CategoryName = t.CategoryId == TestCategory.PhysicalTest ? "Physical Test" : (t.CategoryId == TestCategory.ColourFastnessTest ? "Colour Fastness Test" : null)
                 }).ToList(),
 
                 CustomerReviews = entity.CustomerReviews.Select(cr => new CustomerReviewResponseDto
@@ -678,11 +680,9 @@ namespace Qlabs.Services.Implementation
                     IsActive         = cr.IsActive
                 }).ToList(),
 
-                ColorFastnesses = entity.ColorFastnesses.Select(cf => new ColorFastnessResponseDto
-                {
-                    ColorFastnessId   = cf.ColorFastnessId,
-                    ColorFastnessName = cf.ColorFastnessName
-                }).ToList(),
+                // Lineage / Reference tracking
+                ReferenceTestRequestId = entity.ReferenceTestRequestId,
+                ReferenceTestReportNo  = entity.ReferenceTestRequest?.TestReportNo,
 
                 // Report Status Indicator
                 IsReportApproved = isReportApproved

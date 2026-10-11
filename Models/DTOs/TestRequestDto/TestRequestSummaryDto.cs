@@ -23,6 +23,9 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public int TestStandardId { get; set; }
         public string? TestStandardName { get; set; }
 
+        public int TestStageId { get; set; }
+        public string? TestStageName { get; set; }
+
         public int? LevelId { get; set; }
         public string? LevelName { get; set; }
 
@@ -58,10 +61,19 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string JobNoId { get; set; } = string.Empty;
         public int FabricId { get; set; }
         public string JobNo { get; set; } = string.Empty;
-        public string? Brand { get; set; }
         public string? EndUse { get; set; }
-        public string? BuyingOffice { get; set; }
         public string? Destination { get; set; }
+        public int? PrintTypeId { get; set; }
+        public string? PrintTypeName { get; set; }
+        public string? SampleColor { get; set; }
+        public string? SampleDescription { get; set; }
+
+        public int? NumberOfWashes { get; set; }
+        public string? WashLaunderingTemperature { get; set; }
+        public string? FusingTemperature { get; set; }
+        public string? FusingDuration { get; set; }
+        public string? FusingPressure { get; set; }
+        public string? FusingMachineNo { get; set; }
 
         // --- Service Info ---
         public int ServiceTime { get; set; }

@@ -18,6 +18,9 @@ namespace Qlabs.Models.Entity
         public int TestStandardId { get; set; }
         public virtual TestStandard? TestStandard { get; set; }
 
+        public int TestStageId { get; set; }
+        public virtual TestStage? TestStage { get; set; }
+
         public int? LevelId { get; set; }
         public virtual Level? Level { get; set; }
 
@@ -46,20 +49,18 @@ namespace Qlabs.Models.Entity
         public string JobNoId { get; set; } = string.Empty;
         public int FabricId { get; set; }
         public string JobNo { get; set; } = string.Empty;
-        public string? Brand { get; set; }
         public string? EndUse { get; set; }
         public string? Counts { get; set; } = string.Empty;
         public string? Dia { get; set; } = string.Empty;
         public string? Size { get; set; } = string.Empty;
-        public string? BuyingOffice { get; set; } = string.Empty;
         public string? Lot { get; set; } = string.Empty;
         public string? Destination { get; set; } = string.Empty;
         public string? Others { get; set; }
-        public string? PrintType { get; set; }
+        public int? PrintTypeId { get; set; }
+        public virtual PrintType? PrintTypeNav { get; set; }
         public string? PrintColor { get; set; }
-        public string? FusingSpecification { get; set; }
-        public int? GarmentCareId { get; set; }   
-        public string? GarmentCareValue { get; set; } = string.Empty;
+        public string? SampleColor { get; set; }
+        public string? SampleDescription { get; set; }
         //Test urgent status//
         public int ServiceTime { get; set; }        
         public DateOnly RequireDate { get; set; } 
@@ -69,10 +70,23 @@ namespace Qlabs.Models.Entity
         public int ReceivedUserBioId { get; set; }
         public DateTime ReceivedDate { get; set; } = DateTime.UtcNow;
 
+        // --- Testing Specifications ---
+        public int? NumberOfWashes { get; set; }
+        public string? WashLaunderingTemperature { get; set; }
+
+        // --- Fusing Specification ---
+        public string? FusingTemperature { get; set; }
+        public string? FusingDuration { get; set; }
+        public string? FusingPressure { get; set; }
+        public string? FusingMachineNo { get; set; }
+
+        // --- Lineage / Clone Tracking ---
+        public int? ReferenceTestRequestId { get; set; }
+        public virtual TestRequest? ReferenceTestRequest { get; set; }
+
         // --- MASTER DATA RELATIONSHIPS ---
         public virtual ICollection<WashCareInstruction> WashCares { get; set; } = new List<WashCareInstruction>();
         public virtual ICollection<Test> Tests { get; set; } = new List<Test>();
-        public virtual ICollection<CustomerReview> CustomerReviews { get; set; } = new List<CustomerReview>();   
-        public virtual ICollection<ColorFastness> ColorFastnesses { get; set; } = new List<ColorFastness>();
+        public virtual ICollection<CustomerReview> CustomerReviews { get; set; } = new List<CustomerReview>();
     }
 }

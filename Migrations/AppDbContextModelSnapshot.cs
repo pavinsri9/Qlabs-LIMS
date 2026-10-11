@@ -22,21 +22,6 @@ namespace Qlabs.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("ColorFastnessTestRequest", b =>
-                {
-                    b.Property<int>("ColorFastnessesColorFastnessId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("TestRequestId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("ColorFastnessesColorFastnessId", "TestRequestId");
-
-                    b.HasIndex("TestRequestId");
-
-                    b.ToTable("ColorFastnessTestRequest");
-                });
-
             modelBuilder.Entity("CustomerReviewTestRequest", b =>
                 {
                     b.Property<int>("CustomerReviewsCustomerReviewId")
@@ -749,14 +734,6 @@ namespace Qlabs.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<string>("Brand")
-                        .HasMaxLength(250)
-                        .HasColumnType("character varying(250)");
-
-                    b.Property<string>("BuyingOffice")
-                        .HasMaxLength(250)
-                        .HasColumnType("character varying(250)");
-
                     b.Property<long?>("ContactNumber")
                         .HasColumnType("bigint");
 
@@ -800,16 +777,21 @@ namespace Qlabs.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<string>("FusingSpecification")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                    b.Property<string>("FusingDuration")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
-                    b.Property<int?>("GarmentCareId")
-                        .HasColumnType("integer");
+                    b.Property<string>("FusingMachineNo")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
-                    b.Property<string>("GarmentCareValue")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                    b.Property<string>("FusingPressure")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("FusingTemperature")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<bool>("IsDelete")
                         .ValueGeneratedOnAdd()
@@ -841,6 +823,9 @@ namespace Qlabs.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)");
 
+                    b.Property<int?>("NumberOfWashes")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Others")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -849,9 +834,8 @@ namespace Qlabs.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)");
 
-                    b.Property<string>("PrintType")
-                        .HasMaxLength(250)
-                        .HasColumnType("character varying(250)");
+                    b.Property<int?>("PrintTypeId")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime>("ReceivedDate")
                         .HasColumnType("timestamp with time zone");
@@ -859,11 +843,22 @@ namespace Qlabs.Migrations
                     b.Property<int>("ReceivedUserBioId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("ReferenceTestRequestId")
+                        .HasColumnType("integer");
+
                     b.Property<DateOnly>("RequireDate")
                         .HasColumnType("date");
 
                     b.Property<TimeOnly>("RequireTime")
                         .HasColumnType("time without time zone");
+
+                    b.Property<string>("SampleColor")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("SampleDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<int>("SampleTypeId")
                         .HasColumnType("integer");
@@ -883,6 +878,9 @@ namespace Qlabs.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<int>("TestStageId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("TestStandardId")
                         .HasColumnType("integer");
 
@@ -892,13 +890,23 @@ namespace Qlabs.Migrations
                     b.Property<int?>("UpdatedBy")
                         .HasColumnType("integer");
 
+                    b.Property<string>("WashLaunderingTemperature")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.HasKey("TestRequestId");
 
                     b.HasIndex("DivisionId");
 
                     b.HasIndex("LevelId");
 
+                    b.HasIndex("PrintTypeId");
+
+                    b.HasIndex("ReferenceTestRequestId");
+
                     b.HasIndex("SampleTypeId");
+
+                    b.HasIndex("TestStageId");
 
                     b.HasIndex("TestStandardId");
 
@@ -1598,21 +1606,6 @@ namespace Qlabs.Migrations
                     b.ToTable("TestReportSections", (string)null);
                 });
 
-            modelBuilder.Entity("ColorFastnessTestRequest", b =>
-                {
-                    b.HasOne("Qlabs.Models.Entity.ColorFastness", null)
-                        .WithMany()
-                        .HasForeignKey("ColorFastnessesColorFastnessId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Qlabs.Models.Entity.TestRequest", null)
-                        .WithMany()
-                        .HasForeignKey("TestRequestId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("CustomerReviewTestRequest", b =>
                 {
                     b.HasOne("Qlabs.Models.Entity.CustomerReview", null)
@@ -1736,9 +1729,25 @@ namespace Qlabs.Migrations
                         .HasForeignKey("LevelId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Qlabs.Models.Entity.PrintType", "PrintTypeNav")
+                        .WithMany()
+                        .HasForeignKey("PrintTypeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Qlabs.Models.Entity.TestRequest", "ReferenceTestRequest")
+                        .WithMany()
+                        .HasForeignKey("ReferenceTestRequestId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Qlabs.Models.Entity.SampleType", "SampleType")
                         .WithMany()
                         .HasForeignKey("SampleTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Qlabs.Models.Entity.TestStage", "TestStage")
+                        .WithMany()
+                        .HasForeignKey("TestStageId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1752,7 +1761,13 @@ namespace Qlabs.Migrations
 
                     b.Navigation("Level");
 
+                    b.Navigation("PrintTypeNav");
+
+                    b.Navigation("ReferenceTestRequest");
+
                     b.Navigation("SampleType");
+
+                    b.Navigation("TestStage");
 
                     b.Navigation("TestStandard");
                 });

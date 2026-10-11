@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Qlabs.Models.DTOs.ColorFastnessDto;
 using Qlabs.Models.DTOs.CustomerReviewDto;
 using Qlabs.Models.DTOs.TestDto;
 using Qlabs.Models.DTOs.WashCareInstructionDto;
@@ -19,6 +18,8 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string SampleTypeName { get; set; } = string.Empty;
         public int TestStandardId { get; set; }
         public string TestStandardName { get; set; } = string.Empty;
+        public int TestStageId { get; set; }
+        public string? TestStageName { get; set; }
         public int? LevelId { get; set; }
         public string? LevelName { get; set; } = string.Empty;
 
@@ -51,26 +52,31 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string JobNoId { get; set; } = string.Empty;
         public int FabricId { get; set; }
         public string JobNo { get; set; } = string.Empty;
-        public string? Brand { get; set; }
         public string? EndUse { get; set; }
         public string? Counts { get; set; }
         public string? Dia { get; set; }
         public string? Size { get; set; }
-        public string? BuyingOffice { get; set; }
         public string? Lot { get; set; }
         public string? Destination { get; set; }
         public string? Others { get; set; }
-        public string? PrintType { get; set; }
+        public int? PrintTypeId { get; set; }
+        public string? PrintTypeName { get; set; }   // resolved from nav property
         public string? PrintColor { get; set; }
-        public string? FusingSpecification { get; set; }
-        public int? GarmentCareId { get; set; }
-        public string? GarmentCareValue { get; set; }
+        public string? SampleColor { get; set; }        // new — from combos API
+        public string? SampleDescription { get; set; }  // new — from fabricFullName
         public int ServiceTime { get; set; }
         public DateOnly RequireDate { get; set; }
         public TimeOnly RequireTime { get; set; }
         public bool IsSampleReturn { get; set; }
         public int ReceivedUserBioId { get; set; }
         public DateTime ReceivedDate { get; set; }
+
+        public int? NumberOfWashes { get; set; }
+        public string? WashLaunderingTemperature { get; set; }
+        public string? FusingTemperature { get; set; }
+        public string? FusingDuration { get; set; }
+        public string? FusingPressure { get; set; }
+        public string? FusingMachineNo { get; set; }
 
         // --- Combined Internal API Responses ---
         public List<FabricDetailsDto> FabricDetails { get; set; } = new List<FabricDetailsDto>();
@@ -80,12 +86,16 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string? StyleNo { get; set; }
         public string? Buyer { get; set; }
         public string? AgeGroup { get; set; }
+        public string? OrderNo { get; set; }
 
         // --- Master Data Relationships ---
         public List<WashCareInstructionResponseDto> WashCares { get; set; } = new List<WashCareInstructionResponseDto>();
         public List<TestResponseDto> Tests { get; set; } = new List<TestResponseDto>();
         public List<CustomerReviewResponseDto> CustomerReviews { get; set; } = new List<CustomerReviewResponseDto>();
-        public List<ColorFastnessResponseDto> ColorFastnesses { get; set; } = new List<ColorFastnessResponseDto>();
+
+        // --- Lineage / Clone Tracking ---
+        public int? ReferenceTestRequestId { get; set; }
+        public string? ReferenceTestReportNo { get; set; }
 
         // --- Report Status Indicator ---
         public bool IsReportApproved { get; set; }
