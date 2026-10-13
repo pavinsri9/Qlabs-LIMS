@@ -78,6 +78,22 @@ namespace Testing_Module.Controllers
             return Ok(result.Value);
         }
 
+        // PATCH api/test-reports/{id}/check
+        [HttpPatch("{id:int}/check")]
+        [RequirePermission("TEST_RESULT", "CHECK")]
+        public async Task<IActionResult> CheckReport(int id, [FromBody] CheckTestReportDto? dto = null)
+        {
+            var result = await _reportService.CheckReportAsync(id, dto, CurrentUserBioId);
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(new
+            {
+                Message = "Successfully checked test report",
+                Data = result.Value
+            });
+        }
+
         // PATCH api/test-reports/{id}/approve
         [HttpPatch("{id:int}/approve")]
         [RequirePermission("TEST_RESULT", "APPROVE")]

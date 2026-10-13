@@ -62,7 +62,7 @@ namespace Qlabs.Services.Implementation
 
             int totalReports    = reports.Count;
             int draftReports    = reports.Count(r => r.Status == TestReportStatus.Draft);
-            int pendingReports  = reports.Count(r => r.Status == TestReportStatus.Pending);
+            int pendingReports  = reports.Count(r => r.Status == TestReportStatus.PendingChecking || r.Status == TestReportStatus.PendingApproval);
             int approvedReports = reports.Count(r => r.Status == TestReportStatus.Approved);
             int rejectedRep     = reports.Count(r => r.Status == TestReportStatus.Reject);
 
@@ -208,11 +208,12 @@ namespace Qlabs.Services.Implementation
                     var status = rep != null ? rep.Status : TestReportStatus.Draft;
                     string statusText = status switch
                     {
-                        TestReportStatus.Draft    => "In Process",
-                        TestReportStatus.Pending  => "Pending",
-                        TestReportStatus.Approved => "Approved",
-                        TestReportStatus.Reject   => "Rejected",
-                        _                         => "In Process"
+                        TestReportStatus.Draft           => "In Process",
+                        TestReportStatus.PendingChecking => "Pending Checking",
+                        TestReportStatus.PendingApproval => "Pending Approval",
+                        TestReportStatus.Approved        => "Approved",
+                        TestReportStatus.Reject          => "Rejected",
+                        _                                => "In Process"
                     };
 
                     string priorityText = r.ServiceTime switch

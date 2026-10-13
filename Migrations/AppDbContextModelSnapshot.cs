@@ -1485,6 +1485,12 @@ namespace Qlabs.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int?>("CheckedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CheckedDate")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("CreatedBy")
                         .HasColumnType("integer");
 

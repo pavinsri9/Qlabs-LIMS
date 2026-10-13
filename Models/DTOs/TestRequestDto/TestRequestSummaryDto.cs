@@ -83,6 +83,10 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public int ReceivedUserBioId { get; set; }
         public DateTime ReceivedDate { get; set; }
 
+        // --- Reference / Lineage ---
+        public int? ReferenceTestRequestId { get; set; }
+        public string? ReferenceTestReportNo { get; set; }
+
         // --- Report Status ---
         public bool IsReportApproved { get; set; }
     }

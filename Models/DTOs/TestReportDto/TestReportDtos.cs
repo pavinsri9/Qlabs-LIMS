@@ -27,7 +27,11 @@ namespace Testing_Module.Models.DTOs.TestReportDto
     );
 
     public record UpdateTestReportStatusDto(
-        TestReportStatus Status, // 2 = Approved, 3 = Reject
+        TestReportStatus Status, // 1 = PendingChecking, 2 = Approved, 3 = Reject, 4 = PendingApproval
+        string? Remarks = null
+    );
+
+    public record CheckTestReportDto(
         string? Remarks = null
     );
 
@@ -183,6 +187,8 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         ReportSampleDetailsDto SampleDetails,
         ReportTestSummaryDto TestSummary,
         string? CreatedBy,
+        string? CheckedBy,
+        DateTime? CheckedDate,
         string? ApprovedBy,
         DateTime? ApprovedDate,
         string? RejectedBy,
@@ -207,6 +213,8 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? ApplicantName,
         string? JobNo,
         string? CreatedBy,
+        string? CheckedBy,
+        DateTime? CheckedDate,
         string? ApprovedBy,
         DateTime? ApprovedDate,
         string? RejectedBy,

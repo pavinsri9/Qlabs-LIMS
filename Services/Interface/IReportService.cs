@@ -11,6 +11,7 @@ namespace Testing_Module.Services.Interface
         Task<Result<TestReportDetailResponseDto>> GetReportByBarcodeOrRequestIdAsync(string? barCode, int? testRequestId);
         Task<Result<TestReportDetailResponseDto>> SaveOrSubmitReportAsync(CreateOrUpdateTestReportRequestDto dto, int userBioId);
         Task<Result<TestReportDetailResponseDto>> GetReportByIdAsync(int id);
+        Task<Result<TestReportDetailResponseDto>> CheckReportAsync(int id, CheckTestReportDto? dto, int userBioId);
         Task<Result<TestReportDetailResponseDto>> ApproveReportAsync(int id, ApproveTestReportDto? dto, int userBioId);
         Task<Result<TestReportDetailResponseDto>> UpdateReportStatusAsync(int id, UpdateTestReportStatusDto dto, int userBioId);
         Task<Result<TestReportDetailResponseDto>> RejectReportAsync(int id, RejectTestReportDto? dto, int userBioId);

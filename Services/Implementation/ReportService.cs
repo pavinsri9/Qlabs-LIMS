@@ -104,6 +104,7 @@ namespace Testing_Module.Services.Implementation
                 }
 
                 int createdBioId = existingReport?.CreatedBy ?? testRequest.UserBioId;
+                int? checkedBioId = existingReport?.CheckedBy;
                 int? approvedBioId = existingReport?.ApprovedBy;
                 int? rejectedBioId = existingReport?.RejectedBy;
 
@@ -129,8 +130,11 @@ namespace Testing_Module.Services.Implementation
                 var concernsResult = await concernsTask;
                 var addressResult = await concernAddressTask;
 
-                // Resolve CreatedBy, ApprovedBy & RejectedBy sequentially to preserve DbContext thread-safety
+                // Resolve CreatedBy, CheckedBy, ApprovedBy & RejectedBy sequentially to preserve DbContext thread-safety
                 var createdByDisplay = await GetUserNameAndRoleAsync(createdBioId);
+                var checkedByDisplay = checkedBioId.HasValue && checkedBioId.Value > 0
+                    ? await GetUserNameAndRoleAsync(checkedBioId.Value)
+                    : null;
                 var approvedByDisplay = approvedBioId.HasValue && approvedBioId.Value > 0
                     ? await GetUserNameAndRoleAsync(approvedBioId.Value)
                     : null;
@@ -391,6 +395,7 @@ namespace Testing_Module.Services.Implementation
 
                 // Use resolved "Username - RoleName" display strings
                 string? createdByName  = createdByDisplay;
+                string? checkedByName  = checkedByDisplay;
                 string? approvedByName = approvedByDisplay;
                 string? rejectedByName = rejectedByDisplay;
 
@@ -407,6 +412,8 @@ namespace Testing_Module.Services.Implementation
                     sampleDetailsDto,
                     testSummaryDto,
                     createdByName,
+                    checkedByName,
+                    existingReport?.CheckedDate,
                     approvedByName,
                     existingReport?.ApprovedDate,
                     rejectedByName,
@@ -734,6 +741,38 @@ namespace Testing_Module.Services.Implementation
         }
 
         // ------------------------------------------------------------------ //
+        //  CHECK REPORT (Individual Action Workflow - TEST_RESULT:CHECK)
+        // ------------------------------------------------------------------ //
+        public async Task<Result<TestReportDetailResponseDto>> CheckReportAsync(int id, CheckTestReportDto? dto, int userBioId)
+        {
+            try
+            {
+                var report = await _reportRepository.GetByIdAsync(id);
+                if (report == null)
+                    return Result.Fail<TestReportDetailResponseDto>($"Test report with ID {id} was not found.");
+
+                if (report.Status == TestReportStatus.Approved)
+                    return Result.Fail<TestReportDetailResponseDto>("Approved test reports cannot be modified.");
+
+                report.Status       = TestReportStatus.PendingApproval;
+                report.CheckedBy    = userBioId;
+                report.CheckedDate  = DateTime.UtcNow;
+                report.UpdatedBy    = userBioId;
+                report.UpdateDate   = DateTime.UtcNow;
+
+                if (!string.IsNullOrWhiteSpace(dto?.Remarks))
+                    report.Remarks = dto.Remarks;
+
+                await _reportRepository.UpdateAsync(report);
+                return await GetReportByBarcodeAsync(report.BarCode);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<TestReportDetailResponseDto>($"Error checking report: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
         //  APPROVE REPORT (Individual Action Workflow)
         // ------------------------------------------------------------------ //
         public async Task<Result<TestReportDetailResponseDto>> ApproveReportAsync(int id, ApproveTestReportDto? dto, int userBioId)
@@ -776,6 +815,10 @@ namespace Testing_Module.Services.Implementation
             else if (dto.Status == TestReportStatus.Reject)
             {
                 return await RejectReportAsync(id, new RejectTestReportDto(dto.Remarks), userBioId);
+            }
+            else if (dto.Status == TestReportStatus.PendingApproval)
+            {
+                return await CheckReportAsync(id, new CheckTestReportDto(dto.Remarks), userBioId);
             }
 
             try
@@ -842,8 +885,9 @@ namespace Testing_Module.Services.Implementation
 
                 var reports = await _reportRepository.GetAllAsync(statusEnum, labLocationId);
 
-                // Collect unique BioIds for CreatedBy, ApprovedBy, and RejectedBy to batch resolve role names
+                // Collect unique BioIds for CreatedBy, CheckedBy, ApprovedBy, and RejectedBy to batch resolve role names
                 var userBioIds = reports.Select(r => r.CreatedBy)
+                    .Concat(reports.Where(r => r.CheckedBy.HasValue).Select(r => r.CheckedBy!.Value))
                     .Concat(reports.Where(r => r.ApprovedBy.HasValue).Select(r => r.ApprovedBy!.Value))
                     .Concat(reports.Where(r => r.RejectedBy.HasValue).Select(r => r.RejectedBy!.Value))
                     .Where(id => id > 0)
@@ -872,6 +916,8 @@ namespace Testing_Module.Services.Implementation
                     r.TestRequest?.Division?.Name,
                     r.TestRequest?.JobNo,
                     bioIdToNameMap.TryGetValue(r.CreatedBy, out var cName) ? cName : (r.CreatedBy > 0 ? r.CreatedBy.ToString() : null),
+                    r.CheckedBy.HasValue && bioIdToNameMap.TryGetValue(r.CheckedBy.Value, out var chkName) ? chkName : r.CheckedBy?.ToString(),
+                    r.CheckedDate,
                     r.ApprovedBy.HasValue && bioIdToNameMap.TryGetValue(r.ApprovedBy.Value, out var aName) ? aName : r.ApprovedBy?.ToString(),
                     r.ApprovedDate,
                     r.RejectedBy.HasValue && bioIdToNameMap.TryGetValue(r.RejectedBy.Value, out var rejName) ? rejName : r.RejectedBy?.ToString(),

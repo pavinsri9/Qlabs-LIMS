@@ -91,6 +91,8 @@ namespace Qlabs.Repositories.Implementation
                     IsSampleReturn   = x.IsSampleReturn,
                     ReceivedUserBioId = x.ReceivedUserBioId,
                     ReceivedDate     = x.ReceivedDate,
+                    ReferenceTestRequestId = x.ReferenceTestRequestId,
+                    ReferenceTestReportNo  = x.ReferenceTestRequest != null ? x.ReferenceTestRequest.TestReportNo : null,
 
                     IsReportApproved = approvedSet.Contains(x.TestRequestId)
                 })

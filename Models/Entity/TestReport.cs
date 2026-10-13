@@ -26,6 +26,8 @@ namespace Testing_Module.Models.Entity
 
         public TestReportStatus Status { get; set; } = TestReportStatus.Draft;
 
+        public int? CheckedBy { get; set; }
+        public DateTime? CheckedDate { get; set; }
         public int? ApprovedBy { get; set; }
         public DateTime? ApprovedDate { get; set; }
         public int? RejectedBy { get; set; }
