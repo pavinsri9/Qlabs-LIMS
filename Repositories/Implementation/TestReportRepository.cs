@@ -20,7 +20,7 @@ namespace Testing_Module.Repositories.Implementation
             _context = context;
         }
 
-        public async Task<IEnumerable<TestReport>> GetAllAsync(TestReportStatus? status = null, int? labLocationId = null)
+        public async Task<IEnumerable<TestReport>> GetAllAsync(TestReportStatus? status = null, int? labLocationId = null, bool? isRevision = null)
         {
             var query = _context.TestReports
                 .Include(r => r.TestRequest)
@@ -28,6 +28,8 @@ namespace Testing_Module.Repositories.Implementation
                 .Include(r => r.LabLocation)
                 .Include(r => r.TestMethod)
                     .ThenInclude(tm => tm!.TestStandard)
+                .Include(r => r.OriginalReport)
+                    .ThenInclude(o => o!.TestRequest)
                 .Where(r => !r.IsDelete)
                 .AsNoTracking();
 
@@ -41,7 +43,30 @@ namespace Testing_Module.Repositories.Implementation
                 query = query.Where(r => r.LabLocationId == labLocationId.Value);
             }
 
+            if (isRevision.HasValue)
+            {
+                query = query.Where(r => r.IsRevision == isRevision.Value);
+            }
+
             return await query.OrderByDescending(r => r.UpdateDate ?? r.CreatedDate).ToListAsync();
+        }
+
+        public async Task<List<TestReport>> GetApprovedEligibleForRevisionAsync()
+        {
+            var revisedOriginalIds = _context.TestReports
+                .Where(r => !r.IsDelete && r.IsRevision && r.OriginalReportId.HasValue)
+                .Select(r => r.OriginalReportId!.Value);
+
+            return await _context.TestReports
+                .Include(r => r.TestRequest)
+                    .ThenInclude(tr => tr!.Division)
+                .Where(r => !r.IsDelete 
+                         && !r.IsRevision 
+                         && r.Status == TestReportStatus.Approved
+                         && !revisedOriginalIds.Contains(r.Id))
+                .OrderByDescending(r => r.ApprovedDate ?? r.UpdateDate ?? r.CreatedDate)
+                .AsNoTracking()
+                .ToListAsync();
         }
 
         public async Task<TestReport?> GetByIdAsync(int reportId)
@@ -58,6 +83,8 @@ namespace Testing_Module.Repositories.Implementation
                     .ThenInclude(tm => tm!.TestStandard)
                 .Include(r => r.TestRequest)
                     .ThenInclude(tr => tr!.Division)
+                .Include(r => r.OriginalReport)
+                    .ThenInclude(o => o!.TestRequest)
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
                     .ThenInclude(s => s.Columns.OrderBy(c => c.Sequence))
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
@@ -77,7 +104,7 @@ namespace Testing_Module.Repositories.Implementation
             return await GetByBarcodeOrRequestIdWithDetailsAsync(barCode, null, trackChanges);
         }
 
-        public async Task<TestReport?> GetByBarcodeOrRequestIdWithDetailsAsync(string? barCode, int? testRequestId, bool trackChanges = false)
+        public async Task<TestReport?> GetByBarcodeOrRequestIdWithDetailsAsync(string? barCode, int? testRequestId, bool trackChanges = false, bool? isRevision = null)
         {
             var query = _context.TestReports
                 .Include(r => r.LabLocation)
@@ -90,11 +117,17 @@ namespace Testing_Module.Repositories.Implementation
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
                     .ThenInclude(s => s.Rows.OrderBy(row => row.Sequence))
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
+                    
                     .ThenInclude(s => s.Cells)
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
                     .ThenInclude(s => s.TestMethod)
                 .Where(r => !r.IsDelete)
                 .AsSplitQuery();
+
+            if (isRevision.HasValue)
+            {
+                query = query.Where(r => r.IsRevision == isRevision.Value);
+            }
 
             if (!trackChanges)
             {

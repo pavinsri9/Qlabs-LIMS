@@ -751,6 +751,10 @@ namespace Qlabs.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("DcNo")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
                     b.Property<string>("Destination")
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)");
@@ -1502,7 +1506,15 @@ namespace Qlabs.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
+                    b.Property<bool>("IsRevision")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<int?>("LabLocationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("OriginalReportId")
                         .HasColumnType("integer");
 
                     b.Property<int?>("RejectedBy")
@@ -1514,6 +1526,10 @@ namespace Qlabs.Migrations
                     b.Property<string>("Remarks")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("RevisionSuffix")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -1535,6 +1551,10 @@ namespace Qlabs.Migrations
                     b.HasIndex("BarCode");
 
                     b.HasIndex("LabLocationId");
+
+                    b.HasIndex("OriginalReportId")
+                        .IsUnique()
+                        .HasFilter("\"OriginalReportId\" IS NOT NULL AND \"IsDelete\" = false");
 
                     b.HasIndex("TestMethodId");
 
@@ -1896,6 +1916,11 @@ namespace Qlabs.Migrations
                         .HasForeignKey("LabLocationId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Testing_Module.Models.Entity.TestReport", "OriginalReport")
+                        .WithMany()
+                        .HasForeignKey("OriginalReportId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Qlabs.Models.Entity.TestMethod", "TestMethod")
                         .WithMany()
                         .HasForeignKey("TestMethodId")
@@ -1908,6 +1933,8 @@ namespace Qlabs.Migrations
                         .IsRequired();
 
                     b.Navigation("LabLocation");
+
+                    b.Navigation("OriginalReport");
 
                     b.Navigation("TestMethod");
 

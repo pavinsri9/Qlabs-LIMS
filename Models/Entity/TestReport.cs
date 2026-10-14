@@ -34,6 +34,12 @@ namespace Testing_Module.Models.Entity
         public DateTime? RejectedDate { get; set; }
         public string? Remarks { get; set; }
         
+        // --- Revision Lineage ---
+        public bool IsRevision { get; set; } = false;
+        public int? OriginalReportId { get; set; }
+        public virtual TestReport? OriginalReport { get; set; }
+        public string? RevisionSuffix { get; set; } = "A";
+
         public virtual ICollection<TestReportSection> Sections { get; set; } = new List<TestReportSection>();
     }
 }

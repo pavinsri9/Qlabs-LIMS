@@ -8,7 +8,7 @@ namespace Testing_Module.Services.Interface
     public interface IReportService
     {
         Task<Result<TestReportDetailResponseDto>> GetReportByBarcodeAsync(string barCode);
-        Task<Result<TestReportDetailResponseDto>> GetReportByBarcodeOrRequestIdAsync(string? barCode, int? testRequestId);
+        Task<Result<TestReportDetailResponseDto>> GetReportByBarcodeOrRequestIdAsync(string? barCode, int? testRequestId, int? reportId = null);
         Task<Result<TestReportDetailResponseDto>> SaveOrSubmitReportAsync(CreateOrUpdateTestReportRequestDto dto, int userBioId);
         Task<Result<TestReportDetailResponseDto>> GetReportByIdAsync(int id);
         Task<Result<TestReportDetailResponseDto>> CheckReportAsync(int id, CheckTestReportDto? dto, int userBioId);

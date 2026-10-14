@@ -45,6 +45,9 @@ namespace Qlabs.Configurations
             builder.Property(tr => tr.Dia)
                 .HasMaxLength(250);
 
+            builder.Property(tr => tr.DcNo)
+                .HasMaxLength(250);
+
             builder.Property(tr => tr.Size)
                 .HasMaxLength(250);
 

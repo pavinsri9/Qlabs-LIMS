@@ -52,6 +52,7 @@ namespace Qlabs.Models.Entity
         public string? EndUse { get; set; }
         public string? Counts { get; set; } = string.Empty;
         public string? Dia { get; set; } = string.Empty;
+        public string? DcNo { get; set; } = string.Empty;
         public string? Size { get; set; } = string.Empty;
         public string? Lot { get; set; } = string.Empty;
         public string? Destination { get; set; } = string.Empty;

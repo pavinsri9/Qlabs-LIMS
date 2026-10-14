@@ -104,6 +104,7 @@ builder.Services.AddScoped<IReportTemplateRepository, ReportTemplateRepository>(
 builder.Services.AddScoped<ITemplateService, TemplateService>();
 builder.Services.AddScoped<ITestReportRepository, TestReportRepository>();
 builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IRevisionReportService, RevisionReportService>();
 
 // --- Dashboard Analytics ---
 builder.Services.AddScoped<IDashboardService, DashboardService>();

@@ -113,6 +113,7 @@ namespace Qlabs.Services.Implementation
                     EndUse              = dto.EndUse,
                     Counts              = dto.Counts,
                     Dia                 = dto.Dia,
+                    DcNo                = dto.DcNo,
                     Size                = dto.Size,
                     Lot                 = dto.Lot,
                     Destination         = dto.Destination,
@@ -325,6 +326,7 @@ namespace Qlabs.Services.Implementation
                 entity.EndUse              = dto.EndUse;
                 entity.Counts              = dto.Counts;
                 entity.Dia                 = dto.Dia;
+                entity.DcNo                = dto.DcNo;
                 entity.Size                = dto.Size;
                 entity.Lot                 = dto.Lot;
                 entity.Destination         = dto.Destination;
@@ -621,6 +623,7 @@ namespace Qlabs.Services.Implementation
                 EndUse               = entity.EndUse,
                 Counts               = entity.Counts,
                 Dia                  = entity.Dia,
+                DcNo                 = entity.DcNo,
                 Size                 = entity.Size,
                 Lot                  = entity.Lot,
                 Destination          = entity.Destination,

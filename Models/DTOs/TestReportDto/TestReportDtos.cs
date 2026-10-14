@@ -15,7 +15,9 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         int? TestMethodId = null,
         TestReportStatus Status = TestReportStatus.Draft, // 0 = Draft, 1 = Pending
         string? Remarks = null,
-        List<SaveTestReportSectionDto>? Sections = null
+        List<SaveTestReportSectionDto>? Sections = null,
+        int? ReportId = null,
+        bool? IsRevision = null
     );
 
     public record SaveTestReportSectionDto(
@@ -23,7 +25,8 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         int? TemplateId,
         List<BulkCellUpsertItemDto> Cells,
         string? Remarks = null,
-        int? TestMethodId = null
+        int? TestMethodId = null,
+        string? Description = null
     );
 
     public record UpdateTestReportStatusDto(
@@ -163,7 +166,25 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? Yarn,
         string? Ratio,
         string? PrintType,
-        List<ReportWashCareDto> WashCare
+        List<ReportWashCareDto> WashCare,
+        string? SampleTypeName = null,
+        string? OrderNo = null,
+        string? SampleColor = null,
+        string? SampleDescription = null,
+        string? DcNo = null,
+        string? Dia = null,
+        string? Lot = null
+    );
+
+    public record ReportTestInfoDto(
+        string? TestStandardName,
+        string? TestStageName,
+        int? NumberOfWashes,
+        string? WashLaunderingTemperature,
+        string? FusingTemperature,
+        string? FusingDuration,
+        string? FusingPressure,
+        string? FusingMachineNo
     );
 
     public record ReportTestSummaryDto(
@@ -195,7 +216,12 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         DateTime? RejectedDate,
         List<ReportSectionDetailDto> TestSections,
         int? ServiceTime = null,
-        string? Priority = null
+        string? Priority = null,
+        ReportTestInfoDto? TestInfo = null,
+        bool IsRevision = false,
+        int? OriginalReportId = null,
+        string? OriginalReportNo = null,
+        string? RevisionSuffix = null
     );
 
     // --- Summary for List Endpoints ---
@@ -223,6 +249,45 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         DateTime? UpdateDate,
         int? ServiceTime = null,
         string? Priority = null,
-        string? BuyerName = null
+        string? BuyerName = null,
+        bool IsRevision = false,
+        int? OriginalReportId = null,
+        string? OriginalReportNo = null,
+        string? RevisionSuffix = null
+    );
+
+    // --- Revision DTOs ---
+    public record EligibleOriginalReportDto(
+        int ReportId,
+        int TestRequestId,
+        string BarCode,
+        string TestReportNo,
+        string? JobNo,
+        string? Buyer,
+        string? StyleNo,
+        DateTime? ApprovedDate
+    );
+
+    public record CreateRevisionDto(
+        int OriginalReportId,
+        string? Remarks = null
+    );
+
+    public record CellDifferenceDto(
+        int TestId,
+        string TestName,
+        int RowId,
+        string RowName,
+        int ColumnId,
+        string ColumnName,
+        string? OriginalValue,
+        string? RevisedValue,
+        bool ConclusionChanged
+    );
+
+    public record RevisionComparisonDto(
+        TestReportDetailResponseDto OriginalReport,
+        TestReportDetailResponseDto RevisionReport,
+        List<CellDifferenceDto> Differences
     );
 }

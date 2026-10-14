@@ -55,6 +55,7 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string? EndUse { get; set; }
         public string? Counts { get; set; }
         public string? Dia { get; set; }
+        public string? DcNo { get; set; }
         public string? Size { get; set; }
         public string? Lot { get; set; }
         public string? Destination { get; set; }

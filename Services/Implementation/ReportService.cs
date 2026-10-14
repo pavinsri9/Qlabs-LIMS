@@ -44,17 +44,32 @@ namespace Testing_Module.Services.Implementation
             return await GetReportByBarcodeOrRequestIdAsync(barCode, null);
         }
 
-        public async Task<Result<TestReportDetailResponseDto>> GetReportByBarcodeOrRequestIdAsync(string? barCode, int? testRequestId)
+        public async Task<Result<TestReportDetailResponseDto>> GetReportByBarcodeOrRequestIdAsync(string? barCode, int? testRequestId, int? reportId = null)
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(barCode) && (!testRequestId.HasValue || testRequestId.Value <= 0))
-                    return Result.Fail<TestReportDetailResponseDto>("Barcode or Test Request ID is required.");
+                if (string.IsNullOrWhiteSpace(barCode) && (!testRequestId.HasValue || testRequestId.Value <= 0) && (!reportId.HasValue || reportId.Value <= 0))
+                    return Result.Fail<TestReportDetailResponseDto>("Barcode, Test Request ID, or Report ID is required.");
+
+                TestReport? existingReport = null;
+                if (reportId.HasValue && reportId.Value > 0)
+                {
+                    existingReport = await _reportRepository.GetByIdWithDetailsAsync(reportId.Value);
+                    if (existingReport == null)
+                        return Result.Fail<TestReportDetailResponseDto>($"Test report with ID '{reportId.Value}' was not found.");
+
+                    if (!testRequestId.HasValue || testRequestId.Value <= 0)
+                        testRequestId = existingReport.TestRequestId;
+
+                    if (string.IsNullOrWhiteSpace(barCode))
+                        barCode = existingReport.BarCode;
+                }
 
                 // 1. Fetch TestRequest with relationships (AsNoTracking + AsSplitQuery for max read performance)
                 var query = _context.TestRequests
                     .Include(tr => tr.Division)
                     .Include(tr => tr.SampleType)
+                    .Include(tr => tr.TestStage)
                     .Include(tr => tr.TestStandard)
                     .Include(tr => tr.Level)
                     .Include(tr => tr.WashCares)
@@ -86,8 +101,11 @@ namespace Testing_Module.Services.Implementation
                     return Result.Fail<TestReportDetailResponseDto>($"Test request with {identifier} was not found.");
                 }
 
-                // 2. Check for existing TestReport in Database
-                var existingReport = await _reportRepository.GetByBarcodeOrRequestIdWithDetailsAsync(testRequest.BarCode, testRequest.TestRequestId);
+                // 2. Check for existing TestReport in Database if not already resolved by reportId
+                if (existingReport == null)
+                {
+                    existingReport = await _reportRepository.GetByBarcodeOrRequestIdWithDetailsAsync(testRequest.BarCode, testRequest.TestRequestId);
+                }
 
                 var loc = existingReport?.LabLocation;
                 if (loc == null && existingReport?.LabLocationId != null)
@@ -153,9 +171,9 @@ namespace Testing_Module.Services.Implementation
                 // 5. Construct Test Sections (from existing report or initialize from Test Templates)
                 var sectionDtos = new List<ReportSectionDetailDto>();
 
-                if (existingReport != null && existingReport.Status == TestReportStatus.Approved)
+                if (existingReport != null && (existingReport.Status == TestReportStatus.Approved || (existingReport.Sections != null && existingReport.Sections.Any(s => !s.IsDelete))))
                 {
-                    // Approved reports are strictly locked: preserve approved sections exactly as recorded
+                    // Existing report has saved sections: preserve and return all sections, columns, rows, and cells
                     foreach (var section in existingReport.Sections.Where(s => !s.IsDelete).OrderBy(s => s.DisplayOrder))
                     {
                         var colDtos = section.Columns
@@ -180,7 +198,7 @@ namespace Testing_Module.Services.Implementation
                             section.TestId,
                             section.TestName,
                             section.TemplateId,
-                            section.Description ?? section.Template?.Description,
+                            section.Description ?? section.TestMethod?.Description ?? section.Template?.Description,
                             colDtos,
                             rowDtos,
                             cellDtos,
@@ -242,7 +260,7 @@ namespace Testing_Module.Services.Implementation
                                 savedSection.TestId,
                                 savedSection.TestName,
                                 savedSection.TemplateId ?? test.ReportTemplateId,
-                                savedSection.Description ?? savedSection.Template?.Description ?? test.ReportTemplate?.Description,
+                                savedSection.Description ?? savedSection.TestMethod?.Description ?? savedSection.Template?.Description ?? test.ReportTemplate?.Description,
                                 colDtos,
                                 rowDtos,
                                 cellDtos,
@@ -310,10 +328,28 @@ namespace Testing_Module.Services.Implementation
                         w.GroupId,
                         w.WashCareInstructionId,
                         w.WashCareInstructionName
-                    )).ToList()
+                    )).ToList(),
+                    testRequest.SampleType?.SampleName,
+                    jobHeader?.OrderNo,
+                    testRequest.SampleColor,
+                    testRequest.SampleDescription,
+                    testRequest.DcNo,
+                    testRequest.Dia,
+                    testRequest.Lot
                 );
 
-                // 7. Build Test Summary
+                // 7. Build Test Info & Test Summary
+                var testInfoDto = new ReportTestInfoDto(
+                    testRequest.TestStandard?.TestStandardName,
+                    testRequest.TestStage?.Name ?? "GARMENT",
+                    testRequest.NumberOfWashes,
+                    testRequest.WashLaunderingTemperature,
+                    testRequest.FusingTemperature,
+                    testRequest.FusingDuration,
+                    testRequest.FusingPressure,
+                    testRequest.FusingMachineNo
+                );
+
                 var receivedDate = testRequest.ReceivedDate;
                 var approvedDate = existingReport?.ApprovedDate;
                 string testPeriod = approvedDate.HasValue
@@ -324,7 +360,7 @@ namespace Testing_Module.Services.Implementation
                     receivedDate,
                     approvedDate,
                     testPeriod,
-                    testRequest.SampleType?.SampleName
+                    testRequest.TestStage?.Name ?? "GARMENT"
                 );
 
                 // 8. Assemble Full Response
@@ -399,11 +435,16 @@ namespace Testing_Module.Services.Implementation
                 string? approvedByName = approvedByDisplay;
                 string? rejectedByName = rejectedByDisplay;
 
+                var baseReportNo = testRequest.TestReportNo;
+                var displayReportNo = existingReport != null && existingReport.IsRevision
+                    ? $"{baseReportNo}{existingReport.RevisionSuffix ?? "A"}"
+                    : baseReportNo;
+
                 var response = new TestReportDetailResponseDto(
                     existingReport?.Id,
                     testRequest.TestRequestId,
                     testRequest.BarCode,
-                    testRequest.TestReportNo,
+                    displayReportNo,
                     status,
                     status.ToString(),
                     labLocationDto,
@@ -420,7 +461,12 @@ namespace Testing_Module.Services.Implementation
                     existingReport?.RejectedDate,
                     sectionDtos,
                     testRequest.ServiceTime,
-                    testRequest.ServiceTime == 1 ? "express" : testRequest.ServiceTime == 2 ? "emergency" : "regular"
+                    testRequest.ServiceTime == 1 ? "express" : testRequest.ServiceTime == 2 ? "emergency" : "regular",
+                    testInfoDto,
+                    existingReport?.IsRevision ?? false,
+                    existingReport?.OriginalReportId,
+                    existingReport?.OriginalReport?.TestRequest?.TestReportNo,
+                    existingReport?.RevisionSuffix
                 );
 
                 return Result.Ok(response);
@@ -454,7 +500,28 @@ namespace Testing_Module.Services.Implementation
                 if (testRequest == null)
                     return Result.Fail<TestReportDetailResponseDto>($"Test request with barcode '{dto.BarCode}' was not found.");
 
-                var existingReport = await _reportRepository.GetByBarcodeWithDetailsAsync(dto.BarCode, trackChanges: true);
+                TestReport? existingReport = null;
+                if (dto.ReportId.HasValue && dto.ReportId.Value > 0)
+                {
+                    existingReport = await _context.TestReports
+                        .Include(r => r.LabLocation)
+                        .Include(r => r.TestMethod)
+                        .Include(r => r.Sections)
+                            .ThenInclude(s => s.Columns)
+                        .Include(r => r.Sections)
+                            .ThenInclude(s => s.Rows)
+                        .Include(r => r.Sections)
+                            .ThenInclude(s => s.Cells)
+                        .FirstOrDefaultAsync(r => r.Id == dto.ReportId.Value && !r.IsDelete);
+                }
+                else if (dto.IsRevision.HasValue && dto.IsRevision.Value)
+                {
+                    existingReport = await _reportRepository.GetByBarcodeOrRequestIdWithDetailsAsync(dto.BarCode, testRequest.TestRequestId, trackChanges: true, isRevision: true);
+                }
+                else
+                {
+                    existingReport = await _reportRepository.GetByBarcodeOrRequestIdWithDetailsAsync(dto.BarCode, testRequest.TestRequestId, trackChanges: true, isRevision: false);
+                }
 
                 // Restriction: Approved reports cannot be edited. Only Draft, Pending, or Rejected reports can be edited.
                 if (existingReport != null && existingReport.Status == TestReportStatus.Approved)
@@ -544,7 +611,7 @@ namespace Testing_Module.Services.Implementation
                                 TemplateVersionUsed  = template?.Version ?? 1,
                                 TestMethodId         = sectionDto.TestMethodId.HasValue && sectionDto.TestMethodId.Value > 0 ? sectionDto.TestMethodId.Value : null,
                                 TestName             = testEntity?.TestName ?? "Test",
-                                Description          = template?.Description,
+                                Description          = sectionDto.Description ?? template?.Description,
                                 Remarks              = sectionDto.Remarks ?? template?.Note,
                                 DisplayOrder         = order++,
                                 CreatedBy            = userBioId,
@@ -601,6 +668,12 @@ namespace Testing_Module.Services.Implementation
                             if (sectionDto.Remarks != null)
                             {
                                 section.Remarks = sectionDto.Remarks;
+                                section.UpdateDate = DateTime.UtcNow;
+                            }
+
+                            if (sectionDto.Description != null)
+                            {
+                                section.Description = sectionDto.Description;
                                 section.UpdateDate = DateTime.UtcNow;
                             }
 
@@ -691,7 +764,8 @@ namespace Testing_Module.Services.Implementation
                 }
 
                 await _context.SaveChangesAsync();
-                return await GetReportByBarcodeAsync(dto.BarCode);
+                // Return exact report by ID to preserve revision status
+                return await GetReportByIdAsync(report.Id);
             }
             catch (Exception ex)
             {
@@ -710,7 +784,7 @@ namespace Testing_Module.Services.Implementation
             if (report == null)
                 return Result.Fail<TestReportDetailResponseDto>($"Test report with ID {id} was not found.");
 
-            return await GetReportByBarcodeOrRequestIdAsync(report.BarCode, report.TestRequestId);
+            return await GetReportByBarcodeOrRequestIdAsync(report.BarCode, report.TestRequestId, report.Id);
         }
 
         // ------------------------------------------------------------------ //
@@ -725,7 +799,7 @@ namespace Testing_Module.Services.Implementation
             if (report.Status != TestReportStatus.Approved)
                 return Result.Fail<TestReportDetailResponseDto>("This test report can only be printed after it is approved.");
 
-            return await GetReportByBarcodeOrRequestIdAsync(report.BarCode, report.TestRequestId);
+            return await GetReportByBarcodeOrRequestIdAsync(report.BarCode, report.TestRequestId, report.Id);
         }
 
         public async Task<Result<TestReportDetailResponseDto>> GetReportForPrintByBarcodeOrRequestIdAsync(string? barCode, int? testRequestId)
@@ -764,7 +838,7 @@ namespace Testing_Module.Services.Implementation
                     report.Remarks = dto.Remarks;
 
                 await _reportRepository.UpdateAsync(report);
-                return await GetReportByBarcodeAsync(report.BarCode);
+                return await GetReportByIdAsync(report.Id);
             }
             catch (Exception ex)
             {
@@ -795,7 +869,7 @@ namespace Testing_Module.Services.Implementation
                     report.Remarks = dto.Remarks;
 
                 await _reportRepository.UpdateAsync(report);
-                return await GetReportByBarcodeAsync(report.BarCode);
+                return await GetReportByIdAsync(report.Id);
             }
             catch (Exception ex)
             {
@@ -835,7 +909,7 @@ namespace Testing_Module.Services.Implementation
                     report.Remarks = dto.Remarks;
 
                 await _reportRepository.UpdateAsync(report);
-                return await GetReportByBarcodeAsync(report.BarCode);
+                return await GetReportByIdAsync(report.Id);
             }
             catch (Exception ex)
             {
@@ -866,7 +940,7 @@ namespace Testing_Module.Services.Implementation
                     report.Remarks = dto.Remarks;
 
                 await _reportRepository.UpdateAsync(report);
-                return await GetReportByBarcodeAsync(report.BarCode);
+                return await GetReportByIdAsync(report.Id);
             }
             catch (Exception ex)
             {
@@ -883,7 +957,7 @@ namespace Testing_Module.Services.Implementation
             {
                 TestReportStatus? statusEnum = status.HasValue ? (TestReportStatus)status.Value : null;
 
-                var reports = await _reportRepository.GetAllAsync(statusEnum, labLocationId);
+                var reports = await _reportRepository.GetAllAsync(statusEnum, labLocationId, isRevision: false);
 
                 // Collect unique BioIds for CreatedBy, CheckedBy, ApprovedBy, and RejectedBy to batch resolve role names
                 var userBioIds = reports.Select(r => r.CreatedBy)
@@ -902,32 +976,41 @@ namespace Testing_Module.Services.Implementation
                     bioIdToNameMap[bioId] = display ?? bioId.ToString();
                 }
 
-                var list = reports.Select(r => new ReportSummaryDto(
-                    r.Id,
-                    r.TestRequestId,
-                    r.BarCode,
-                    r.TestRequest?.TestReportNo ?? string.Empty,
-                    r.Status,
-                    r.Status.ToString(),
-                    r.LabLocationId,
-                    r.LabLocation?.LabName,
-                    r.TestMethodId,
-                    r.TestMethod?.TestMethodName,
-                    r.TestRequest?.Division?.Name,
-                    r.TestRequest?.JobNo,
-                    bioIdToNameMap.TryGetValue(r.CreatedBy, out var cName) ? cName : (r.CreatedBy > 0 ? r.CreatedBy.ToString() : null),
-                    r.CheckedBy.HasValue && bioIdToNameMap.TryGetValue(r.CheckedBy.Value, out var chkName) ? chkName : r.CheckedBy?.ToString(),
-                    r.CheckedDate,
-                    r.ApprovedBy.HasValue && bioIdToNameMap.TryGetValue(r.ApprovedBy.Value, out var aName) ? aName : r.ApprovedBy?.ToString(),
-                    r.ApprovedDate,
-                    r.RejectedBy.HasValue && bioIdToNameMap.TryGetValue(r.RejectedBy.Value, out var rejName) ? rejName : r.RejectedBy?.ToString(),
-                    r.RejectedDate,
-                    r.CreatedDate,
-                    r.UpdateDate,
-                    r.TestRequest?.ServiceTime,
-                    r.TestRequest != null ? (r.TestRequest.ServiceTime == 1 ? "express" : r.TestRequest.ServiceTime == 2 ? "emergency" : "regular") : "regular",
-                    null
-                )).ToList();
+                var list = reports.Select(r => {
+                    var baseNo = r.TestRequest?.TestReportNo ?? string.Empty;
+                    var displayNo = r.IsRevision ? $"{baseNo}{r.RevisionSuffix ?? "A"}" : baseNo;
+
+                    return new ReportSummaryDto(
+                        r.Id,
+                        r.TestRequestId,
+                        r.BarCode,
+                        displayNo,
+                        r.Status,
+                        r.Status.ToString(),
+                        r.LabLocationId,
+                        r.LabLocation?.LabName,
+                        r.TestMethodId,
+                        r.TestMethod?.TestMethodName,
+                        r.TestRequest?.Division?.Name,
+                        r.TestRequest?.JobNo,
+                        bioIdToNameMap.TryGetValue(r.CreatedBy, out var cName) ? cName : (r.CreatedBy > 0 ? r.CreatedBy.ToString() : null),
+                        r.CheckedBy.HasValue && bioIdToNameMap.TryGetValue(r.CheckedBy.Value, out var chkName) ? chkName : r.CheckedBy?.ToString(),
+                        r.CheckedDate,
+                        r.ApprovedBy.HasValue && bioIdToNameMap.TryGetValue(r.ApprovedBy.Value, out var aName) ? aName : r.ApprovedBy?.ToString(),
+                        r.ApprovedDate,
+                        r.RejectedBy.HasValue && bioIdToNameMap.TryGetValue(r.RejectedBy.Value, out var rejName) ? rejName : r.RejectedBy?.ToString(),
+                        r.RejectedDate,
+                        r.CreatedDate,
+                        r.UpdateDate,
+                        r.TestRequest?.ServiceTime,
+                        r.TestRequest != null ? (r.TestRequest.ServiceTime == 1 ? "express" : r.TestRequest.ServiceTime == 2 ? "emergency" : "regular") : "regular",
+                        null,
+                        r.IsRevision,
+                        r.OriginalReportId,
+                        r.OriginalReport?.TestRequest?.TestReportNo,
+                        r.RevisionSuffix
+                    );
+                }).ToList();
 
                 return Result.Ok(list);
             }

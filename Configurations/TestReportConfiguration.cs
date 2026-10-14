@@ -42,6 +42,21 @@ namespace Qlabs.Configurations
                 .HasForeignKey(r => r.TestRequestId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            builder.Property(r => r.IsRevision)
+                .HasDefaultValue(false);
+
+            builder.Property(r => r.RevisionSuffix)
+                .HasMaxLength(10);
+
+            builder.HasOne(r => r.OriginalReport)
+                .WithMany()
+                .HasForeignKey(r => r.OriginalReportId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasIndex(r => r.OriginalReportId)
+                .IsUnique()
+                .HasFilter("\"OriginalReportId\" IS NOT NULL AND \"IsDelete\" = false");
+
             builder.HasMany(r => r.Sections)
                 .WithOne(s => s.Report)
                 .HasForeignKey(s => s.TestReportId)
