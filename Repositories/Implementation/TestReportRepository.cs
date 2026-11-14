@@ -93,6 +93,8 @@ namespace Testing_Module.Repositories.Implementation
                     .ThenInclude(s => s.Cells)
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
                     .ThenInclude(s => s.TestMethod)
+                .Include(r => r.SampleDetails.Where(sd => !sd.IsDelete).OrderBy(sd => sd.DisplayOrder))
+                    .ThenInclude(sd => sd.SampleField)
                 .Where(r => !r.IsDelete)
                 .AsSplitQuery()
                 .AsNoTracking()
@@ -121,6 +123,8 @@ namespace Testing_Module.Repositories.Implementation
                     .ThenInclude(s => s.Cells)
                 .Include(r => r.Sections.OrderBy(s => s.DisplayOrder))
                     .ThenInclude(s => s.TestMethod)
+                .Include(r => r.SampleDetails.Where(sd => !sd.IsDelete).OrderBy(sd => sd.DisplayOrder))
+                    .ThenInclude(sd => sd.SampleField)
                 .Where(r => !r.IsDelete)
                 .AsSplitQuery();
 

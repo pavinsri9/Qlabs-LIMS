@@ -194,6 +194,28 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? TestStage
     );
 
+    // --- Dynamic Sample Details DTOs ---
+    public record SampleDetailItemDto(
+        int? Id,
+        int SampleFieldId,
+        string FieldName,
+        int FieldType,
+        string? ApiFieldKey,
+        string? Value,
+        int DisplayOrder
+    );
+
+    public record SaveSampleDetailItemDto(
+        int? Id,
+        [Required] int SampleFieldId,
+        string? Value,
+        int DisplayOrder
+    );
+
+    public record BulkSaveSampleDetailsRequestDto(
+        [Required] List<SaveSampleDetailItemDto> Items
+    );
+
     // --- Main GET Response DTO ---
     public record TestReportDetailResponseDto(
         int? ReportId,
@@ -221,7 +243,8 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         bool IsRevision = false,
         int? OriginalReportId = null,
         string? OriginalReportNo = null,
-        string? RevisionSuffix = null
+        string? RevisionSuffix = null,
+        List<SampleDetailItemDto>? DynamicSampleDetails = null
     );
 
     // --- Summary for List Endpoints ---

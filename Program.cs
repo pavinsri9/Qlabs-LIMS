@@ -106,6 +106,12 @@ builder.Services.AddScoped<ITestReportRepository, TestReportRepository>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IRevisionReportService, RevisionReportService>();
 
+// --- Dynamic Sample Details & Field Master ---
+builder.Services.AddScoped<ISampleFieldRepository, SampleFieldRepository>();
+builder.Services.AddScoped<ISampleFieldService, SampleFieldService>();
+builder.Services.AddScoped<ISampleDetailsRepository, SampleDetailsRepository>();
+builder.Services.AddScoped<ISampleDetailsService, SampleDetailsService>();
+
 // --- Dashboard Analytics ---
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 

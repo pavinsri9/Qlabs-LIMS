@@ -45,6 +45,11 @@ namespace Qlabs.API.Data
         public DbSet<ReportRow> ReportRows { get; set; }
         public DbSet<ReportCell> ReportCells { get; set; }
 
+        // --- Dynamic Sample Details & Field Master ---
+        public DbSet<SampleFieldMaster> SampleFieldMasters { get; set; }
+        public DbSet<SampleFieldCategoryMapping> SampleFieldCategoryMappings { get; set; }
+        public DbSet<SampleDetails> SampleDetails { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

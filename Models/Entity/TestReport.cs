@@ -41,5 +41,6 @@ namespace Testing_Module.Models.Entity
         public string? RevisionSuffix { get; set; } = "A";
 
         public virtual ICollection<TestReportSection> Sections { get; set; } = new List<TestReportSection>();
+        public virtual ICollection<SampleDetails> SampleDetails { get; set; } = new List<SampleDetails>();
     }
 }

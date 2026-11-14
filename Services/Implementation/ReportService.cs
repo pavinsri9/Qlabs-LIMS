@@ -440,6 +440,20 @@ namespace Testing_Module.Services.Implementation
                     ? $"{baseReportNo}{existingReport.RevisionSuffix ?? "A"}"
                     : baseReportNo;
 
+                var dynamicSampleDetailsDtos = existingReport?.SampleDetails?
+                    .Where(sd => !sd.IsDelete)
+                    .OrderBy(sd => sd.DisplayOrder)
+                    .Select(sd => new SampleDetailItemDto(
+                        sd.Id,
+                        sd.SampleFieldId,
+                        sd.SampleField != null ? sd.SampleField.FieldName : string.Empty,
+                        sd.SampleField != null ? (int)sd.SampleField.Type : 2,
+                        sd.SampleField != null ? sd.SampleField.ApiFieldKey : null,
+                        sd.Value,
+                        sd.DisplayOrder
+                    ))
+                    .ToList();
+
                 var response = new TestReportDetailResponseDto(
                     existingReport?.Id,
                     testRequest.TestRequestId,
@@ -466,7 +480,8 @@ namespace Testing_Module.Services.Implementation
                     existingReport?.IsRevision ?? false,
                     existingReport?.OriginalReportId,
                     existingReport?.OriginalReport?.TestRequest?.TestReportNo,
-                    existingReport?.RevisionSuffix
+                    existingReport?.RevisionSuffix,
+                    dynamicSampleDetailsDtos
                 );
 
                 return Result.Ok(response);
@@ -860,8 +875,6 @@ namespace Testing_Module.Services.Implementation
                 report.Status       = TestReportStatus.Approved;
                 report.ApprovedBy   = userBioId;
                 report.ApprovedDate = DateTime.UtcNow;
-                report.RejectedBy   = null;
-                report.RejectedDate = null;
                 report.UpdatedBy    = userBioId;
                 report.UpdateDate   = DateTime.UtcNow;
 
@@ -931,8 +944,6 @@ namespace Testing_Module.Services.Implementation
                 report.Status       = TestReportStatus.Reject;
                 report.RejectedBy   = userBioId;
                 report.RejectedDate = DateTime.UtcNow;
-                report.ApprovedBy   = null;
-                report.ApprovedDate = null;
                 report.UpdatedBy    = userBioId;
                 report.UpdateDate   = DateTime.UtcNow;
 

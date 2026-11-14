@@ -4,7 +4,6 @@ namespace Qlabs.Models.Enums
     {
         Draft = 0,
         PendingChecking = 1,
-        Pending = 1,
         Approved = 2,
         Reject = 3,
         PendingApproval = 4

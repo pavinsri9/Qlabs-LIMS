@@ -573,6 +573,99 @@ namespace Qlabs.Migrations
                     b.ToTable("RoleMappings", (string)null);
                 });
 
+            modelBuilder.Entity("Qlabs.Models.Entity.SampleFieldCategoryMapping", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("SampleFieldId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("SampleFieldId", "CategoryId")
+                        .IsUnique()
+                        .HasFilter("\"IsDelete\" = false");
+
+                    b.ToTable("SampleFieldCategoryMappings", (string)null);
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.SampleFieldMaster", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ApiFieldKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FieldName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FieldName")
+                        .IsUnique()
+                        .HasFilter("\"IsDelete\" = false");
+
+                    b.ToTable("SampleFieldMasters", (string)null);
+                });
+
             modelBuilder.Entity("Qlabs.Models.Entity.SampleType", b =>
                 {
                     b.Property<int>("SampleId")
@@ -1370,6 +1463,57 @@ namespace Qlabs.Migrations
                     b.ToTable("ReportTemplates", (string)null);
                 });
 
+            modelBuilder.Entity("Testing_Module.Models.Entity.SampleDetails", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DisplayOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("SampleFieldId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TestReportId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Value")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SampleFieldId");
+
+                    b.HasIndex("TestReportId", "SampleFieldId")
+                        .IsUnique()
+                        .HasFilter("\"IsDelete\" = false");
+
+                    b.ToTable("SampleDetails", (string)null);
+                });
+
             modelBuilder.Entity("Testing_Module.Models.Entity.TemplateColumn", b =>
                 {
                     b.Property<int>("Id")
@@ -1722,6 +1866,25 @@ namespace Qlabs.Migrations
                     b.Navigation("user");
                 });
 
+            modelBuilder.Entity("Qlabs.Models.Entity.SampleFieldCategoryMapping", b =>
+                {
+                    b.HasOne("Qlabs.Models.Entity.TestStage", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Qlabs.Models.Entity.SampleFieldMaster", "SampleField")
+                        .WithMany("CategoryMappings")
+                        .HasForeignKey("SampleFieldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("SampleField");
+                });
+
             modelBuilder.Entity("Qlabs.Models.Entity.Test", b =>
                 {
                     b.HasOne("Testing_Module.Models.Entity.ReportTemplate", "ReportTemplate")
@@ -1887,6 +2050,25 @@ namespace Qlabs.Migrations
                     b.Navigation("Section");
                 });
 
+            modelBuilder.Entity("Testing_Module.Models.Entity.SampleDetails", b =>
+                {
+                    b.HasOne("Qlabs.Models.Entity.SampleFieldMaster", "SampleField")
+                        .WithMany()
+                        .HasForeignKey("SampleFieldId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Testing_Module.Models.Entity.TestReport", "TestReport")
+                        .WithMany("SampleDetails")
+                        .HasForeignKey("TestReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SampleField");
+
+                    b.Navigation("TestReport");
+                });
+
             modelBuilder.Entity("Testing_Module.Models.Entity.TemplateColumn", b =>
                 {
                     b.HasOne("Testing_Module.Models.Entity.ReportTemplate", "Template")
@@ -1990,6 +2172,11 @@ namespace Qlabs.Migrations
                     b.Navigation("RoleFeaturePermissions");
                 });
 
+            modelBuilder.Entity("Qlabs.Models.Entity.SampleFieldMaster", b =>
+                {
+                    b.Navigation("CategoryMappings");
+                });
+
             modelBuilder.Entity("Testing_Module.Models.Entity.ReportTemplate", b =>
                 {
                     b.Navigation("Columns");
@@ -1999,6 +2186,8 @@ namespace Qlabs.Migrations
 
             modelBuilder.Entity("Testing_Module.Models.Entity.TestReport", b =>
                 {
+                    b.Navigation("SampleDetails");
+
                     b.Navigation("Sections");
                 });
 
