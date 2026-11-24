@@ -60,6 +60,7 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string? FusingMachineNo { get; set; }
 
         public List<int> WashCareIds { get; set; } = new List<int>();
+        public List<string> WashCareImageFileNames { get; set; } = new List<string>();
         public List<int> TestIds { get; set; } = new List<int>();
         public List<int> CustomerReviewIds { get; set; } = new List<int>();
 

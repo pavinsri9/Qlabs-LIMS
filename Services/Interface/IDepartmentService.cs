@@ -16,5 +16,7 @@ namespace Qlabs.Services.Interface
         Task<Result<UserDetailsDto>> GetNameByBioIdAsync(int userBioId);
         Task<Result<List<ConcernDetailsDto>>> GetConcernDetailsAsync();
         Task<Result<List<ConcernAddressDto>>> GetConcernAddressAsync(int? concernId = null, int? concernAddressId = null);
+        Task<Result<List<WashCareImageItemDto>>> GetWashCareImagesByJobNoAsync(string jobNo);
+        Task<Result<(byte[] Data, string ContentType)>> GetWashCareImageFileAsync(string fileName);
     }
 }

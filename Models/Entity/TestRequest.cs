@@ -87,6 +87,7 @@ namespace Qlabs.Models.Entity
 
         // --- MASTER DATA RELATIONSHIPS ---
         public virtual ICollection<WashCareInstruction> WashCares { get; set; } = new List<WashCareInstruction>();
+        public virtual ICollection<TestRequestWashCareImage> WashCareImages { get; set; } = new List<TestRequestWashCareImage>();
         public virtual ICollection<Test> Tests { get; set; } = new List<Test>();
         public virtual ICollection<CustomerReview> CustomerReviews { get; set; } = new List<CustomerReview>();
     }

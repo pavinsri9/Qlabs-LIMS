@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Qlabs")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+08792a44c22fb21079e40930dc9ff0b0e232d2a1")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c9481fb783835d270d37d503e9d0f572325fd130")]
 [assembly: System.Reflection.AssemblyProductAttribute("Qlabs")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Qlabs")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

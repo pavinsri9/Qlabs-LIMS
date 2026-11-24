@@ -20,6 +20,7 @@ namespace Qlabs.API.Data
         public DbSet<SampleType> SampleTypes { get; set; }
         public DbSet<Test> Tests { get; set; }
         public DbSet<WashCareInstruction> WashCareInstructions { get; set; }
+        public DbSet<TestRequestWashCareImage> TestRequestWashCareImages { get; set; }
         public DbSet<TestStandard> TestStandards { get; set; }
         public DbSet<TestRequest> TestRequests { get; set; }
         public DbSet<ColorFastness> ColorFastnesses { get; set; }

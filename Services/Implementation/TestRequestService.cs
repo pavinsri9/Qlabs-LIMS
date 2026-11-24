@@ -85,6 +85,16 @@ namespace Qlabs.Services.Implementation
                     .Where(cr => dto.CustomerReviewIds.Contains(cr.CustomerReviewId) && !cr.IsDelete)
                     .ToListAsync();
 
+                var washCareImages = dto.WashCareImageFileNames?
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .Distinct()
+                    .Select(fn => new TestRequestWashCareImage
+                    {
+                        ImageFileName = fn.Trim(),
+                        CreatedBy = userBioId,
+                        CreatedDate = DateTime.UtcNow
+                    }).ToList() ?? new List<TestRequestWashCareImage>();
+
                 var barCode = await GenerateBarCodeAsync();
                 var testReportNo = await GenerateTestReportNoAsync();
 
@@ -139,6 +149,7 @@ namespace Qlabs.Services.Implementation
                     FusingMachineNo     = dto.FusingMachineNo,
                     ReferenceTestRequestId = dto.ReferenceTestRequestId,
                     WashCares           = washCares,
+                    WashCareImages      = washCareImages,
                     Tests               = tests,
                     CustomerReviews     = customerReviews
                 };
@@ -154,13 +165,15 @@ namespace Qlabs.Services.Implementation
                 var applicantResult = createdEntity.ApplicantBioId > 0
                     ? await _internalApiService.GetNameByBioIdAsync(createdEntity.ApplicantBioId)
                     : null;
+                var washCareImagesResult = await _internalApiService.GetWashCareImagesByJobNoAsync(createdEntity.JobNo);
 
                 return Result.Ok(MapToResponseDto(
                     createdEntity,
                     fabricResult.IsSuccess ? fabricResult.Value : null,
                     comboResult.IsSuccess ? comboResult.Value : null,
                     false,
-                    applicantResult?.Value?.EmpName));
+                    applicantResult?.Value?.EmpName,
+                    washCareImagesResult.IsSuccess ? washCareImagesResult.Value : null));
             }
             catch (Exception ex)
             {
@@ -201,7 +214,7 @@ namespace Qlabs.Services.Implementation
 
                 var jobIdStr = entity.JobId.ToString();
 
-                // Fetch fabric details, combo details, report approval status, and applicant name concurrently
+                // Fetch fabric details, combo details, report approval status, applicant name, and wash care images concurrently
                 var fabricTask = _internalApiService.GetFabricDetailsAsync(jobIdStr);
                 var comboTask = _internalApiService.GetOrderComboAsync(jobIdStr, entity.JobNoId ?? string.Empty, entity.FabricId.ToString());
                 var isApprovedTask = _context.TestReports
@@ -211,8 +224,9 @@ namespace Qlabs.Services.Implementation
                 var applicantTask = entity.ApplicantBioId > 0
                     ? _internalApiService.GetNameByBioIdAsync(entity.ApplicantBioId)
                     : Task.FromResult(Result.Ok(new UserDetailsDto()));
+                var washCareTask = _internalApiService.GetWashCareImagesByJobNoAsync(entity.JobNo);
 
-                await Task.WhenAll(fabricTask, comboTask, isApprovedTask, applicantTask);
+                await Task.WhenAll(fabricTask, comboTask, isApprovedTask, applicantTask, washCareTask);
 
                 var fabricResult = await fabricTask;
                 var fabricList = fabricResult.IsSuccess && fabricResult.Value != null
@@ -222,13 +236,15 @@ namespace Qlabs.Services.Implementation
                 var comboResult = await comboTask;
                 var isApproved = await isApprovedTask;
                 var applicantResult = await applicantTask;
+                var washCareResult = await washCareTask;
 
                 return Result.Ok(MapToResponseDto(
                     entity,
                     fabricList,
                     comboResult.IsSuccess ? comboResult.Value : null,
                     isApproved,
-                    applicantResult.IsSuccess ? applicantResult.Value?.EmpName : null));
+                    applicantResult.IsSuccess ? applicantResult.Value?.EmpName : null,
+                    washCareResult.IsSuccess ? washCareResult.Value : null));
             }
             catch (Exception ex)
             {
@@ -292,6 +308,20 @@ namespace Qlabs.Services.Implementation
                     .Where(w => dto.WashCareIds.Contains(w.WashCareInstructionId) && !w.IsDelete)
                     .ToListAsync();
                 foreach (var w in washCares) entity.WashCares.Add(w);
+
+                entity.WashCareImages.Clear();
+                if (dto.WashCareImageFileNames != null && dto.WashCareImageFileNames.Count > 0)
+                {
+                    foreach (var fn in dto.WashCareImageFileNames.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct())
+                    {
+                        entity.WashCareImages.Add(new TestRequestWashCareImage
+                        {
+                            ImageFileName = fn.Trim(),
+                            CreatedBy = userBioId,
+                            CreatedDate = DateTime.UtcNow
+                        });
+                    }
+                }
 
                 entity.Tests.Clear();
                 var tests = await _context.Tests
@@ -363,13 +393,15 @@ namespace Qlabs.Services.Implementation
                 var applicantResult = entity.ApplicantBioId > 0
                     ? await _internalApiService.GetNameByBioIdAsync(entity.ApplicantBioId)
                     : null;
+                var washCareImagesResult = await _internalApiService.GetWashCareImagesByJobNoAsync(entity.JobNo);
 
                 return Result.Ok(MapToResponseDto(
                     entity,
                     fabricResult.IsSuccess ? fabricResult.Value : null,
                     comboResult.IsSuccess ? comboResult.Value : null,
                     false,
-                    applicantResult?.Value?.EmpName));
+                    applicantResult?.Value?.EmpName,
+                    washCareImagesResult.IsSuccess ? washCareImagesResult.Value : null));
             }
             catch (Exception ex)
             {
@@ -529,12 +561,15 @@ namespace Qlabs.Services.Implementation
 
                 var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
                 var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
+                var washCareImagesResult = await _internalApiService.GetWashCareImagesByJobNoAsync(entity.JobNo);
 
                 return Result.Ok(MapToResponseDto(
                     entity,
                     fabricResult.IsSuccess ? fabricResult.Value : null,
                     comboResult.IsSuccess ? comboResult.Value : null,
-                    false));
+                    false,
+                    null,
+                    washCareImagesResult.IsSuccess ? washCareImagesResult.Value : null));
             }
             catch (Exception ex)
             {
@@ -585,7 +620,8 @@ namespace Qlabs.Services.Implementation
             List<FabricDetailsDto>? fabricDetails,
             OrderComboResponseDto? comboDetails,
             bool isReportApproved = false,
-            string? applicantName = null)
+            string? applicantName = null,
+            List<WashCareImageItemDto>? externalWashCareImages = null)
         {
             var header = comboDetails?.JobDetails?.FirstOrDefault();
 
@@ -665,6 +701,19 @@ namespace Qlabs.Services.Implementation
                     WashCareInstructionId   = w.WashCareInstructionId,
                     GroupId                 = w.GroupId,
                     WashCareInstructionName = w.WashCareInstructionName
+                }).ToList(),
+
+                WashCareImages = entity.WashCareImages.Select(img =>
+                {
+                    var matched = externalWashCareImages?.FirstOrDefault(x =>
+                        string.Equals(x.ImageFileName, img.ImageFileName, StringComparison.OrdinalIgnoreCase));
+
+                    return new TestRequestWashCareImageDto
+                    {
+                        ImageFileName = img.ImageFileName,
+                        WashCareGroup = matched?.WashCareGroup,
+                        Instruction   = matched?.Instruction
+                    };
                 }).ToList(),
 
                 Tests = entity.Tests.Select(t => new TestResponseDto

@@ -138,6 +138,51 @@ namespace Qlabs.Controllers
 
             return Ok(result.Value);
         }
+
+        [HttpGet("get-washcare-images")]
+        public async Task<IActionResult> GetWashCareImages([FromQuery] string jobNo)
+        {
+            if (string.IsNullOrWhiteSpace(jobNo))
+                return BadRequest(new { Message = "JobNo parameter is required." });
+
+            var result = await _InternalAPIService.GetWashCareImagesByJobNoAsync(jobNo.Trim());
+
+            if (result.IsFailed)
+            {
+                if (result.Errors.Any(e => e.Message.Contains("unavailable", StringComparison.OrdinalIgnoreCase)))
+                {
+                    return StatusCode(503, new { Message = result.Errors.FirstOrDefault()?.Message ?? "WashCare image service is currently unavailable" });
+                }
+                return BadRequest(result.Errors.Select(e => e.Message));
+            }
+
+            return Ok(result.Value);
+        }
+
+        [AllowAnonymous]
+        [HttpGet("view-washcare-image")]
+        public async Task<IActionResult> ViewWashCareImage([FromQuery] string fileName)
+        {
+            if (string.IsNullOrWhiteSpace(fileName))
+                return BadRequest(new { Message = "FileName parameter is required." });
+
+            var result = await _InternalAPIService.GetWashCareImageFileAsync(fileName.Trim());
+
+            if (result.IsFailed)
+            {
+                if (result.Errors.Any(e => e.Message.Contains("unavailable", StringComparison.OrdinalIgnoreCase)))
+                {
+                    return StatusCode(503, new { Message = result.Errors.FirstOrDefault()?.Message ?? "FTP service is currently unavailable" });
+                }
+                return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Image file not found" });
+            }
+
+            var safeName = System.IO.Path.GetFileName(fileName);
+            Response.Headers.Append("Content-Disposition", $"inline; filename=\"{safeName}\"");
+            Response.Headers.Append("Cache-Control", "public, max-age=86400");
+
+            return File(result.Value.Data, result.Value.ContentType);
+        }
     }
 }
 

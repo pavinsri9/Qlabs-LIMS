@@ -91,6 +91,7 @@ namespace Qlabs.Models.DTOs.TestRequestDto
 
         // --- Master Data Relationships ---
         public List<WashCareInstructionResponseDto> WashCares { get; set; } = new List<WashCareInstructionResponseDto>();
+        public List<TestRequestWashCareImageDto> WashCareImages { get; set; } = new List<TestRequestWashCareImageDto>();
         public List<TestResponseDto> Tests { get; set; } = new List<TestResponseDto>();
         public List<CustomerReviewResponseDto> CustomerReviews { get; set; } = new List<CustomerReviewResponseDto>();
 

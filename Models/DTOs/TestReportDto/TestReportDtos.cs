@@ -154,6 +154,12 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? WashCareInstructionName
     );
 
+    public record ReportWashCareImageDto(
+        string ImageFileName,
+        string? WashCareGroup = null,
+        string? Instruction = null
+    );
+
     public record ReportSampleDetailsDto(
         string? JobNo,
         string? StyleNo,
@@ -173,7 +179,8 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? SampleDescription = null,
         string? DcNo = null,
         string? Dia = null,
-        string? Lot = null
+        string? Lot = null,
+        List<ReportWashCareImageDto>? WashCareImages = null
     );
 
     public record ReportTestInfoDto(

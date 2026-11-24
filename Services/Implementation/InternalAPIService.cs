@@ -28,6 +28,11 @@ namespace Qlabs.Services.Implementation
         private readonly string _concernDetailsApiUrl;
         private readonly string _concernAddressApiUrl;
         private readonly string _concernAccessKey;
+        private readonly string _washCareImagesApiUrl;
+        private readonly string _washCareImagesApiKey;
+        private readonly string _ftpDownloadApiUrl;
+        private readonly string _ftpKey;
+        private readonly string _ftpDirectoryName;
         private static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true
@@ -73,6 +78,21 @@ namespace Qlabs.Services.Implementation
 
             _concernAccessKey = configuration["InternalApis:ConcernAccessKey"]
                 ?? "Basic A7fK9xP2vL4qR8sW1zY6nB3cD5eT0mH";
+
+            _washCareImagesApiUrl = configuration["InternalApis:WashCareImagesApiUrl"]
+                ?? "http://192.23.2.5:191/api/WashCare/images";
+
+            _washCareImagesApiKey = configuration["InternalApis:WashCareImagesApiKey"]
+                ?? "8fK2mQ9vX7pL4nR6tY3wB5cD1hJ0sA8eZ9uG2iM";
+
+            _ftpDownloadApiUrl = configuration["InternalApis:FtpDownloadApiUrl"]
+                ?? "http://sky:261/FTP/download-dir";
+
+            _ftpKey = configuration["InternalApis:FtpKey"]
+                ?? "NWSTRC";
+
+            _ftpDirectoryName = configuration["InternalApis:FtpDirectoryName"]
+                ?? "PMORDERSHEET";
         }
 
         private void AddAccessKeyHeaders(HttpRequestMessage request, string accessKey)
@@ -448,6 +468,97 @@ namespace Qlabs.Services.Implementation
             catch (Exception ex)
             {
                 return Result.Fail<List<ConcernAddressDto>>($"Unexpected error while fetching concern address: {ex.Message}");
+            }
+        }
+
+        public async Task<Result<List<WashCareImageItemDto>>> GetWashCareImagesByJobNoAsync(string jobNo)
+        {
+            if (string.IsNullOrWhiteSpace(jobNo))
+                return Result.Fail<List<WashCareImageItemDto>>("JobNo is required.");
+
+            string cleanJobNo = jobNo.Trim();
+            string cacheKey = $"internal_api_washcare_images_{cleanJobNo}";
+            if (_cache.TryGetValue(cacheKey, out List<WashCareImageItemDto>? cached) && cached != null)
+                return Result.Ok(cached);
+
+            try
+            {
+                var url = $"{_washCareImagesApiUrl}?jobNo={Uri.EscapeDataString(cleanJobNo)}";
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                request.Headers.TryAddWithoutValidation("x-api-key", _washCareImagesApiKey);
+
+                var response = await _httpClient.SendAsync(request);
+                var content = await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    return Result.Fail<List<WashCareImageItemDto>>(
+                        $"WashCare image service returned {(int)response.StatusCode} ({response.ReasonPhrase}): {content}");
+                }
+
+                if (string.IsNullOrWhiteSpace(content))
+                    return Result.Ok(new List<WashCareImageItemDto>());
+
+                var list = JsonSerializer.Deserialize<List<WashCareImageItemDto>>(content, _jsonOptions);
+                var result = list ?? new List<WashCareImageItemDto>();
+
+                _cache.Set(cacheKey, result, TimeSpan.FromMinutes(30));
+                return Result.Ok(result);
+            }
+            catch (HttpRequestException ex)
+            {
+                return Result.Fail<List<WashCareImageItemDto>>($"WashCare image service is currently unavailable: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<List<WashCareImageItemDto>>($"Unexpected error while fetching wash care images: {ex.Message}");
+            }
+        }
+
+        public async Task<Result<(byte[] Data, string ContentType)>> GetWashCareImageFileAsync(string fileName)
+        {
+            if (string.IsNullOrWhiteSpace(fileName))
+                return Result.Fail<(byte[] Data, string ContentType)>("FileName is required.");
+
+            string cleanFileName = fileName.Trim();
+            string cacheKey = $"internal_api_ftp_image_{cleanFileName}";
+            if (_cache.TryGetValue(cacheKey, out (byte[] Data, string ContentType) cached) && cached.Data != null)
+                return Result.Ok(cached);
+
+            try
+            {
+                var queryParams = new List<string>
+                {
+                    $"fileName={Uri.EscapeDataString(cleanFileName)}",
+                    $"Key={Uri.EscapeDataString(_ftpKey)}",
+                    $"directoryName={Uri.EscapeDataString(_ftpDirectoryName)}"
+                };
+
+                var url = $"{_ftpDownloadApiUrl}?{string.Join("&", queryParams)}";
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+
+                var response = await _httpClient.SendAsync(request);
+                if (!response.IsSuccessStatusCode)
+                {
+                    var errContent = await response.Content.ReadAsStringAsync();
+                    return Result.Fail<(byte[] Data, string ContentType)>(
+                        $"FTP download service returned {(int)response.StatusCode} ({response.ReasonPhrase}): {errContent}");
+                }
+
+                var bytes = await response.Content.ReadAsByteArrayAsync();
+                var contentType = response.Content.Headers.ContentType?.MediaType ?? "image/png";
+
+                var result = (Data: bytes, ContentType: contentType);
+                _cache.Set(cacheKey, result, TimeSpan.FromHours(1));
+                return Result.Ok(result);
+            }
+            catch (HttpRequestException ex)
+            {
+                return Result.Fail<(byte[] Data, string ContentType)>($"FTP download service is currently unavailable: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<(byte[] Data, string ContentType)>($"Unexpected error while downloading FTP image: {ex.Message}");
             }
         }
     }

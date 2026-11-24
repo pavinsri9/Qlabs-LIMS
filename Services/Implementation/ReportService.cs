@@ -73,6 +73,7 @@ namespace Testing_Module.Services.Implementation
                     .Include(tr => tr.TestStandard)
                     .Include(tr => tr.Level)
                     .Include(tr => tr.WashCares)
+                    .Include(tr => tr.WashCareImages)
                     .Include(tr => tr.Tests)
                         .ThenInclude(t => t.ReportTemplate)
                             .ThenInclude(tpl => tpl!.Columns)
@@ -141,12 +142,15 @@ namespace Testing_Module.Services.Implementation
                     ? _internalApiService.GetConcernAddressAsync(loc.ConcernId, loc.ConcernAddressId)
                     : Task.FromResult(Result.Ok(new List<ConcernAddressDto>()));
 
-                await Task.WhenAll(fabricTask, comboTask, concernsTask, concernAddressTask);
+                var washCareImagesTask = _internalApiService.GetWashCareImagesByJobNoAsync(testRequest.JobNo);
+
+                await Task.WhenAll(fabricTask, comboTask, concernsTask, concernAddressTask, washCareImagesTask);
 
                 var fabricResult = await fabricTask;
                 var comboResult = await comboTask;
                 var concernsResult = await concernsTask;
                 var addressResult = await concernAddressTask;
+                var washCareImagesResult = await washCareImagesTask;
 
                 // Resolve CreatedBy, CheckedBy, ApprovedBy & RejectedBy sequentially to preserve DbContext thread-safety
                 var createdByDisplay = await GetUserNameAndRoleAsync(createdBioId);
@@ -312,6 +316,18 @@ namespace Testing_Module.Services.Implementation
                 }
 
                 // 6. Build Sample Details
+                var externalWashCareList = washCareImagesResult.IsSuccess ? washCareImagesResult.Value : null;
+                var reportWashCareImages = testRequest.WashCareImages?.Select(img =>
+                {
+                    var matched = externalWashCareList?.FirstOrDefault(x =>
+                        string.Equals(x.ImageFileName, img.ImageFileName, StringComparison.OrdinalIgnoreCase));
+                    return new ReportWashCareImageDto(
+                        img.ImageFileName,
+                        matched?.WashCareGroup,
+                        matched?.Instruction
+                    );
+                }).ToList();
+
                 var sampleDetailsDto = new ReportSampleDetailsDto(
                     testRequest.JobNo,
                     jobHeader?.StyleNo,
@@ -335,7 +351,8 @@ namespace Testing_Module.Services.Implementation
                     testRequest.SampleDescription,
                     testRequest.DcNo,
                     testRequest.Dia,
-                    testRequest.Lot
+                    testRequest.Lot,
+                    reportWashCareImages
                 );
 
                 // 7. Build Test Info & Test Summary

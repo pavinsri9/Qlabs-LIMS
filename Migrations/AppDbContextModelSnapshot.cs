@@ -1010,6 +1010,46 @@ namespace Qlabs.Migrations
                     b.ToTable("TestRequests", (string)null);
                 });
 
+            modelBuilder.Entity("Qlabs.Models.Entity.TestRequestWashCareImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImageFileName")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("TestRequestId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TestRequestId");
+
+                    b.ToTable("TestRequestWashCareImages", (string)null);
+                });
+
             modelBuilder.Entity("Qlabs.Models.Entity.TestStage", b =>
                 {
                     b.Property<int>("Id")
@@ -1961,6 +2001,17 @@ namespace Qlabs.Migrations
                     b.Navigation("TestStandard");
                 });
 
+            modelBuilder.Entity("Qlabs.Models.Entity.TestRequestWashCareImage", b =>
+                {
+                    b.HasOne("Qlabs.Models.Entity.TestRequest", "TestRequest")
+                        .WithMany("WashCareImages")
+                        .HasForeignKey("TestRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TestRequest");
+                });
+
             modelBuilder.Entity("TestRequestWashCareInstruction", b =>
                 {
                     b.HasOne("Qlabs.Models.Entity.TestRequest", null)
@@ -2175,6 +2226,11 @@ namespace Qlabs.Migrations
             modelBuilder.Entity("Qlabs.Models.Entity.SampleFieldMaster", b =>
                 {
                     b.Navigation("CategoryMappings");
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.TestRequest", b =>
+                {
+                    b.Navigation("WashCareImages");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.ReportTemplate", b =>
