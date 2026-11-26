@@ -87,10 +87,11 @@ namespace Qlabs.Services.Implementation
 
                 var washCareImages = dto.WashCareImageFileNames?
                     .Where(s => !string.IsNullOrWhiteSpace(s))
-                    .Distinct()
+                    .Select(s => s.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
                     .Select(fn => new TestRequestWashCareImage
                     {
-                        ImageFileName = fn.Trim(),
+                        ImageFileName = fn,
                         CreatedBy = userBioId,
                         CreatedDate = DateTime.UtcNow
                     }).ToList() ?? new List<TestRequestWashCareImage>();
@@ -208,25 +209,26 @@ namespace Qlabs.Services.Implementation
         {
             try
             {
-                var entity = await _repository.GetByIdAsync(id);
+                var entity = await _repository.GetByIdAsync(id, asNoTracking: true);
                 if (entity == null)
                     return Result.Fail<TestRequestResponseDto>("Test request not found.");
 
+                // Check approval status directly on indexed TestRequestId
+                var isApproved = await _context.TestReports
+                    .AsNoTracking()
+                    .AnyAsync(r => !r.IsDelete && r.Status == TestReportStatus.Approved && r.TestRequestId == entity.TestRequestId);
+
                 var jobIdStr = entity.JobId.ToString();
 
-                // Fetch fabric details, combo details, report approval status, applicant name, and wash care images concurrently
+                // Fetch fabric details, combo details, applicant name, and wash care images concurrently (HTTP external APIs)
                 var fabricTask = _internalApiService.GetFabricDetailsAsync(jobIdStr);
                 var comboTask = _internalApiService.GetOrderComboAsync(jobIdStr, entity.JobNoId ?? string.Empty, entity.FabricId.ToString());
-                var isApprovedTask = _context.TestReports
-                    .AsNoTracking()
-                    .AnyAsync(r => !r.IsDelete && r.Status == TestReportStatus.Approved &&
-                                   (r.TestRequestId == entity.TestRequestId || (!string.IsNullOrEmpty(entity.BarCode) && r.BarCode == entity.BarCode)));
                 var applicantTask = entity.ApplicantBioId > 0
                     ? _internalApiService.GetNameByBioIdAsync(entity.ApplicantBioId)
                     : Task.FromResult(Result.Ok(new UserDetailsDto()));
                 var washCareTask = _internalApiService.GetWashCareImagesByJobNoAsync(entity.JobNo);
 
-                await Task.WhenAll(fabricTask, comboTask, isApprovedTask, applicantTask, washCareTask);
+                await Task.WhenAll(fabricTask, comboTask, applicantTask, washCareTask);
 
                 var fabricResult = await fabricTask;
                 var fabricList = fabricResult.IsSuccess && fabricResult.Value != null
@@ -234,7 +236,6 @@ namespace Qlabs.Services.Implementation
                     : null;
 
                 var comboResult = await comboTask;
-                var isApproved = await isApprovedTask;
                 var applicantResult = await applicantTask;
                 var washCareResult = await washCareTask;
 
@@ -309,17 +310,61 @@ namespace Qlabs.Services.Implementation
                     .ToListAsync();
                 foreach (var w in washCares) entity.WashCares.Add(w);
 
-                entity.WashCareImages.Clear();
-                if (dto.WashCareImageFileNames != null && dto.WashCareImageFileNames.Count > 0)
+                // Wash Care Images - Soft Delete & Resurrection
+                var existingWashCareImages = await _context.TestRequestWashCareImages
+                    .IgnoreQueryFilters()
+                    .Where(x => x.TestRequestId == entity.TestRequestId)
+                    .ToListAsync();
+
+                var targetImageFileNames = (dto.WashCareImageFileNames ?? new List<string>())
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .Select(s => s.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                var now = DateTime.UtcNow;
+
+                // Soft-delete images that are no longer selected
+                foreach (var existing in existingWashCareImages)
                 {
-                    foreach (var fn in dto.WashCareImageFileNames.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct())
+                    if (!targetImageFileNames.Contains(existing.ImageFileName))
                     {
-                        entity.WashCareImages.Add(new TestRequestWashCareImage
+                        if (!existing.IsDelete)
                         {
-                            ImageFileName = fn.Trim(),
+                            existing.IsDelete = true;
+                            existing.UpdatedBy = userBioId;
+                            existing.UpdateDate = now;
+                        }
+                    }
+                }
+
+                // Resurrect previously soft-deleted images or insert newly added ones
+                foreach (var fileName in targetImageFileNames)
+                {
+                    var existing = existingWashCareImages.FirstOrDefault(x =>
+                        string.Equals(x.ImageFileName, fileName, StringComparison.OrdinalIgnoreCase));
+
+                    if (existing != null)
+                    {
+                        if (existing.IsDelete)
+                        {
+                            existing.IsDelete = false;
+                            existing.UpdatedBy = userBioId;
+                            existing.UpdateDate = now;
+                        }
+                    }
+                    else
+                    {
+                        var newImage = new TestRequestWashCareImage
+                        {
+                            TestRequestId = entity.TestRequestId,
+                            ImageFileName = fileName,
+                            IsDelete = false,
                             CreatedBy = userBioId,
-                            CreatedDate = DateTime.UtcNow
-                        });
+                            CreatedDate = now
+                        };
+                        _context.TestRequestWashCareImages.Add(newImage);
+                        entity.WashCareImages.Add(newImage);
                     }
                 }
 
@@ -602,6 +647,17 @@ namespace Qlabs.Services.Implementation
                 entity.UpdatedBy  = userBioId;
                 entity.UpdateDate = DateTime.UtcNow;
 
+                // Also soft-delete active wash care images for this test request
+                var activeWashCareImages = await _context.TestRequestWashCareImages
+                    .Where(x => x.TestRequestId == entity.TestRequestId && !x.IsDelete)
+                    .ToListAsync();
+                foreach (var img in activeWashCareImages)
+                {
+                    img.IsDelete = true;
+                    img.UpdatedBy = userBioId;
+                    img.UpdateDate = DateTime.UtcNow;
+                }
+
                 var result = await _repository.UpdateAsync(entity);
                 return result.IsFailed ? Result.Fail(result.Errors) : Result.Ok();
             }
@@ -703,7 +759,7 @@ namespace Qlabs.Services.Implementation
                     WashCareInstructionName = w.WashCareInstructionName
                 }).ToList(),
 
-                WashCareImages = entity.WashCareImages.Select(img =>
+                WashCareImages = entity.WashCareImages.Where(img => !img.IsDelete).Select(img =>
                 {
                     var matched = externalWashCareImages?.FirstOrDefault(x =>
                         string.Equals(x.ImageFileName, img.ImageFileName, StringComparison.OrdinalIgnoreCase));

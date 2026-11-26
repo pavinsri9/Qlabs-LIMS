@@ -209,7 +209,8 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         int FieldType,
         string? ApiFieldKey,
         string? Value,
-        int DisplayOrder
+        int DisplayOrder,
+        bool IsEditable = true
     );
 
     public record SaveSampleDetailItemDto(

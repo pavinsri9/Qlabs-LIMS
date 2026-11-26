@@ -11,7 +11,8 @@ namespace Qlabs.Models.DTOs.SampleFieldDto
         [Required] SampleFieldType Type,
         string? ApiFieldKey,
         List<int>? CategoryIds,
-        bool IsActive = true
+        bool IsActive = true,
+        bool IsEditable = true
     );
 
     public record UpdateSampleFieldDto(
@@ -19,7 +20,8 @@ namespace Qlabs.Models.DTOs.SampleFieldDto
         [Required] SampleFieldType Type,
         string? ApiFieldKey,
         List<int>? CategoryIds,
-        bool IsActive = true
+        bool IsActive = true,
+        bool IsEditable = true
     );
 
     public record SampleFieldResponseDto(
@@ -28,6 +30,7 @@ namespace Qlabs.Models.DTOs.SampleFieldDto
         SampleFieldType Type,
         string? ApiFieldKey,
         bool IsActive,
+        bool IsEditable,
         List<CategorySummaryDto> Categories
     );
 }

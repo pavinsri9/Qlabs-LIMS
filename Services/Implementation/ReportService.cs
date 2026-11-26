@@ -76,10 +76,6 @@ namespace Testing_Module.Services.Implementation
                     .Include(tr => tr.WashCareImages)
                     .Include(tr => tr.Tests)
                         .ThenInclude(t => t.ReportTemplate)
-                            .ThenInclude(tpl => tpl!.Columns)
-                    .Include(tr => tr.Tests)
-                        .ThenInclude(t => t.ReportTemplate)
-                            .ThenInclude(tpl => tpl!.Rows)
                     .Where(tr => !tr.IsDelete)
                     .AsSplitQuery()
                     .AsNoTracking();
@@ -152,17 +148,18 @@ namespace Testing_Module.Services.Implementation
                 var addressResult = await concernAddressTask;
                 var washCareImagesResult = await washCareImagesTask;
 
-                // Resolve CreatedBy, CheckedBy, ApprovedBy & RejectedBy sequentially to preserve DbContext thread-safety
-                var createdByDisplay = await GetUserNameAndRoleAsync(createdBioId);
-                var checkedByDisplay = checkedBioId.HasValue && checkedBioId.Value > 0
-                    ? await GetUserNameAndRoleAsync(checkedBioId.Value)
-                    : null;
-                var approvedByDisplay = approvedBioId.HasValue && approvedBioId.Value > 0
-                    ? await GetUserNameAndRoleAsync(approvedBioId.Value)
-                    : null;
-                var rejectedByDisplay = rejectedBioId.HasValue && rejectedBioId.Value > 0
-                    ? await GetUserNameAndRoleAsync(rejectedBioId.Value)
-                    : null;
+                // Resolve CreatedBy, CheckedBy, ApprovedBy & RejectedBy in parallel HTTP + single SQL join query
+                var bioIdList = new[] { createdBioId, checkedBioId ?? 0, approvedBioId ?? 0, rejectedBioId ?? 0 }
+                    .Where(b => b > 0)
+                    .Distinct()
+                    .ToList();
+
+                var userDisplayMap = await GetUserDisplayNamesAndRolesAsync(bioIdList);
+
+                var createdByDisplay = userDisplayMap.TryGetValue(createdBioId, out var cd) ? cd : (createdBioId > 0 ? createdBioId.ToString() : null);
+                var checkedByDisplay = checkedBioId.HasValue && userDisplayMap.TryGetValue(checkedBioId.Value, out var chd) ? chd : checkedBioId?.ToString();
+                var approvedByDisplay = approvedBioId.HasValue && userDisplayMap.TryGetValue(approvedBioId.Value, out var ad) ? ad : approvedBioId?.ToString();
+                var rejectedByDisplay = rejectedBioId.HasValue && userDisplayMap.TryGetValue(rejectedBioId.Value, out var rd) ? rd : rejectedBioId?.ToString();
 
                 var fabricList = fabricResult.IsSuccess ? fabricResult.Value : null;
                 var orderCombo = comboResult.IsSuccess ? comboResult.Value : null;
@@ -219,6 +216,27 @@ namespace Testing_Module.Services.Implementation
                     var activeTests = testRequest.Tests.Where(t => !t.IsDelete).ToList();
                     var existingSections = existingReport?.Sections.Where(s => !s.IsDelete).ToList() ?? new List<TestReportSection>();
 
+                    // Fetch template columns/rows only on-demand for tests that actually lack saved sections
+                    Dictionary<int, ReportTemplate>? templateMap = null;
+                    var testsNeedingTemplate = activeTests.Where(t => 
+                        existingSections.All(s => s.TestId != t.Id) || 
+                        existingSections.Any(s => s.TestId == t.Id && !s.Columns.Any(c => !c.IsDelete) && !s.Rows.Any(r => !r.IsDelete)))
+                        .Select(t => t.ReportTemplateId)
+                        .Where(id => id.HasValue)
+                        .Select(id => id!.Value)
+                        .Distinct()
+                        .ToList();
+
+                    if (testsNeedingTemplate.Count > 0)
+                    {
+                        templateMap = await _context.ReportTemplates
+                            .Include(tpl => tpl.Columns.Where(c => c.IsActive && !c.IsDelete))
+                            .Include(tpl => tpl.Rows.Where(r => r.IsActive && !r.IsDelete))
+                            .Where(tpl => testsNeedingTemplate.Contains(tpl.Id) && !tpl.IsDelete)
+                            .AsNoTracking()
+                            .ToDictionaryAsync(tpl => tpl.Id);
+                    }
+
                     foreach (var test in activeTests)
                     {
                         var savedSection = existingSections.FirstOrDefault(s => s.TestId == test.Id);
@@ -244,15 +262,19 @@ namespace Testing_Module.Services.Implementation
                                 .ToList();
 
                             // If section exists but has no columns/rows yet, fall back to test template if available
-                            if (!colDtos.Any() && !rowDtos.Any() && test.ReportTemplate != null)
+                            var fallbackTemplate = (test.ReportTemplateId.HasValue && templateMap != null && templateMap.TryGetValue(test.ReportTemplateId.Value, out var tplFound))
+                                ? tplFound
+                                : test.ReportTemplate;
+
+                            if (!colDtos.Any() && !rowDtos.Any() && fallbackTemplate != null)
                             {
-                                colDtos = test.ReportTemplate.Columns
+                                colDtos = fallbackTemplate.Columns
                                     .Where(c => c.IsActive && !c.IsDelete)
                                     .OrderBy(c => c.Sequence)
                                     .Select(c => new ReportColumnDto(c.Id, c.Name, c.DataType.ToString(), FieldType.Primary.ToString(), c.Sequence))
                                     .ToList();
 
-                                rowDtos = test.ReportTemplate.Rows
+                                rowDtos = fallbackTemplate.Rows
                                     .Where(r => r.IsActive && !r.IsDelete)
                                     .OrderBy(r => r.Sequence)
                                     .Select(r => new ReportRowDto(r.Id, r.Name, FieldType.Primary.ToString(), r.Sequence))
@@ -277,7 +299,9 @@ namespace Testing_Module.Services.Implementation
                         else
                         {
                             // Newly added test in TestRequest: initialize section from template
-                            var template = test.ReportTemplate;
+                            var template = (test.ReportTemplateId.HasValue && templateMap != null && templateMap.TryGetValue(test.ReportTemplateId.Value, out var tplNew))
+                                ? tplNew
+                                : test.ReportTemplate;
                             var colDtos = new List<ReportColumnDto>();
                             var rowDtos = new List<ReportRowDto>();
                             var cellDtos = new List<ReportCellDto>();
@@ -467,7 +491,8 @@ namespace Testing_Module.Services.Implementation
                         sd.SampleField != null ? (int)sd.SampleField.Type : 2,
                         sd.SampleField != null ? sd.SampleField.ApiFieldKey : null,
                         sd.Value,
-                        sd.DisplayOrder
+                        sd.DisplayOrder,
+                        sd.SampleField != null ? sd.SampleField.IsEditable : true
                     ))
                     .ToList();
 
@@ -996,13 +1021,8 @@ namespace Testing_Module.Services.Implementation
                     .Distinct()
                     .ToList();
 
-                // Build bioId → "Username - RoleName" map
-                var bioIdToNameMap = new Dictionary<int, string>();
-                foreach (var bioId in userBioIds)
-                {
-                    var display = await GetUserNameAndRoleAsync(bioId);
-                    bioIdToNameMap[bioId] = display ?? bioId.ToString();
-                }
+                // Build bioId → "Username - RoleName" map in parallel HTTP + single SQL join query
+                var bioIdToNameMap = await GetUserDisplayNamesAndRolesAsync(userBioIds);
 
                 var list = reports.Select(r => {
                     var baseNo = r.TestRequest?.TestReportNo ?? string.Empty;
@@ -1278,6 +1298,74 @@ namespace Testing_Module.Services.Implementation
                 return Result.Fail($"Error deleting report row: {ex.Message}");
             }
         }
+        // ------------------------------------------------------------------ //
+        //  PRIVATE HELPER: Batch Resolve "Username - RoleName" from BioIds
+        //  Fetches external names in parallel HTTP tasks (with IMemoryCache)
+        //  Fetches local DB roles in a single LINQ outer-join query
+        // ------------------------------------------------------------------ //
+        private async Task<Dictionary<int, string>> GetUserDisplayNamesAndRolesAsync(IEnumerable<int> bioIds)
+        {
+            var result = new Dictionary<int, string>();
+            var idList = bioIds?.Where(b => b > 0).Distinct().ToList();
+            if (idList == null || idList.Count == 0) return result;
+
+            try
+            {
+                // 1. Fetch external names concurrently in parallel
+                var nameTasks = idList.Select(async bioId =>
+                {
+                    var r = await _internalApiService.GetNameByBioIdAsync(bioId);
+                    return (BioId: bioId, Name: r.IsSuccess && !string.IsNullOrWhiteSpace(r.Value?.EmpName) ? r.Value.EmpName : null);
+                });
+                var names = await Task.WhenAll(nameTasks);
+                var nameMap = names.ToDictionary(x => x.BioId, x => x.Name);
+
+                // 2. Fetch all roles in a single database LINQ join query
+                var roleMap = await (
+                    from u in _context.Users.AsNoTracking()
+                    where idList.Contains(u.UserBioId) && !u.IsDelete
+                    join rm in _context.RoleMappings.AsNoTracking().Where(x => !x.IsDelete) on u.UsersId equals rm.UserId into rmGroup
+                    from rm in rmGroup.DefaultIfEmpty()
+                    join r in _context.Roles.AsNoTracking().Where(x => !x.IsDelete) on rm.RoleId equals r.RoleId into rGroup
+                    from r in rGroup.DefaultIfEmpty()
+                    select new { u.UserBioId, RoleName = r != null ? r.RoleName : null }
+                ).ToDictionaryAsync(x => x.UserBioId, x => x.RoleName);
+
+                foreach (var bioId in idList)
+                {
+                    nameMap.TryGetValue(bioId, out var empName);
+                    roleMap.TryGetValue(bioId, out var roleName);
+
+                    if (!string.IsNullOrWhiteSpace(empName) && !string.IsNullOrWhiteSpace(roleName))
+                    {
+                        result[bioId] = $"{empName} - {roleName}";
+                    }
+                    else if (!string.IsNullOrWhiteSpace(empName))
+                    {
+                        result[bioId] = empName;
+                    }
+                    else if (!string.IsNullOrWhiteSpace(roleName))
+                    {
+                        result[bioId] = roleName;
+                    }
+                    else
+                    {
+                        result[bioId] = bioId.ToString();
+                    }
+                }
+            }
+            catch
+            {
+                foreach (var bioId in idList)
+                {
+                    if (!result.ContainsKey(bioId))
+                        result[bioId] = bioId.ToString();
+                }
+            }
+
+            return result;
+        }
+
         // ------------------------------------------------------------------ //
         //  PRIVATE HELPER: Resolve "Username - RoleName" from BioId
         //  Username  : fetched from external API (GetNameByBioIdAsync)

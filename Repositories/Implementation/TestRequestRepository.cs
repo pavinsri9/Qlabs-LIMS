@@ -139,9 +139,9 @@ namespace Qlabs.Repositories.Implementation
                 .ToListAsync();
         }
 
-        public async Task<TestRequest?> GetByIdAsync(int id)
+        public async Task<TestRequest?> GetByIdAsync(int id, bool asNoTracking = false)
         {
-            return await _context.TestRequests
+            var query = _context.TestRequests
                 .Where(x => x.TestRequestId == id && !x.IsDelete)
                 .Include(x => x.Division)
                 .Include(x => x.SampleType)
@@ -154,8 +154,14 @@ namespace Qlabs.Repositories.Implementation
                 .Include(x => x.WashCareImages)
                 .Include(x => x.Tests)
                 .Include(x => x.CustomerReviews)
-                .AsSplitQuery()
-                .FirstOrDefaultAsync();
+                .AsSplitQuery();
+
+            if (asNoTracking)
+            {
+                query = query.AsNoTracking();
+            }
+
+            return await query.FirstOrDefaultAsync();
         }
 
         public async Task<Result> UpdateAsync(TestRequest entity)

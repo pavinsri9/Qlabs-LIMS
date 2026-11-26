@@ -145,7 +145,12 @@ namespace Testing_Module.Repositories.Implementation
 
             if (!string.IsNullOrWhiteSpace(barCode))
             {
-                return await query.FirstOrDefaultAsync(r => r.BarCode == barCode || (r.TestRequest != null && r.TestRequest.BarCode == barCode));
+                // First try direct indexed BarCode match on TestReports
+                var report = await query.FirstOrDefaultAsync(r => r.BarCode == barCode);
+                if (report != null) return report;
+
+                // Fallback match through TestRequest relationship
+                return await query.FirstOrDefaultAsync(r => r.TestRequest != null && r.TestRequest.BarCode == barCode);
             }
 
             return null;

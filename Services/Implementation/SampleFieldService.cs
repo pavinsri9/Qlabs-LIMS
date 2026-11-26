@@ -65,7 +65,8 @@ namespace Qlabs.Services.Implementation
                 FieldName = dto.FieldName.Trim(),
                 Type = dto.Type,
                 ApiFieldKey = dto.Type == SampleFieldType.ApiField ? dto.ApiFieldKey?.Trim() : null,
-                IsActive = dto.IsActive
+                IsActive = dto.IsActive,
+                IsEditable = dto.Type == SampleFieldType.CustomField ? true : dto.IsEditable
             };
 
             var createResult = await _repository.CreateAsync(entity, dto.CategoryIds, userBioId);
@@ -101,7 +102,8 @@ namespace Qlabs.Services.Implementation
                 FieldName = dto.FieldName.Trim(),
                 Type = dto.Type,
                 ApiFieldKey = dto.Type == SampleFieldType.ApiField ? dto.ApiFieldKey?.Trim() : null,
-                IsActive = dto.IsActive
+                IsActive = dto.IsActive,
+                IsEditable = dto.Type == SampleFieldType.CustomField ? true : dto.IsEditable
             };
 
             return await _repository.UpdateAsync(entity, dto.CategoryIds, userBioId);
@@ -125,6 +127,7 @@ namespace Qlabs.Services.Implementation
                 sf.Type,
                 sf.ApiFieldKey,
                 sf.IsActive,
+                sf.IsEditable,
                 sf.CategoryMappings
                     .Where(cm => !cm.IsDelete && cm.Category != null)
                     .Select(cm => new CategorySummaryDto(cm.CategoryId, cm.Category!.Name))

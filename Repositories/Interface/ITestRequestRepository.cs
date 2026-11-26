@@ -15,7 +15,7 @@ namespace Qlabs.Repositories.Interface
         /// Use this for the list view. Use GetByIdAsync + service for full detail.
         /// </summary>
         Task<IEnumerable<TestRequestSummaryDto>> GetAllSummaryAsync();
-        Task<TestRequest?> GetByIdAsync(int id);
+        Task<TestRequest?> GetByIdAsync(int id, bool asNoTracking = false);
         Task<Result> UpdateAsync(TestRequest entity);
         Task<string?> GetLastBarCodeAsync();
         Task<string?> GetLastTestReportNoAsync();

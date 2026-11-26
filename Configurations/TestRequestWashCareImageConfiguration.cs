@@ -13,7 +13,7 @@ namespace Qlabs.Configurations
 
             builder.ToTable("TestRequestWashCareImages");
 
-            builder.HasKey(x => x.Id);
+            builder.HasKey(x => new { x.TestRequestId, x.ImageFileName });
 
             builder.Property(x => x.ImageFileName)
                 .IsRequired()

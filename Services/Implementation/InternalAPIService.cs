@@ -139,7 +139,7 @@ namespace Qlabs.Services.Implementation
                 var departments = JsonSerializer.Deserialize<List<DepartmentDto>>(content, _jsonOptions);
                 var result = departments ?? new List<DepartmentDto>();
 
-                _cache.Set(cacheKey, result, TimeSpan.FromMinutes(30));
+                _cache.Set(cacheKey, result, TimeSpan.FromHours(2));
                 return Result.Ok(result);
             }
             catch (HttpRequestException ex)
@@ -174,7 +174,7 @@ namespace Qlabs.Services.Implementation
                 var list = JsonSerializer.Deserialize<List<OrderSheetJobNoDto>>(content, _jsonOptions);
                 var result = list ?? new List<OrderSheetJobNoDto>();
 
-                _cache.Set(cacheKey, result, TimeSpan.FromMinutes(10));
+                _cache.Set(cacheKey, result, TimeSpan.FromHours(2));
                 return Result.Ok(result);
             }
             catch (HttpRequestException ex)
@@ -231,7 +231,7 @@ namespace Qlabs.Services.Implementation
                     }
                 }
 
-                _cache.Set(cacheKey, resultList, TimeSpan.FromMinutes(10));
+                _cache.Set(cacheKey, resultList, TimeSpan.FromMinutes(30));
                 return Result.Ok(resultList);
             }
             catch (HttpRequestException ex)
@@ -281,7 +281,7 @@ namespace Qlabs.Services.Implementation
                 var comboResponse = JsonSerializer.Deserialize<OrderComboResponseDto>(content, _jsonOptions);
                 var result = comboResponse ?? new OrderComboResponseDto();
 
-                _cache.Set(cacheKey, result, TimeSpan.FromMinutes(10));
+                _cache.Set(cacheKey, result, TimeSpan.FromHours(2));
                 return Result.Ok(result);
             }
             catch (HttpRequestException ex)
@@ -370,7 +370,7 @@ namespace Qlabs.Services.Implementation
                 if (string.Equals(userDetails.EmpStatus, "Y", StringComparison.OrdinalIgnoreCase))
                     return Result.Fail<UserDetailsDto>("Inactive employee.");
 
-                _cache.Set(cacheKey, userDetails, TimeSpan.FromMinutes(60));
+                _cache.Set(cacheKey, userDetails, TimeSpan.FromHours(4));
                 return Result.Ok(userDetails);
             }
             catch (HttpRequestException ex)
@@ -409,7 +409,7 @@ namespace Qlabs.Services.Implementation
                 var list = JsonSerializer.Deserialize<List<ConcernDetailsDto>>(content, _jsonOptions);
                 var result = list ?? new List<ConcernDetailsDto>();
 
-                _cache.Set(cacheKey, result, TimeSpan.FromMinutes(30));
+                _cache.Set(cacheKey, result, TimeSpan.FromHours(2));
                 return Result.Ok(result);
             }
             catch (HttpRequestException ex)
@@ -458,7 +458,7 @@ namespace Qlabs.Services.Implementation
                 var list = JsonSerializer.Deserialize<List<ConcernAddressDto>>(content, _jsonOptions);
                 var result = list ?? new List<ConcernAddressDto>();
 
-                _cache.Set(cacheKey, result, TimeSpan.FromMinutes(30));
+                _cache.Set(cacheKey, result, TimeSpan.FromHours(2));
                 return Result.Ok(result);
             }
             catch (HttpRequestException ex)
@@ -502,7 +502,7 @@ namespace Qlabs.Services.Implementation
                 var list = JsonSerializer.Deserialize<List<WashCareImageItemDto>>(content, _jsonOptions);
                 var result = list ?? new List<WashCareImageItemDto>();
 
-                _cache.Set(cacheKey, result, TimeSpan.FromMinutes(30));
+                _cache.Set(cacheKey, result, TimeSpan.FromHours(2));
                 return Result.Ok(result);
             }
             catch (HttpRequestException ex)

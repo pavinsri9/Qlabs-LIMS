@@ -28,6 +28,9 @@ namespace Qlabs.Configurations
             builder.Property(sf => sf.IsActive)
                 .HasDefaultValue(true);
 
+            builder.Property(sf => sf.IsEditable)
+                .HasDefaultValue(true);
+
             builder.HasIndex(sf => sf.FieldName)
                 .IsUnique()
                 .HasFilter("\"IsDelete\" = false");

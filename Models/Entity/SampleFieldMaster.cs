@@ -20,6 +20,8 @@ namespace Qlabs.Models.Entity
 
         public bool IsActive { get; set; } = true;
 
+        public bool IsEditable { get; set; } = true;
+
         public virtual ICollection<SampleFieldCategoryMapping> CategoryMappings { get; set; } = new List<SampleFieldCategoryMapping>();
     }
 }

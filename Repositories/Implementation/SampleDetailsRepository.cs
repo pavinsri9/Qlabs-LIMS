@@ -125,7 +125,8 @@ namespace Testing_Module.Repositories.Implementation
                     sd.SampleField != null ? (int)sd.SampleField.Type : 2,
                     sd.SampleField != null ? sd.SampleField.ApiFieldKey : null,
                     sd.Value,
-                    sd.DisplayOrder
+                    sd.DisplayOrder,
+                    sd.SampleField != null ? sd.SampleField.IsEditable : true
                 ))
                 .ToListAsync();
 

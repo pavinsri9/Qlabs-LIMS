@@ -19,6 +19,8 @@ namespace Qlabs.Configurations
                 .IsRequired()
                 .HasMaxLength(50);
 
+            builder.HasIndex(tr => tr.BarCode);
+
             builder.Property(tr => tr.TestReportNo)
                 .HasMaxLength(50);
 
@@ -34,6 +36,8 @@ namespace Qlabs.Configurations
             builder.Property(tr => tr.JobNo)
                 .IsRequired()
                 .HasMaxLength(250);
+
+            builder.HasIndex(tr => tr.JobNo);
 
 
             builder.Property(tr => tr.EndUse)

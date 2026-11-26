@@ -106,6 +106,7 @@ namespace Qlabs.Repositories.Implementation
             existing.Type = field.Type;
             existing.ApiFieldKey = field.Type == Models.Enums.SampleFieldType.ApiField ? field.ApiFieldKey : null;
             existing.IsActive = field.IsActive;
+            existing.IsEditable = field.IsEditable;
             existing.UpdatedBy = userBioId;
             existing.UpdateDate = DateTime.UtcNow;
 

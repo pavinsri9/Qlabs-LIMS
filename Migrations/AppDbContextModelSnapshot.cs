@@ -648,6 +648,11 @@ namespace Qlabs.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
+                    b.Property<bool>("IsEditable")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.Property<int>("Type")
                         .HasColumnType("integer");
 
@@ -993,7 +998,11 @@ namespace Qlabs.Migrations
 
                     b.HasKey("TestRequestId");
 
+                    b.HasIndex("BarCode");
+
                     b.HasIndex("DivisionId");
+
+                    b.HasIndex("JobNo");
 
                     b.HasIndex("LevelId");
 
@@ -1012,11 +1021,12 @@ namespace Qlabs.Migrations
 
             modelBuilder.Entity("Qlabs.Models.Entity.TestRequestWashCareImage", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
+                    b.Property<int>("TestRequestId")
                         .HasColumnType("integer");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    b.Property<string>("ImageFileName")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<int>("CreatedBy")
                         .HasColumnType("integer");
@@ -1024,18 +1034,10 @@ namespace Qlabs.Migrations
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("ImageFileName")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
                     b.Property<bool>("IsDelete")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
-
-                    b.Property<int>("TestRequestId")
-                        .HasColumnType("integer");
 
                     b.Property<DateTime?>("UpdateDate")
                         .HasColumnType("timestamp with time zone");
@@ -1043,9 +1045,7 @@ namespace Qlabs.Migrations
                     b.Property<int?>("UpdatedBy")
                         .HasColumnType("integer");
 
-                    b.HasKey("Id");
-
-                    b.HasIndex("TestRequestId");
+                    b.HasKey("TestRequestId", "ImageFileName");
 
                     b.ToTable("TestRequestWashCareImages", (string)null);
                 });
