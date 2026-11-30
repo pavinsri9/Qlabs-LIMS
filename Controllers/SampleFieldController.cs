@@ -3,8 +3,10 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Qlabs.Authorization.Attributes;
+using Qlabs.Models.Common;
 using Qlabs.Models.DTOs.Common;
 using Qlabs.Models.DTOs.SampleFieldDto;
+using Qlabs.Models.Enums;
 using Qlabs.Services.Interface;
 
 namespace Qlabs.Controllers
@@ -62,7 +64,12 @@ namespace Qlabs.Controllers
         [RequirePermission("FIELD_MASTER", "CREATE")]
         public async Task<IActionResult> Create([FromBody] CreateSampleFieldDto dto)
         {
-            var result = await _service.CreateAsync(dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.SampleField,
+                AuditAction.Create,
+                $"Created Sample Field '{dto.FieldName}'",
+                () => _service.CreateAsync(dto, CurrentUserBioId));
+
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 
@@ -74,7 +81,12 @@ namespace Qlabs.Controllers
         [RequirePermission("FIELD_MASTER", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateSampleFieldDto dto)
         {
-            var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.SampleField,
+                AuditAction.Update,
+                $"Updated Sample Field ID {id} ('{dto.FieldName}')",
+                () => _service.UpdateAsync(id, dto, CurrentUserBioId));
+
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 
@@ -86,7 +98,12 @@ namespace Qlabs.Controllers
         [RequirePermission("FIELD_MASTER", "DELETE")]
         public async Task<IActionResult> SoftDelete(int id)
         {
-            var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.SampleField,
+                AuditAction.Delete,
+                $"Deleted Sample Field ID {id}",
+                () => _service.SoftDeleteAsync(id, CurrentUserBioId));
+
             if (result.IsFailed)
                 return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Sample field not found." });
 
@@ -98,7 +115,12 @@ namespace Qlabs.Controllers
         [RequirePermission("FIELD_MASTER", "EDIT")]
         public async Task<IActionResult> ToggleStatus(int id, [FromBody] ToggleStatusDto? dto)
         {
-            var result = await _service.ToggleStatusAsync(id, dto?.IsActive, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.SampleField,
+                AuditAction.Update,
+                $"Toggled status for Sample Field ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                () => _service.ToggleStatusAsync(id, dto?.IsActive, CurrentUserBioId));
+
             if (result.IsFailed)
                 return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Sample field not found." });
 

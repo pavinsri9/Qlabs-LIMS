@@ -3,7 +3,9 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Qlabs.Authorization.Attributes;
+using Qlabs.Models.Common;
 using Qlabs.Models.DTOs.SampleTypeDto;
+using Qlabs.Models.Enums;
 using Qlabs.Services.Interface;
 
 namespace Qlabs.Controllers
@@ -25,7 +27,11 @@ namespace Qlabs.Controllers
         [RequirePermission("SAMPLE", "CREATE")]
         public async Task<IActionResult> Create([FromBody] CreateSampleTypeDto dto)
         {
-            var result = await _service.CreateAsync(dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.SampleType,
+                AuditAction.Create,
+                $"Created Sample Type '{dto.SampleName}'",
+                () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
@@ -79,7 +85,11 @@ namespace Qlabs.Controllers
         [RequirePermission("SAMPLE", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateSampleTypeDto dto)
         {
-            var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.SampleType,
+                AuditAction.Update,
+                $"Updated Sample Type ID {id} ('{dto.SampleName}')",
+                () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
                 return NotFound(new
@@ -95,7 +105,11 @@ namespace Qlabs.Controllers
         [RequirePermission("SAMPLE", "EDIT")]
         public async Task<IActionResult> ToggleStatus(int id, [FromBody] Qlabs.Models.DTOs.Common.ToggleStatusDto? dto)
         {
-            var result = await _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.SampleType,
+                AuditAction.Update,
+                $"Toggled status for Sample Type ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                () => _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
                 return NotFound(new
@@ -111,7 +125,11 @@ namespace Qlabs.Controllers
         [RequirePermission("SAMPLE", "DELETE")]
         public async Task<IActionResult> SoftDelete(int id)
         {
-            var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.SampleType,
+                AuditAction.Delete,
+                $"Deleted Sample Type ID {id}",
+                () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)
                 return NotFound(new

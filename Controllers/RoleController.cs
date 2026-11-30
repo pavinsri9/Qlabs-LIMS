@@ -2,13 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Qlabs.API.Models.Entites;
-using Qlabs.Models.DTOs;
-using Qlabs.Services.Implementation;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
-using Qlabs.Controllers;
+using Microsoft.AspNetCore.Mvc;
+using Qlabs.API.Models.Entites;
 using Qlabs.Authorization.Attributes;
+using Qlabs.Controllers;
+using Qlabs.Models.Common;
+using Qlabs.Models.DTOs;
+using Qlabs.Models.Enums;
+using Qlabs.Services.Implementation;
 
 [Authorize]
 [ApiController]
@@ -67,7 +69,12 @@ public class RoleController : BaseController
     [RequirePermission("ROLE", "CREATE")]
     public async Task<IActionResult> CreateRole([FromBody] CreateRoleDTOs dto)
     {
-        var result = await _roleService.CreateRoleAsync(dto, CurrentUserBioId);
+        var result = await ExecuteWithAuditAsync(
+            AuditScreens.Role,
+            AuditAction.Create,
+            $"Created Role '{dto.RoleName}'",
+            () => _roleService.CreateRoleAsync(dto, CurrentUserBioId));
+
         if (result.IsFailed)
         {
             return BadRequest(result.Errors.Select(e => e.Message));
@@ -80,7 +87,12 @@ public class RoleController : BaseController
     [RequirePermission("ROLE", "EDIT")]
     public async Task<IActionResult> Update(int id, [FromBody] RoleDto role)
     {
-        var result = await _roleService.UpdateRoleAsync(id, role, CurrentUserBioId);
+        var result = await ExecuteWithAuditAsync(
+            AuditScreens.Role,
+            AuditAction.Update,
+            $"Updated Role ID {id} ('{role.RoleName}')",
+            () => _roleService.UpdateRoleAsync(id, role, CurrentUserBioId));
+
         if (result.IsFailed)
         {
             return NotFound(result.Errors.FirstOrDefault()?.Message ?? "Role not found.");
@@ -95,7 +107,12 @@ public class RoleController : BaseController
     [RequirePermission("ROLE", "EDIT")]
     public async Task<IActionResult> ToggleStatus(int id, [FromBody] Qlabs.Models.DTOs.Common.ToggleStatusDto? dto)
     {
-        var result = await _roleService.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId);
+        var result = await ExecuteWithAuditAsync(
+            AuditScreens.Role,
+            AuditAction.Update,
+            $"Toggled status for Role ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+            () => _roleService.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
+
         if (result.IsFailed)
         {
             return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Role not found." });
@@ -108,7 +125,12 @@ public class RoleController : BaseController
     [RequirePermission("ROLE", "DELETE")]
     public async Task<IActionResult> Delete(int id)
     {
-        var result = await _roleService.DeleteRoleAsync(id, CurrentUserBioId);
+        var result = await ExecuteWithAuditAsync(
+            AuditScreens.Role,
+            AuditAction.Delete,
+            $"Deleted Role ID {id}",
+            () => _roleService.DeleteRoleAsync(id, CurrentUserBioId));
+
         if (result.IsFailed)
         {
             return NotFound(result.Errors.FirstOrDefault()?.Message ?? "Role not found.");

@@ -77,6 +77,45 @@ namespace Qlabs.Migrations
                     b.ToTable("Roles", (string)null);
                 });
 
+            modelBuilder.Entity("Qlabs.Models.Entity.AuditLog", b =>
+                {
+                    b.Property<long>("AuditLogId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("AuditLogId"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Screen")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("UserBioId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("AuditLogId");
+
+                    b.HasIndex("CreatedDate");
+
+                    b.HasIndex("Screen", "CreatedDate");
+
+                    b.HasIndex("UserBioId", "CreatedDate");
+
+                    b.ToTable("AuditLogs", (string)null);
+                });
+
             modelBuilder.Entity("Qlabs.Models.Entity.ColorFastness", b =>
                 {
                     b.Property<int>("ColorFastnessId")

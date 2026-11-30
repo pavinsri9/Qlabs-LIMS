@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Qlabs.Models.DTOs;
-using Qlabs.Services.Interface;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Qlabs.Authorization.Attributes;
+using Qlabs.Models.Common;
+using Qlabs.Models.DTOs;
+using Qlabs.Models.Enums;
+using Qlabs.Services.Interface;
 
 namespace Qlabs.Controllers
 {
@@ -26,7 +28,12 @@ namespace Qlabs.Controllers
         [RequirePermission("USER", "CREATE")]
         public async Task<IActionResult> Create([FromBody] CreateUserDTO createUserDTO)
         {
-            var result = await _userService.CreateUserAsync(createUserDTO, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.UserManagement,
+                AuditAction.Create,
+                $"Created User '{createUserDTO.Username}' (BioId: {createUserDTO.UserBioId})",
+                () => _userService.CreateUserAsync(createUserDTO, CurrentUserBioId));
+
             if (result.IsFailed)
             {
                 return BadRequest(result.Errors.Select(e => e.Message));
@@ -70,7 +77,11 @@ namespace Qlabs.Controllers
         [RequirePermission("USER", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateUserDTO userDTO)
         {
-            var result = await _userService.UpdateUserAsync(id, userDTO);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.UserManagement,
+                AuditAction.Update,
+                $"Updated User ID {id} ('{userDTO.UserName}')",
+                () => _userService.UpdateUserAsync(id, userDTO));
 
             if (result.IsFailed)
             {
@@ -84,7 +95,11 @@ namespace Qlabs.Controllers
         [RequirePermission("USER", "DELETE")]
         public async Task<IActionResult> Delete(int id)
         {
-            var result = await _userService.DeleteUserAsync(id, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.UserManagement,
+                AuditAction.Delete,
+                $"Deleted User ID {id}",
+                () => _userService.DeleteUserAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)
             {

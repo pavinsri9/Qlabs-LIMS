@@ -3,7 +3,9 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Qlabs.Authorization.Attributes;
+using Qlabs.Models.Common;
 using Qlabs.Models.DTOs.PermissionTypeDto;
+using Qlabs.Models.Enums;
 using Qlabs.Services.Interface;
 
 namespace Qlabs.Controllers
@@ -62,7 +64,12 @@ namespace Qlabs.Controllers
             if (CurrentUserBioId <= 0)
                 return BadRequest(new { Message = "Invalid UserBio_ID" });
 
-            var result = await _permissionTypeService.CreateAsync(dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.PermissionTypes,
+                AuditAction.Create,
+                $"Created Permission Type '{dto.Name}' (Code: {dto.Code})",
+                () => _permissionTypeService.CreateAsync(dto, CurrentUserBioId));
+
             if (result.IsFailed)
             {
                 return BadRequest(result.Errors.Select(e => e.Message));
@@ -74,7 +81,12 @@ namespace Qlabs.Controllers
         [RequirePermission("PERMISSION_TYPE", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdatePermissionTypeDto dto)
         {
-            var result = await _permissionTypeService.UpdateAsync(id, dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.PermissionTypes,
+                AuditAction.Update,
+                $"Updated Permission Type ID {id} ('{dto.Name}', Code: {dto.Code})",
+                () => _permissionTypeService.UpdateAsync(id, dto, CurrentUserBioId));
+
             if (result.IsFailed)
             {
                 return BadRequest(result.Errors.Select(e => e.Message));
@@ -88,7 +100,12 @@ namespace Qlabs.Controllers
         [RequirePermission("PERMISSION_TYPE", "EDIT")]
         public async Task<IActionResult> ToggleStatus(int id, [FromBody] Qlabs.Models.DTOs.Common.ToggleStatusDto? dto)
         {
-            var result = await _permissionTypeService.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.PermissionTypes,
+                AuditAction.Update,
+                $"Toggled status for Permission Type ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                () => _permissionTypeService.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
+
             if (result.IsFailed)
             {
                 return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Permission type not found." });
@@ -101,7 +118,12 @@ namespace Qlabs.Controllers
         [RequirePermission("PERMISSION_TYPE", "DELETE")]
         public async Task<IActionResult> Delete(int id)
         {
-            var result = await _permissionTypeService.DeleteAsync(id, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.PermissionTypes,
+                AuditAction.Delete,
+                $"Deleted Permission Type ID {id}",
+                () => _permissionTypeService.DeleteAsync(id, CurrentUserBioId));
+
             if (result.IsFailed)
             {
                 return BadRequest(result.Errors.Select(e => e.Message));

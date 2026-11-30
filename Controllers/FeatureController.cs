@@ -4,7 +4,9 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Qlabs.Authorization.Attributes;
+using Qlabs.Models.Common;
 using Qlabs.Models.DTOs.FeatureDto;
+using Qlabs.Models.Enums;
 using Qlabs.Services.Interface;
 
 namespace Qlabs.Controllers
@@ -64,7 +66,12 @@ namespace Qlabs.Controllers
             if (CurrentUserBioId <= 0)
                 return BadRequest(new { Message = "Invalid UserBio_ID" });
 
-            var result = await _featureService.CreateAsync(dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.FeatureMaster,
+                AuditAction.Create,
+                $"Created Feature '{dto.Name}' (Code: {dto.Code})",
+                () => _featureService.CreateAsync(dto, CurrentUserBioId));
+
             if (result.IsFailed)
             {
                 return BadRequest(result.Errors.Select(e => e.Message));
@@ -76,7 +83,12 @@ namespace Qlabs.Controllers
         [RequirePermission("FEATURE", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateFeatureDto dto)
         {
-            var result = await _featureService.UpdateAsync(id, dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.FeatureMaster,
+                AuditAction.Update,
+                $"Updated Feature ID {id} ('{dto.Name}', Code: {dto.Code})",
+                () => _featureService.UpdateAsync(id, dto, CurrentUserBioId));
+
             if (result.IsFailed)
             {
                 return BadRequest(result.Errors.Select(e => e.Message));
@@ -88,7 +100,12 @@ namespace Qlabs.Controllers
         [RequirePermission("FEATURE", "DELETE")]
         public async Task<IActionResult> Delete(int id)
         {
-            var result = await _featureService.DeleteAsync(id, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.FeatureMaster,
+                AuditAction.Delete,
+                $"Deleted Feature ID {id}",
+                () => _featureService.DeleteAsync(id, CurrentUserBioId));
+
             if (result.IsFailed)
             {
                 return BadRequest(result.Errors.Select(e => e.Message));
@@ -111,7 +128,12 @@ namespace Qlabs.Controllers
         [RequirePermission("FEATURE", "VIEW")]
         public async Task<IActionResult> Reorder([FromBody] List<ReorderFeatureDto> items)
         {
-            var result = await _featureService.ReorderFeaturesAsync(items, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.FeatureMaster,
+                AuditAction.Update,
+                $"Reordered {items.Count} features",
+                () => _featureService.ReorderFeaturesAsync(items, CurrentUserBioId));
+
             if (result.IsFailed)
             {
                 return BadRequest(result.Errors.Select(e => e.Message));

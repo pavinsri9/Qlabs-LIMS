@@ -1,10 +1,12 @@
 using System.Linq;
 using System.Threading.Tasks;
-using Qlabs.Models.DTOs;
-using Qlabs.Models.DTOs.AuthDto;
-using Qlabs.Services.Interface;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Qlabs.Models.Common;
+using Qlabs.Models.DTOs;
+using Qlabs.Models.DTOs.AuthDto;
+using Qlabs.Models.Enums;
+using Qlabs.Services.Interface;
 
 namespace Qlabs.Controllers
 {
@@ -41,7 +43,11 @@ namespace Qlabs.Controllers
         public async Task<IActionResult> changePasswordAuth([FromBody] ChangePasswordDto changePasswordDto)
         {
             bool flag = true;
-            var result = await _authService.ChangePassordAsync(changePasswordDto, CurrentUserBioId, flag);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.Auth,
+                AuditAction.Update,
+                $"User BioId {CurrentUserBioId} changed password",
+                () => _authService.ChangePassordAsync(changePasswordDto, CurrentUserBioId, flag));
         
             if (result.IsFailed)
             {
@@ -58,7 +64,11 @@ namespace Qlabs.Controllers
         public async Task<IActionResult> ChangePasswordAuth([FromBody] ChangePasswordDto changePasswordDto)
         {
             bool flag = false;
-            var result = await _authService.ChangePassordAsync(changePasswordDto, CurrentUserBioId, flag);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.Auth,
+                AuditAction.Update,
+                $"User BioId {CurrentUserBioId} reset password",
+                () => _authService.ChangePassordAsync(changePasswordDto, CurrentUserBioId, flag));
         
             if (result.IsFailed)
             {

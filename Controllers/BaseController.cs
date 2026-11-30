@@ -1,10 +1,54 @@
+using System;
 using System.Security.Claims;
+using System.Threading.Tasks;
+using FluentResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Qlabs.Models.Enums;
+using Qlabs.Services.Interface;
 
 namespace Qlabs.Controllers
 {
     public class BaseController : ControllerBase
     {
+        protected IAuditLogService AuditLogService =>
+            HttpContext.RequestServices.GetRequiredService<IAuditLogService>();
+
+        protected Task<Result<T>> ExecuteWithAuditAsync<T>(
+            string screen,
+            AuditAction action,
+            string description,
+            Func<Task<Result<T>>> operation)
+        {
+            return AuditLogService.ExecuteWithAuditAsync(CurrentUserBioId, screen, action, description, operation);
+        }
+
+        protected Task<Result<T>> ExecuteWithAuditAsync<T>(
+            string screen,
+            AuditAction action,
+            Func<T, string> descriptionFactory,
+            Func<Task<Result<T>>> operation)
+        {
+            return AuditLogService.ExecuteWithAuditAsync(CurrentUserBioId, screen, action, descriptionFactory, operation);
+        }
+
+        protected Task<Result> ExecuteWithAuditAsync(
+            string screen,
+            AuditAction action,
+            string description,
+            Func<Task<Result>> operation)
+        {
+            return AuditLogService.ExecuteWithAuditAsync(CurrentUserBioId, screen, action, description, operation);
+        }
+
+        protected Task<Result> LogDirectAsync(
+            string screen,
+            AuditAction action,
+            string description)
+        {
+            return AuditLogService.LogDirectAsync(CurrentUserBioId, screen, action, description);
+        }
+
         protected int UserId
         {
             get

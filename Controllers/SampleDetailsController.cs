@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Qlabs.Authorization.Attributes;
 using Qlabs.Controllers;
+using Qlabs.Models.Common;
+using Qlabs.Models.Enums;
 using Testing_Module.Models.DTOs.TestReportDto;
 using Testing_Module.Services.Interface;
 
@@ -38,7 +40,12 @@ namespace Testing_Module.Controllers
         [RequirePermission("SAMPLE_DETAILS", "EDIT")]
         public async Task<IActionResult> BulkSave(int reportId, [FromBody] BulkSaveSampleDetailsRequestDto dto)
         {
-            var result = await _service.BulkSaveAsync(reportId, dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestResult,
+                AuditAction.Update,
+                $"Saved sample details for report ID {reportId} ({dto.Items.Count} items)",
+                () => _service.BulkSaveAsync(reportId, dto, CurrentUserBioId));
+
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 
@@ -54,7 +61,12 @@ namespace Testing_Module.Controllers
         [RequirePermission("SAMPLE_DETAILS", "DELETE")]
         public async Task<IActionResult> Delete(int reportId, int id)
         {
-            var result = await _service.DeleteAsync(reportId, id, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestResult,
+                AuditAction.Delete,
+                $"Deleted sample detail ID {id} from report ID {reportId}",
+                () => _service.DeleteAsync(reportId, id, CurrentUserBioId));
+
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 

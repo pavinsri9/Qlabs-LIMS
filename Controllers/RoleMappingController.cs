@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Qlabs.Authorization.Attributes;
+using Qlabs.Models.Common;
 using Qlabs.Models.DTOs;
 using Qlabs.Models.Entity;
+using Qlabs.Models.Enums;
 using Qlabs.Services.Interface;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
-using Qlabs.Authorization.Attributes;
 
 namespace Qlabs.Controllers
 {
@@ -62,7 +64,12 @@ namespace Qlabs.Controllers
         [RequirePermission("ROLE_MAPPING", "CREATE")]
         public async Task<IActionResult> AssignRole([FromBody] RoleMappingRequest request)
         {
-            var result = await _roleMappingService.AssignRoleAsync(request.UserId, request.RoleId, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.UserRoleMapping,
+                AuditAction.Create,
+                $"Assigned Role ID {request.RoleId} to User ID {request.UserId}",
+                () => _roleMappingService.AssignRoleAsync(request.UserId, request.RoleId, CurrentUserBioId));
+
             if (result.IsFailed)
             {
                 return BadRequest(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Failed to assign role." });
@@ -79,7 +86,12 @@ namespace Qlabs.Controllers
         [RequirePermission("ROLE_MAPPING", "DELETE")]
         public async Task<IActionResult> Delete(int id)
         {
-            var result = await _roleMappingService.DeleteAsync(id, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.UserRoleMapping,
+                AuditAction.Delete,
+                $"Removed User Role Mapping ID {id}",
+                () => _roleMappingService.DeleteAsync(id, CurrentUserBioId));
+
             if (result.IsFailed)
             {
                 return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Role mapping not found or could not be deleted." });

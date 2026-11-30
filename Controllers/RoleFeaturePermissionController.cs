@@ -4,7 +4,9 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Qlabs.Authorization.Attributes;
+using Qlabs.Models.Common;
 using Qlabs.Models.DTOs.RoleFeaturePermissionDto;
+using Qlabs.Models.Enums;
 using Qlabs.Services.Interface;
 
 namespace Qlabs.Controllers
@@ -45,10 +47,14 @@ namespace Qlabs.Controllers
             int roleId,
             [FromBody] List<BulkAssignRolePermissionsDto> permissions)
         {
-            var result = await _roleFeaturePermissionService.BulkAssignPermissionsAsync(
-                roleId,
-                permissions,
-                CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.RolePrivileges,
+                AuditAction.Update,
+                $"Updated role privilege matrix for Role ID {roleId} ({permissions.Count} entries)",
+                () => _roleFeaturePermissionService.BulkAssignPermissionsAsync(
+                    roleId,
+                    permissions,
+                    CurrentUserBioId));
 
             if (result.IsFailed)
             {

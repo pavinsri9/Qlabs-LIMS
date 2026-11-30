@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Qlabs.Authorization.Attributes;
+using Qlabs.Models.Common;
 using Qlabs.Models.DTOs.TestRequestDto;
 using Qlabs.Models.Enums;
 using Qlabs.Services.Interface;
@@ -26,7 +27,11 @@ namespace Qlabs.Controllers
         [RequirePermission("TEST_REQUEST", "CREATE")]
         public async Task<IActionResult> Create([FromBody] CreateTestRequestDto dto)
         {
-            var result = await _service.CreateAsync(dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestRequest,
+                AuditAction.Create,
+                $"Created Test Request for Job #{dto.JobNoId}",
+                () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
@@ -82,7 +87,11 @@ namespace Qlabs.Controllers
         [RequirePermission("TEST_REQUEST", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateTestRequestDto dto)
         {
-            var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestRequest,
+                AuditAction.Update,
+                $"Updated Test Request ID {id}",
+                () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
                 return BadRequest(new
@@ -98,7 +107,11 @@ namespace Qlabs.Controllers
         [RequirePermission("TEST_REQUEST", "EDIT")]
         public async Task<IActionResult> UpdateStatus(int id, TestRequestStatus status)
         {
-            var result = await _service.UpdateStatusAsync(id, status, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestRequest,
+                AuditAction.Update,
+                $"Updated status for Test Request ID {id} to {status}",
+                () => _service.UpdateStatusAsync(id, status, CurrentUserBioId));
 
             if (result.IsFailed)
                 return BadRequest(new
@@ -114,7 +127,11 @@ namespace Qlabs.Controllers
         [RequirePermission("TEST_REQUEST", "DELETE")]
         public async Task<IActionResult> SoftDelete(int id)
         {
-            var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestRequest,
+                AuditAction.Delete,
+                $"Deleted Test Request ID {id}",
+                () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)
                 return BadRequest(new

@@ -3,7 +3,9 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Qlabs.Authorization.Attributes;
+using Qlabs.Models.Common;
 using Qlabs.Models.DTOs.WashCareInstructionDto;
+using Qlabs.Models.Enums;
 using Qlabs.Services.Interface;
 
 namespace Qlabs.Controllers
@@ -25,7 +27,11 @@ namespace Qlabs.Controllers
         [RequirePermission("WASH_CARE", "CREATE")]
         public async Task<IActionResult> Create([FromBody] CreateWashCareInstructionDto dto)
         {
-            var result = await _service.CreateAsync(dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.WashCare,
+                AuditAction.Create,
+                $"Created Wash Care Instruction '{dto.WashCareInstructionName}'",
+                () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
@@ -79,7 +85,11 @@ namespace Qlabs.Controllers
         [RequirePermission("WASH_CARE", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateWashCareInstructionDto dto)
         {
-            var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.WashCare,
+                AuditAction.Update,
+                $"Updated Wash Care Instruction ID {id} ('{dto.WashCareInstructionName}')",
+                () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
                 return NotFound(new
@@ -95,7 +105,11 @@ namespace Qlabs.Controllers
         [RequirePermission("WASH_CARE", "EDIT")]
         public async Task<IActionResult> ToggleStatus(int id, [FromBody] Qlabs.Models.DTOs.Common.ToggleStatusDto? dto)
         {
-            var result = await _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.WashCare,
+                AuditAction.Update,
+                $"Toggled status for Wash Care Instruction ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                () => _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
                 return NotFound(new
@@ -111,7 +125,11 @@ namespace Qlabs.Controllers
         [RequirePermission("WASH_CARE", "DELETE")]
         public async Task<IActionResult> SoftDelete(int id)
         {
-            var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.WashCare,
+                AuditAction.Delete,
+                $"Deleted Wash Care Instruction ID {id}",
+                () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)
                 return NotFound(new

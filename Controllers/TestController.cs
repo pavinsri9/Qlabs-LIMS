@@ -3,7 +3,9 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Qlabs.Authorization.Attributes;
+using Qlabs.Models.Common;
 using Qlabs.Models.DTOs.TestDto;
+using Qlabs.Models.Enums;
 using Qlabs.Services.Interface;
 
 namespace Qlabs.Controllers
@@ -25,7 +27,11 @@ namespace Qlabs.Controllers
         [RequirePermission("TEST", "CREATE")]
         public async Task<IActionResult> Create([FromBody] CreateTestDto dto)
         {
-            var result = await _service.CreateAsync(dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestMaster,
+                AuditAction.Create,
+                $"Created Test Master '{dto.TestName}'",
+                () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
@@ -79,7 +85,11 @@ namespace Qlabs.Controllers
         [RequirePermission("TEST", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateTestDto dto)
         {
-            var result = await _service.UpdateAsync(id, dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestMaster,
+                AuditAction.Update,
+                $"Updated Test Master ID {id} ('{dto.TestName}')",
+                () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
                 return NotFound(new
@@ -95,7 +105,11 @@ namespace Qlabs.Controllers
         [RequirePermission("TEST", "EDIT")]
         public async Task<IActionResult> ToggleStatus(int id, [FromBody] Qlabs.Models.DTOs.Common.ToggleStatusDto? dto)
         {
-            var result = await _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestMaster,
+                AuditAction.Update,
+                $"Toggled status for Test Master ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                () => _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
                 return NotFound(new
@@ -111,7 +125,11 @@ namespace Qlabs.Controllers
         [RequirePermission("TEST", "DELETE")]
         public async Task<IActionResult> SoftDelete(int id)
         {
-            var result = await _service.SoftDeleteAsync(id, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestMaster,
+                AuditAction.Delete,
+                $"Deleted Test Master ID {id}",
+                () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)
                 return NotFound(new

@@ -51,6 +51,9 @@ namespace Qlabs.API.Data
         public DbSet<SampleFieldCategoryMapping> SampleFieldCategoryMappings { get; set; }
         public DbSet<SampleDetails> SampleDetails { get; set; }
 
+        // --- Audit Log Module ---
+        public DbSet<AuditLog> AuditLogs { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

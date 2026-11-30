@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Qlabs.Authorization.Attributes;
 using Qlabs.Controllers;
+using Qlabs.Models.Common;
+using Qlabs.Models.Enums;
 using Testing_Module.Models.DTOs.TestReportDto;
 using Testing_Module.Services.Interface;
 
@@ -50,7 +52,12 @@ namespace Testing_Module.Controllers
         [RequirePermission("REVISION", "CREATE")]
         public async Task<IActionResult> CreateFromOriginal(int originalReportId)
         {
-            var result = await _revisionService.CreateRevisionFromOriginalAsync(originalReportId, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestResult,
+                AuditAction.Create,
+                $"Created revision report from original Report ID {originalReportId}",
+                () => _revisionService.CreateRevisionFromOriginalAsync(originalReportId, CurrentUserBioId));
+
             if (result.IsFailed)
                 return BadRequest(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Failed to create revision report." });
 
@@ -90,7 +97,12 @@ namespace Testing_Module.Controllers
         [RequirePermission("REVISION", "EDIT")]
         public async Task<IActionResult> Update(int id, [FromBody] CreateOrUpdateTestReportRequestDto dto)
         {
-            var result = await _revisionService.UpdateRevisionReportAsync(id, dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestResult,
+                AuditAction.Update,
+                $"Updated revision report ID {id} for Barcode '{dto.BarCode}' (Status: {dto.Status})",
+                () => _revisionService.UpdateRevisionReportAsync(id, dto, CurrentUserBioId));
+
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 
@@ -106,7 +118,12 @@ namespace Testing_Module.Controllers
         [RequirePermission("REVISION", "CHECK")]
         public async Task<IActionResult> Check(int id, [FromBody] CheckTestReportDto? dto = null)
         {
-            var result = await _revisionService.CheckRevisionAsync(id, dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestResult,
+                AuditAction.Checked,
+                $"Checked and verified revision report ID {id}",
+                () => _revisionService.CheckRevisionAsync(id, dto, CurrentUserBioId));
+
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 
@@ -122,7 +139,12 @@ namespace Testing_Module.Controllers
         [RequirePermission("REVISION", "APPROVE")]
         public async Task<IActionResult> Approve(int id, [FromBody] ApproveTestReportDto? dto = null)
         {
-            var result = await _revisionService.ApproveRevisionAsync(id, dto, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestResult,
+                AuditAction.Approve,
+                $"Approved revision report ID {id}",
+                () => _revisionService.ApproveRevisionAsync(id, dto, CurrentUserBioId));
+
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 
@@ -138,7 +160,13 @@ namespace Testing_Module.Controllers
         [RequirePermission("REVISION", "REJECT")]
         public async Task<IActionResult> Reject(int id, [FromBody] RejectTestReportDto? dto = null)
         {
-            var result = await _revisionService.RejectRevisionAsync(id, dto, CurrentUserBioId);
+            var remarks = !string.IsNullOrWhiteSpace(dto?.Remarks) ? $" (Remarks: {dto.Remarks})" : string.Empty;
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestResult,
+                AuditAction.Reject,
+                $"Rejected revision report ID {id}{remarks}",
+                () => _revisionService.RejectRevisionAsync(id, dto, CurrentUserBioId));
+
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 
@@ -154,7 +182,12 @@ namespace Testing_Module.Controllers
         [RequirePermission("REVISION", "DELETE")]
         public async Task<IActionResult> Delete(int id)
         {
-            var result = await _revisionService.DeleteRevisionAsync(id, CurrentUserBioId);
+            var result = await ExecuteWithAuditAsync(
+                AuditScreens.TestResult,
+                AuditAction.Delete,
+                $"Deleted revision report ID {id}",
+                () => _revisionService.DeleteRevisionAsync(id, CurrentUserBioId));
+
             if (result.IsFailed)
                 return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Revision report not found." });
 

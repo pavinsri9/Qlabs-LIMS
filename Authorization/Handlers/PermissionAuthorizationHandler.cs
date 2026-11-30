@@ -61,7 +61,6 @@ namespace Qlabs.Authorization.Handlers
                     requirement.PermissionCode,
                     requirement.FeatureCode);
             }
-    
         }
     }
 }
