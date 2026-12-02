@@ -69,7 +69,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.FeatureMaster,
                 AuditAction.Create,
-                $"Created Feature '{dto.Name}' (Code: {dto.Code})",
+                $"Created {dto.Name} ({dto.Code}) in Feature Master",
                 () => _featureService.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -86,7 +86,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.FeatureMaster,
                 AuditAction.Update,
-                $"Updated Feature ID {id} ('{dto.Name}', Code: {dto.Code})",
+                $"Updated {dto.Name} ({dto.Code}) in Feature Master",
                 () => _featureService.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -103,7 +103,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.FeatureMaster,
                 AuditAction.Delete,
-                $"Deleted Feature ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveFeatureAsync(id)} in Feature Master",
                 () => _featureService.DeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

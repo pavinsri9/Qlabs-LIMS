@@ -30,7 +30,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestMethod,
                 AuditAction.Create,
-                $"Created Test Method '{dto.TestMethodName}' (Standard ID: {dto.TestStandardId})",
+                $"Created {dto.TestMethodName} in Test Method",
                 () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -88,7 +88,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestMethod,
                 AuditAction.Update,
-                $"Updated Test Method ID {id} ('{dto.TestMethodName}', Standard ID: {dto.TestStandardId})",
+                $"Updated {dto.TestMethodName} in Test Method",
                 () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -108,7 +108,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestMethod,
                 AuditAction.Update,
-                $"Toggled status for Test Method ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                updated => $"{(updated.IsActive ? "Activated" : "Deactivated")} {updated.TestMethodName} in Test Method",
                 () => _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -128,7 +128,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestMethod,
                 AuditAction.Delete,
-                $"Deleted Test Method ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveTestMethodAsync(id)} in Test Method",
                 () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

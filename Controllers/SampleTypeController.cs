@@ -30,7 +30,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.SampleType,
                 AuditAction.Create,
-                $"Created Sample Type '{dto.SampleName}'",
+                $"Created {dto.SampleName} in Sample Type Master",
                 () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -88,7 +88,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.SampleType,
                 AuditAction.Update,
-                $"Updated Sample Type ID {id} ('{dto.SampleName}')",
+                $"Updated {dto.SampleName} in Sample Type Master",
                 () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -108,7 +108,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.SampleType,
                 AuditAction.Update,
-                $"Toggled status for Sample Type ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                updated => $"{(updated.IsActive ? "Activated" : "Deactivated")} {updated.SampleName} in Sample Type Master",
                 () => _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -128,7 +128,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.SampleType,
                 AuditAction.Delete,
-                $"Deleted Sample Type ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveSampleTypeAsync(id)} in Sample Type Master",
                 () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

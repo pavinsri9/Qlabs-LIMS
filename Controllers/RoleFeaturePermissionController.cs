@@ -50,7 +50,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.RolePrivileges,
                 AuditAction.Update,
-                $"Updated role privilege matrix for Role ID {roleId} ({permissions.Count} entries)",
+                async () => $"Updated Role Privileges for {await AuditTarget.ResolveRoleAsync(roleId)} ({permissions?.Count ?? 0} features)",
                 () => _roleFeaturePermissionService.BulkAssignPermissionsAsync(
                     roleId,
                     permissions,

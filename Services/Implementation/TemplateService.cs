@@ -122,6 +122,7 @@ public class TemplateService : ITemplateService
 
     public async Task<TemplateColumnDto> AddColumnAsync(int templateId, CreateTemplateColumnDto dto)
     {
+
         var template = await _repository.GetByIdWithDetailsAsync(templateId)
             ?? throw new NotFoundException($"Report template with ID {templateId} was not found.");
 

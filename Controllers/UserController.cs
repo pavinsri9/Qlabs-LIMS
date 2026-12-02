@@ -31,7 +31,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.UserManagement,
                 AuditAction.Create,
-                $"Created User '{createUserDTO.Username}' (BioId: {createUserDTO.UserBioId})",
+                $"Created {createUserDTO.Username} (Bio ID: {createUserDTO.UserBioId}) in User Management",
                 () => _userService.CreateUserAsync(createUserDTO, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -80,7 +80,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.UserManagement,
                 AuditAction.Update,
-                $"Updated User ID {id} ('{userDTO.UserName}')",
+                $"Updated {userDTO.UserName} (Bio ID: {userDTO.UserBioId}) in User Management",
                 () => _userService.UpdateUserAsync(id, userDTO));
 
             if (result.IsFailed)
@@ -98,7 +98,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.UserManagement,
                 AuditAction.Delete,
-                $"Deleted User ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveUserAsync(id)} in User Management",
                 () => _userService.DeleteUserAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

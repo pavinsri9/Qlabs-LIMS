@@ -14,6 +14,9 @@ namespace Qlabs.Controllers
         protected IAuditLogService AuditLogService =>
             HttpContext.RequestServices.GetRequiredService<IAuditLogService>();
 
+        protected IAuditTargetResolver AuditTarget =>
+            HttpContext.RequestServices.GetRequiredService<IAuditTargetResolver>();
+
         protected Task<Result<T>> ExecuteWithAuditAsync<T>(
             string screen,
             AuditAction action,
@@ -32,6 +35,15 @@ namespace Qlabs.Controllers
             return AuditLogService.ExecuteWithAuditAsync(CurrentUserBioId, screen, action, descriptionFactory, operation);
         }
 
+        protected Task<Result<T>> ExecuteWithAuditAsync<T>(
+            string screen,
+            AuditAction action,
+            Func<T, Task<string>> asyncDescriptionFactory,
+            Func<Task<Result<T>>> operation)
+        {
+            return AuditLogService.ExecuteWithAuditAsync(CurrentUserBioId, screen, action, asyncDescriptionFactory, operation);
+        }
+
         protected Task<Result> ExecuteWithAuditAsync(
             string screen,
             AuditAction action,
@@ -39,6 +51,15 @@ namespace Qlabs.Controllers
             Func<Task<Result>> operation)
         {
             return AuditLogService.ExecuteWithAuditAsync(CurrentUserBioId, screen, action, description, operation);
+        }
+
+        protected Task<Result> ExecuteWithAuditAsync(
+            string screen,
+            AuditAction action,
+            Func<Task<string>> asyncDescriptionFactory,
+            Func<Task<Result>> operation)
+        {
+            return AuditLogService.ExecuteWithAuditAsync(CurrentUserBioId, screen, action, asyncDescriptionFactory, operation);
         }
 
         protected Task<Result> LogDirectAsync(

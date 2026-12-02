@@ -30,7 +30,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.PrintType,
                 AuditAction.Create,
-                $"Created Print Type '{dto.PrintTyp}'",
+                $"Created {dto.PrintTyp} in Print Type Master",
                 () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -88,7 +88,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.PrintType,
                 AuditAction.Update,
-                $"Updated Print Type ID {id} ('{dto.PrintTyp}')",
+                $"Updated {dto.PrintTyp} in Print Type Master",
                 () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -108,7 +108,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.PrintType,
                 AuditAction.Update,
-                $"Toggled status for Print Type ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                updated => $"{(updated.IsActive ? "Activated" : "Deactivated")} {updated.PrintTyp} in Print Type Master",
                 () => _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -128,7 +128,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.PrintType,
                 AuditAction.Delete,
-                $"Deleted Print Type ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolvePrintTypeAsync(id)} in Print Type Master",
                 () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

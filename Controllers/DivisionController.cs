@@ -50,7 +50,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.Division,
                 AuditAction.Create,
-                $"Created Division '{dto.Name}' (Category: {dto.Category})",
+                $"Created {dto.Name} ({dto.Category}) in Division Master",
                 () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -108,7 +108,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.Division,
                 AuditAction.Update,
-                $"Updated Division ID {id} ('{dto.Name}')",
+                $"Updated {dto.Name} ({dto.Category}) in Division Master",
                 () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -129,7 +129,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.Division,
                 AuditAction.Update,
-                $"Toggled status for Division ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                updated => $"{(updated.IsActive ? "Activated" : "Deactivated")} {updated.Name} in Division Master",
                 () => _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -149,7 +149,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.Division,
                 AuditAction.Delete,
-                $"Deleted Division ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveDivisionAsync(id)} in Division Master",
                 () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

@@ -55,7 +55,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Create,
-                $"Created revision report from original Report ID {originalReportId}",
+                rev => $"Created Revision {rev.TestReportNo ?? rev.BarCode} in Test Result",
                 () => _revisionService.CreateRevisionFromOriginalAsync(originalReportId, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -100,7 +100,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Update,
-                $"Updated revision report ID {id} for Barcode '{dto.BarCode}' (Status: {dto.Status})",
+                rev => $"Updated Revision {rev.TestReportNo ?? rev.BarCode} in Test Result ({rev.StatusText})",
                 () => _revisionService.UpdateRevisionReportAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -121,7 +121,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Checked,
-                $"Checked and verified revision report ID {id}",
+                rev => $"Checked Revision {rev.TestReportNo ?? rev.BarCode} in Test Result",
                 () => _revisionService.CheckRevisionAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -142,7 +142,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Approve,
-                $"Approved revision report ID {id}",
+                rev => $"Approved Revision {rev.TestReportNo ?? rev.BarCode} in Test Result",
                 () => _revisionService.ApproveRevisionAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -164,7 +164,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Reject,
-                $"Rejected revision report ID {id}{remarks}",
+                rev => $"Rejected Revision {rev.TestReportNo ?? rev.BarCode} in Test Result{remarks}",
                 () => _revisionService.RejectRevisionAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -185,7 +185,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Delete,
-                $"Deleted revision report ID {id}",
+                async () => $"Deleted Revision {await AuditTarget.ResolveTestReportAsync(id)} in Test Result",
                 () => _revisionService.DeleteRevisionAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

@@ -72,7 +72,7 @@ public class RoleController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.Role,
             AuditAction.Create,
-            $"Created Role '{dto.RoleName}'",
+            $"Created {dto.RoleName} Role in Role Master",
             () => _roleService.CreateRoleAsync(dto, CurrentUserBioId));
 
         if (result.IsFailed)
@@ -90,7 +90,7 @@ public class RoleController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.Role,
             AuditAction.Update,
-            $"Updated Role ID {id} ('{role.RoleName}')",
+            $"Updated {role.RoleName} Role in Role Master",
             () => _roleService.UpdateRoleAsync(id, role, CurrentUserBioId));
 
         if (result.IsFailed)
@@ -110,7 +110,7 @@ public class RoleController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.Role,
             AuditAction.Update,
-            $"Toggled status for Role ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+            updated => $"{(updated.IsActive ? "Activated" : "Deactivated")} {updated.RoleName} Role in Role Master",
             () => _roleService.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
         if (result.IsFailed)
@@ -128,7 +128,7 @@ public class RoleController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.Role,
             AuditAction.Delete,
-            $"Deleted Role ID {id}",
+            async () => $"Deleted {await AuditTarget.ResolveRoleAsync(id)} Role in Role Master",
             () => _roleService.DeleteRoleAsync(id, CurrentUserBioId));
 
         if (result.IsFailed)

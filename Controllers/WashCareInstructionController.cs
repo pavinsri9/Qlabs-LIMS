@@ -30,7 +30,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.WashCare,
                 AuditAction.Create,
-                $"Created Wash Care Instruction '{dto.WashCareInstructionName}'",
+                $"Created {dto.WashCareInstructionName} in Wash Care Master",
                 () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -88,7 +88,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.WashCare,
                 AuditAction.Update,
-                $"Updated Wash Care Instruction ID {id} ('{dto.WashCareInstructionName}')",
+                $"Updated {dto.WashCareInstructionName} in Wash Care Master",
                 () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -108,7 +108,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.WashCare,
                 AuditAction.Update,
-                $"Toggled status for Wash Care Instruction ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                updated => $"{(updated.IsActive ? "Activated" : "Deactivated")} {updated.WashCareInstructionName} in Wash Care Master",
                 () => _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -128,7 +128,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.WashCare,
                 AuditAction.Delete,
-                $"Deleted Wash Care Instruction ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveWashCareAsync(id)} in Wash Care Master",
                 () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

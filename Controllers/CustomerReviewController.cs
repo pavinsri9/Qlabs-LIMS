@@ -30,7 +30,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.CustomerReview,
                 AuditAction.Create,
-                $"Created Customer Review '{dto.Review}'",
+                $"Created {dto.Review} in Customer Review Master",
                 () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -85,7 +85,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.CustomerReview,
                 AuditAction.Update,
-                $"Updated Customer Review ID {id} ('{dto.Review}')",
+                $"Updated {dto.Review} in Customer Review Master",
                 () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -107,7 +107,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.CustomerReview,
                 AuditAction.Update,
-                $"Toggled status for Customer Review ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                updated => $"{(updated.IsActive ? "Activated" : "Deactivated")} {updated.Review} in Customer Review Master",
                 () => _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -126,7 +126,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.CustomerReview,
                 AuditAction.Delete,
-                $"Deleted Customer Review ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveCustomerReviewAsync(id)} in Customer Review Master",
                 () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

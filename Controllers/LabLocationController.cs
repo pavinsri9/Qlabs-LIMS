@@ -30,7 +30,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.LabLocation,
                 AuditAction.Create,
-                $"Created Lab Location '{dto.LabName}'",
+                $"Created {dto.LabName} in Lab Location Master",
                 () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -88,7 +88,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.LabLocation,
                 AuditAction.Update,
-                $"Updated Lab Location ID {id} ('{dto.LabName}')",
+                $"Updated {dto.LabName} in Lab Location Master",
                 () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -109,7 +109,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.LabLocation,
                 AuditAction.Update,
-                $"Toggled status for Lab Location ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                updated => $"{(updated.IsActive ? "Activated" : "Deactivated")} {updated.LabName} in Lab Location Master",
                 () => _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -129,7 +129,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.LabLocation,
                 AuditAction.Delete,
-                $"Deleted Lab Location ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveLabLocationAsync(id)} in Lab Location Master",
                 () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

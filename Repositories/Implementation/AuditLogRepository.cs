@@ -32,48 +32,71 @@ namespace Qlabs.Repositories.Implementation
 
         public async Task<(IEnumerable<AuditLogResponseDto> Items, int TotalCount)> GetPagedAsync(AuditLogFilterDto filter)
         {
-            var query = _context.AuditLogs.AsNoTracking().AsQueryable();
+            var baseQuery = from a in _context.AuditLogs.AsNoTracking()
+                            join u in _context.Users.AsNoTracking() on a.UserBioId equals u.UserBioId into userJoin
+                            from u in userJoin.DefaultIfEmpty()
+                            select new { a, UserName = u != null ? u.UserName : "System" };
 
             if (filter.UserBioId.HasValue && filter.UserBioId.Value > 0)
-                query = query.Where(a => a.UserBioId == filter.UserBioId.Value);
+                baseQuery = baseQuery.Where(x => x.a.UserBioId == filter.UserBioId.Value);
 
             if (!string.IsNullOrWhiteSpace(filter.Screen))
-                query = query.Where(a => a.Screen == filter.Screen);
+                baseQuery = baseQuery.Where(x => x.a.Screen == filter.Screen);
 
             if (filter.Action.HasValue)
-                query = query.Where(a => a.Action == filter.Action.Value);
+                baseQuery = baseQuery.Where(x => x.a.Action == filter.Action.Value);
 
             if (filter.FromDate.HasValue)
-                query = query.Where(a => a.CreatedDate >= filter.FromDate.Value);
+            {
+                var fromDate = filter.FromDate.Value.Kind == DateTimeKind.Utc
+                    ? filter.FromDate.Value
+                    : DateTime.SpecifyKind(filter.FromDate.Value.Date, DateTimeKind.Utc);
+                baseQuery = baseQuery.Where(x => x.a.CreatedDate >= fromDate);
+            }
 
             if (filter.ToDate.HasValue)
-                query = query.Where(a => a.CreatedDate <= filter.ToDate.Value);
+            {
+                var rawTo = filter.ToDate.Value;
+                var toUtc = rawTo.Kind == DateTimeKind.Utc
+                    ? rawTo
+                    : DateTime.SpecifyKind(rawTo, DateTimeKind.Utc);
+                if (toUtc.TimeOfDay == TimeSpan.Zero)
+                    toUtc = toUtc.Date.AddDays(1).AddTicks(-1);
+                baseQuery = baseQuery.Where(x => x.a.CreatedDate <= toUtc);
+            }
 
             if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
             {
                 var term = filter.SearchTerm.Trim().ToLower();
-                query = query.Where(a => a.Description.ToLower().Contains(term));
+                var hasBioIdTerm = int.TryParse(filter.SearchTerm.Trim(), out var bioIdTerm);
+                baseQuery = baseQuery.Where(x =>
+                    x.a.Description.ToLower().Contains(term) ||
+                    x.a.Screen.ToLower().Contains(term) ||
+                    x.UserName.ToLower().Contains(term) ||
+                    (hasBioIdTerm && x.a.UserBioId == bioIdTerm));
             }
 
-            var totalCount = await query.CountAsync();
+            var pageNumber = filter.PageNumber < 1 ? 1 : filter.PageNumber;
+            var pageSize = filter.PageSize < 1 ? 20 : (filter.PageSize > 200 ? 200 : filter.PageSize);
 
-            var items = await (from a in query
-                               join u in _context.Users.AsNoTracking() on a.UserBioId equals u.UserBioId into userJoin
-                               from u in userJoin.DefaultIfEmpty()
-                               orderby a.CreatedDate descending
-                               select new AuditLogResponseDto
-                               {
-                                   AuditLogId = a.AuditLogId,
-                                   UserBioId = a.UserBioId,
-                                   UserName = u != null ? u.UserName : "System",
-                                   Screen = a.Screen,
-                                   Action = a.Action.ToString(),
-                                   Description = a.Description,
-                                   CreatedDate = a.CreatedDate
-                               })
-                               .Skip((filter.PageNumber - 1) * filter.PageSize)
-                               .Take(filter.PageSize)
-                               .ToListAsync();
+            var totalCount = await baseQuery.CountAsync();
+
+            var items = await baseQuery
+                .OrderByDescending(x => x.a.CreatedDate)
+                .ThenByDescending(x => x.a.AuditLogId)
+                .Select(x => new AuditLogResponseDto
+                {
+                    AuditLogId = x.a.AuditLogId,
+                    UserBioId = x.a.UserBioId,
+                    UserName = x.UserName,
+                    Screen = x.a.Screen,
+                    Action = x.a.Action.ToString(),
+                    Description = x.a.Description,
+                    CreatedDate = x.a.CreatedDate
+                })
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
 
             return (items, totalCount);
         }

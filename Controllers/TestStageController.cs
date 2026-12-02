@@ -30,7 +30,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestStage,
                 AuditAction.Create,
-                $"Created Test Stage '{dto.Name}'",
+                $"Created {dto.Name} in Test Stage Master",
                 () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -88,7 +88,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestStage,
                 AuditAction.Update,
-                $"Updated Test Stage ID {id} ('{dto.Name}')",
+                $"Updated {dto.Name} in Test Stage Master",
                 () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -108,7 +108,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestStage,
                 AuditAction.Update,
-                $"Toggled status for Test Stage ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                updated => $"{(updated.IsActive ? "Activated" : "Deactivated")} {updated.Name} in Test Stage Master",
                 () => _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -128,7 +128,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestStage,
                 AuditAction.Delete,
-                $"Deleted Test Stage ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveTestStageAsync(id)} in Test Stage Master",
                 () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

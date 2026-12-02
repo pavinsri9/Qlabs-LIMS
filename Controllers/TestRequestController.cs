@@ -30,7 +30,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestRequest,
                 AuditAction.Create,
-                $"Created Test Request for Job #{dto.JobNoId}",
+                req => $"Created {(!string.IsNullOrWhiteSpace(req.TestReportNo) ? req.TestReportNo : req.BarCode)} in Test Request",
                 () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -90,7 +90,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestRequest,
                 AuditAction.Update,
-                $"Updated Test Request ID {id}",
+                req => $"Updated {(!string.IsNullOrWhiteSpace(req.TestReportNo) ? req.TestReportNo : req.BarCode)} in Test Request",
                 () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -110,7 +110,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestRequest,
                 AuditAction.Update,
-                $"Updated status for Test Request ID {id} to {status}",
+                req => $"Updated {(!string.IsNullOrWhiteSpace(req.TestReportNo) ? req.TestReportNo : req.BarCode)} status to {status} in Test Request",
                 () => _service.UpdateStatusAsync(id, status, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -130,7 +130,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestRequest,
                 AuditAction.Delete,
-                $"Deleted Test Request ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveTestRequestAsync(id)} in Test Request",
                 () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

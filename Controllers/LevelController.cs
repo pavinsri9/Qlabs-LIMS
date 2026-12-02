@@ -30,7 +30,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.Level,
                 AuditAction.Create,
-                $"Created Level '{dto.LevelName}'",
+                $"Created {dto.LevelName} in Level Master",
                 () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -88,7 +88,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.Level,
                 AuditAction.Update,
-                $"Updated Level ID {id} ('{dto.LevelName}')",
+                $"Updated {dto.LevelName} in Level Master",
                 () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -108,7 +108,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.Level,
                 AuditAction.Update,
-                $"Toggled status for Level ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                updated => $"{(updated.IsActive ? "Activated" : "Deactivated")} {updated.LevelName} in Level Master",
                 () => _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -128,7 +128,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.Level,
                 AuditAction.Delete,
-                $"Deleted Level ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveLevelAsync(id)} in Level Master",
                 () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

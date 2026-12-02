@@ -67,7 +67,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.SampleField,
                 AuditAction.Create,
-                $"Created Sample Field '{dto.FieldName}'",
+                $"Created {dto.FieldName} in Sample Field Master",
                 () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -84,7 +84,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.SampleField,
                 AuditAction.Update,
-                $"Updated Sample Field ID {id} ('{dto.FieldName}')",
+                $"Updated {dto.FieldName} in Sample Field Master",
                 () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -101,7 +101,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.SampleField,
                 AuditAction.Delete,
-                $"Deleted Sample Field ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveSampleFieldAsync(id)} in Sample Field Master",
                 () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -118,7 +118,11 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.SampleField,
                 AuditAction.Update,
-                $"Toggled status for Sample Field ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                async () =>
+                {
+                    var (name, active) = await AuditTarget.ResolveSampleFieldStatusAsync(id);
+                    return $"{(active ? "Activated" : "Deactivated")} {name} in Sample Field Master";
+                },
                 () => _service.ToggleStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)

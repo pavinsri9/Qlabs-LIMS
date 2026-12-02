@@ -51,18 +51,37 @@ namespace Qlabs.Services.Implementation
             Func<T, string> descriptionFactory,
             Func<Task<Result<T>>> operation)
         {
+            return await ExecuteWithAuditAsync(
+                userBioId,
+                screen,
+                action,
+                val => Task.FromResult(descriptionFactory(val)),
+                operation);
+        }
+
+        public async Task<Result<T>> ExecuteWithAuditAsync<T>(
+            int userBioId,
+            string screen,
+            AuditAction action,
+            Func<T, Task<string>> asyncDescriptionFactory,
+            Func<Task<Result<T>>> operation)
+        {
             var effectiveBioId = userBioId > 0 ? userBioId : _currentUserService.UserBioId;
-            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var ownsTransaction = _context.Database.CurrentTransaction == null;
+            await using var transaction = ownsTransaction
+                ? await _context.Database.BeginTransactionAsync()
+                : null;
             try
             {
                 var opResult = await operation();
                 if (opResult.IsFailed)
                 {
-                    await transaction.RollbackAsync();
+                    if (transaction != null)
+                        await transaction.RollbackAsync();
                     return opResult;
                 }
 
-                var description = descriptionFactory(opResult.Value);
+                var description = await asyncDescriptionFactory(opResult.Value);
 
                 var audit = new AuditLog
                 {
@@ -76,12 +95,14 @@ namespace Qlabs.Services.Implementation
                 _context.AuditLogs.Add(audit);
                 await _context.SaveChangesAsync();
 
-                await transaction.CommitAsync();
+                if (transaction != null)
+                    await transaction.CommitAsync();
                 return opResult;
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
+                if (transaction != null)
+                    await transaction.RollbackAsync();
                 return Result.Fail<T>($"Operation or audit logging failed and all changes were rolled back: {ex.Message}");
             }
         }
@@ -93,16 +114,37 @@ namespace Qlabs.Services.Implementation
             string description,
             Func<Task<Result>> operation)
         {
+            return await ExecuteWithAuditAsync(
+                userBioId,
+                screen,
+                action,
+                () => Task.FromResult(description),
+                operation);
+        }
+
+        public async Task<Result> ExecuteWithAuditAsync(
+            int userBioId,
+            string screen,
+            AuditAction action,
+            Func<Task<string>> asyncDescriptionFactory,
+            Func<Task<Result>> operation)
+        {
             var effectiveBioId = userBioId > 0 ? userBioId : _currentUserService.UserBioId;
-            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var ownsTransaction = _context.Database.CurrentTransaction == null;
+            await using var transaction = ownsTransaction
+                ? await _context.Database.BeginTransactionAsync()
+                : null;
             try
             {
                 var opResult = await operation();
                 if (opResult.IsFailed)
                 {
-                    await transaction.RollbackAsync();
+                    if (transaction != null)
+                        await transaction.RollbackAsync();
                     return opResult;
                 }
+
+                var description = await asyncDescriptionFactory();
 
                 var audit = new AuditLog
                 {
@@ -116,12 +158,14 @@ namespace Qlabs.Services.Implementation
                 _context.AuditLogs.Add(audit);
                 await _context.SaveChangesAsync();
 
-                await transaction.CommitAsync();
+                if (transaction != null)
+                    await transaction.CommitAsync();
                 return opResult;
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
+                if (transaction != null)
+                    await transaction.RollbackAsync();
                 return Result.Fail($"Operation or audit logging failed and all changes were rolled back: {ex.Message}");
             }
         }

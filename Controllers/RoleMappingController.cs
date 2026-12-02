@@ -67,7 +67,15 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.UserRoleMapping,
                 AuditAction.Create,
-                $"Assigned Role ID {request.RoleId} to User ID {request.UserId}",
+                async mapping =>
+                {
+                    if (!string.IsNullOrWhiteSpace(mapping.RoleName) && !string.IsNullOrWhiteSpace(mapping.UserName))
+                    {
+                        var bio = mapping.UserBioId.HasValue ? $" ({mapping.UserBioId.Value})" : string.Empty;
+                        return $"Assigned {mapping.RoleName} role to {mapping.UserName}{bio} in User Role Mapping";
+                    }
+                    return $"Assigned {await AuditTarget.ResolveRoleAndUserAsync(request.UserId, request.RoleId)} in User Role Mapping";
+                },
                 () => _roleMappingService.AssignRoleAsync(request.UserId, request.RoleId, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -89,7 +97,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.UserRoleMapping,
                 AuditAction.Delete,
-                $"Removed User Role Mapping ID {id}",
+                async () => $"Removed {await AuditTarget.ResolveRoleMappingAsync(id)} in User Role Mapping",
                 () => _roleMappingService.DeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

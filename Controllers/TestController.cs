@@ -30,7 +30,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestMaster,
                 AuditAction.Create,
-                $"Created Test Master '{dto.TestName}'",
+                $"Created {dto.TestName} in Test Master",
                 () => _service.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -88,7 +88,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestMaster,
                 AuditAction.Update,
-                $"Updated Test Master ID {id} ('{dto.TestName}')",
+                $"Updated {dto.TestName} in Test Master",
                 () => _service.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -108,7 +108,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestMaster,
                 AuditAction.Update,
-                $"Toggled status for Test Master ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                updated => $"{(updated.IsActive ? "Activated" : "Deactivated")} {updated.TestName} in Test Master",
                 () => _service.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -128,7 +128,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestMaster,
                 AuditAction.Delete,
-                $"Deleted Test Master ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveTestAsync(id)} in Test Master",
                 () => _service.SoftDeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

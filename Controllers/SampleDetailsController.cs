@@ -43,7 +43,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Update,
-                $"Saved sample details for report ID {reportId} ({dto.Items.Count} items)",
+                async _ => $"Updated Sample Details for {await AuditTarget.ResolveTestReportAsync(reportId)} ({dto.Items.Count} fields)",
                 () => _service.BulkSaveAsync(reportId, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -64,7 +64,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Delete,
-                $"Deleted sample detail ID {id} from report ID {reportId}",
+                async () => $"Deleted Sample Detail {await AuditTarget.ResolveSampleDetailAsync(reportId, id)} in Test Result",
                 () => _service.DeleteAsync(reportId, id, CurrentUserBioId));
 
             if (result.IsFailed)

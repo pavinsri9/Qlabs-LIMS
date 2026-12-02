@@ -67,7 +67,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.PermissionTypes,
                 AuditAction.Create,
-                $"Created Permission Type '{dto.Name}' (Code: {dto.Code})",
+                $"Created {dto.Name} ({dto.Code}) in Permission Types",
                 () => _permissionTypeService.CreateAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -84,7 +84,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.PermissionTypes,
                 AuditAction.Update,
-                $"Updated Permission Type ID {id} ('{dto.Name}', Code: {dto.Code})",
+                $"Updated {dto.Name} ({dto.Code}) in Permission Types",
                 () => _permissionTypeService.UpdateAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -103,7 +103,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.PermissionTypes,
                 AuditAction.Update,
-                $"Toggled status for Permission Type ID {id} to {(dto?.IsActive == true ? "Active" : "Inactive")}",
+                updated => $"{(updated.IsActive ? "Activated" : "Deactivated")} {updated.Name} in Permission Types",
                 () => _permissionTypeService.UpdateStatusAsync(id, dto?.IsActive, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -121,7 +121,7 @@ namespace Qlabs.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.PermissionTypes,
                 AuditAction.Delete,
-                $"Deleted Permission Type ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolvePermissionTypeAsync(id)} in Permission Types",
                 () => _permissionTypeService.DeleteAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)

@@ -48,7 +48,7 @@ public class ReportTemplatesController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.ReportTemplate,
             AuditAction.Create,
-            $"Created Report Template '{dto.Name}'",
+            $"Created {dto.Name} in Report Template",
             async () =>
             {
                 var template = await _templateService.CreateTemplateAsync(dto);
@@ -68,7 +68,7 @@ public class ReportTemplatesController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.ReportTemplate,
             AuditAction.Update,
-            $"Updated Report Template ID {id} ('{dto.Name}')",
+            $"Updated {dto.Name} in Report Template",
             async () =>
             {
                 var template = await _templateService.UpdateTemplateAsync(id, dto);
@@ -88,7 +88,7 @@ public class ReportTemplatesController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.ReportTemplate,
             AuditAction.Delete,
-            $"Deleted Report Template ID {id}",
+            async () => $"Deleted {await AuditTarget.ResolveReportTemplateAsync(id)} in Report Template",
             async () =>
             {
                 await _templateService.SoftDeleteTemplateAsync(id);
@@ -109,7 +109,7 @@ public class ReportTemplatesController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.ReportTemplate,
             AuditAction.Create,
-            $"Added column '{dto.Name}' to template ID {id}",
+            async col => $"Added column '{col.Name}' to {await AuditTarget.ResolveReportTemplateAsync(id)} in Report Template",
             async () =>
             {
                 var col = await _templateService.AddColumnAsync(id, dto);
@@ -129,7 +129,7 @@ public class ReportTemplatesController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.ReportTemplate,
             AuditAction.Update,
-            $"Updated column ID {columnId} ('{dto.Name}') in template ID {id}",
+            async col => $"Updated column '{col.Name}' in {await AuditTarget.ResolveReportTemplateAsync(id)} in Report Template",
             async () =>
             {
                 var col = await _templateService.UpdateColumnAsync(id, columnId, dto);
@@ -149,7 +149,7 @@ public class ReportTemplatesController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.ReportTemplate,
             AuditAction.Delete,
-            $"Deleted column ID {columnId} from template ID {id}",
+            async () => $"Deleted column {await AuditTarget.ResolveTemplateColumnAsync(id, columnId)} in Report Template",
             async () =>
             {
                 await _templateService.DeleteColumnAsync(id, columnId);
@@ -169,7 +169,7 @@ public class ReportTemplatesController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.ReportTemplate,
             AuditAction.Update,
-            $"Reordered {items.Count} columns in template ID {id}",
+            async () => $"Reordered {items.Count} columns in {await AuditTarget.ResolveReportTemplateAsync(id)} in Report Template",
             async () =>
             {
                 await _templateService.ReorderColumnsAsync(id, items);
@@ -190,7 +190,7 @@ public class ReportTemplatesController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.ReportTemplate,
             AuditAction.Create,
-            $"Added row '{dto.Name}' to template ID {id}",
+            async row => $"Added row '{row.Name}' to {await AuditTarget.ResolveReportTemplateAsync(id)} in Report Template",
             async () =>
             {
                 var row = await _templateService.AddRowAsync(id, dto);
@@ -210,7 +210,7 @@ public class ReportTemplatesController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.ReportTemplate,
             AuditAction.Update,
-            $"Updated row ID {rowId} ('{dto.Name}') in template ID {id}",
+            async row => $"Updated row '{row.Name}' in {await AuditTarget.ResolveReportTemplateAsync(id)} in Report Template",
             async () =>
             {
                 var row = await _templateService.UpdateRowAsync(id, rowId, dto);
@@ -230,7 +230,7 @@ public class ReportTemplatesController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.ReportTemplate,
             AuditAction.Delete,
-            $"Deleted row ID {rowId} from template ID {id}",
+            async () => $"Deleted row {await AuditTarget.ResolveTemplateRowAsync(id, rowId)} in Report Template",
             async () =>
             {
                 await _templateService.DeleteRowAsync(id, rowId);
@@ -250,7 +250,7 @@ public class ReportTemplatesController : BaseController
         var result = await ExecuteWithAuditAsync(
             AuditScreens.ReportTemplate,
             AuditAction.Update,
-            $"Reordered {items.Count} rows in template ID {id}",
+            async () => $"Reordered {items.Count} rows in {await AuditTarget.ResolveReportTemplateAsync(id)} in Report Template",
             async () =>
             {
                 await _templateService.ReorderRowsAsync(id, items);

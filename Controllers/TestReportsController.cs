@@ -48,11 +48,11 @@ namespace Testing_Module.Controllers
         {
             var isUpdate = dto.ReportId.HasValue && dto.ReportId.Value > 0;
             var action = isUpdate ? AuditAction.Update : AuditAction.Create;
-            var actionVerb = isUpdate ? "Updated" : "Saved";
+            var actionVerb = isUpdate ? "Updated" : "Created";
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 action,
-                $"{actionVerb} Test Report for Barcode '{dto.BarCode}' (Status: {dto.Status})",
+                report => $"{actionVerb} {report.TestReportNo ?? report.BarCode} in Test Result ({report.StatusText})",
                 () => _reportService.SaveOrSubmitReportAsync(dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -80,13 +80,16 @@ namespace Testing_Module.Controllers
         // GET api/test-reports/{id}/print
         [HttpGet("{id:int}/print")]
         [RequirePermission("TEST_RESULT", "PRINT")]
-        public async Task<IActionResult> GetReportForPrint(int id)
+        public async Task<IActionResult> GetReportForPrint(int id, [FromQuery] bool download = false)
         {
             var result = await _reportService.GetReportForPrintAsync(id);
             if (result.IsFailed)
                 return BadRequest(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Test report could not be retrieved for printing." });
 
-            await LogDirectAsync(AuditScreens.TestResult, AuditAction.Print, $"Printed certified laboratory report for Report ID {id}");
+            var reportNo = result.Value.TestReportNo ?? result.Value.BarCode;
+            var auditAction = download ? AuditAction.Download : AuditAction.Print;
+            var auditVerb = download ? "Downloaded" : "Printed";
+            await LogDirectAsync(AuditScreens.TestResult, auditAction, $"{auditVerb} {reportNo} Test Report");
 
             return Ok(result.Value);
         }
@@ -99,7 +102,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Checked,
-                $"Checked and verified test report ID {id}",
+                report => $"Checked {report.TestReportNo ?? report.BarCode} in Test Result",
                 () => _reportService.CheckReportAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -120,7 +123,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Approve,
-                $"Approved test report ID {id}",
+                report => $"Approved {report.TestReportNo ?? report.BarCode} in Test Result",
                 () => _reportService.ApproveReportAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -142,7 +145,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Reject,
-                $"Rejected test report ID {id}{remarks}",
+                report => $"Rejected {report.TestReportNo ?? report.BarCode} in Test Result{remarks}",
                 () => _reportService.RejectReportAsync(id, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -175,7 +178,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Delete,
-                $"Deleted test report ID {id}",
+                async () => $"Deleted {await AuditTarget.ResolveTestReportAsync(id)} in Test Result",
                 () => _reportService.DeleteReportAsync(id, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -196,7 +199,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Create,
-                $"Added secondary column '{dto.Name}' to report ID {reportId}, section ID {sectionId}",
+                async col => $"Added column '{col.Name}' to {await AuditTarget.ResolveTestReportAsync(reportId)} in Test Result",
                 () => _reportService.AddSecondaryColumnAsync(reportId, sectionId, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -217,7 +220,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Update,
-                $"Updated secondary column ID {columnId} for report ID {reportId}, section ID {sectionId}",
+                async col => $"Updated column '{col.Name}' in {await AuditTarget.ResolveTestReportAsync(reportId)} in Test Result",
                 () => _reportService.UpdateReportColumnAsync(reportId, sectionId, columnId, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -238,7 +241,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Delete,
-                $"Deleted secondary column ID {columnId} from report ID {reportId}, section ID {sectionId}",
+                async () => $"Deleted column {await AuditTarget.ResolveReportColumnAsync(reportId, columnId)} in Test Result",
                 () => _reportService.DeleteReportColumnAsync(reportId, sectionId, columnId, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -259,7 +262,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Create,
-                $"Added secondary row '{dto.Name}' to report ID {reportId}, section ID {sectionId}",
+                async row => $"Added row '{row.Name}' to {await AuditTarget.ResolveTestReportAsync(reportId)} in Test Result",
                 () => _reportService.AddSecondaryRowAsync(reportId, sectionId, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -280,7 +283,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Update,
-                $"Updated secondary row ID {rowId} for report ID {reportId}, section ID {sectionId}",
+                async row => $"Updated row '{row.Name}' in {await AuditTarget.ResolveTestReportAsync(reportId)} in Test Result",
                 () => _reportService.UpdateReportRowAsync(reportId, sectionId, rowId, dto, CurrentUserBioId));
 
             if (result.IsFailed)
@@ -301,7 +304,7 @@ namespace Testing_Module.Controllers
             var result = await ExecuteWithAuditAsync(
                 AuditScreens.TestResult,
                 AuditAction.Delete,
-                $"Deleted secondary row ID {rowId} from report ID {reportId}, section ID {sectionId}",
+                async () => $"Deleted row {await AuditTarget.ResolveReportRowAsync(reportId, rowId)} in Test Result",
                 () => _reportService.DeleteReportRowAsync(reportId, sectionId, rowId, CurrentUserBioId));
 
             if (result.IsFailed)

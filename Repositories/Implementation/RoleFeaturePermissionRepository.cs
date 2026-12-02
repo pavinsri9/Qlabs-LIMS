@@ -64,7 +64,10 @@ namespace Qlabs.Repositories.Implementation
             List<RoleFeaturePermission> toInsert,
             List<RoleFeaturePermission> toUpdate)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            var ownsTransaction = _context.Database.CurrentTransaction == null;
+            await using var transaction = ownsTransaction
+                ? await _context.Database.BeginTransactionAsync()
+                : null;
             try
             {
                 if (toInsert != null && toInsert.Count > 0)
@@ -78,13 +81,20 @@ namespace Qlabs.Repositories.Implementation
                 }
 
                 await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
+
+                if (transaction != null)
+                {
+                    await transaction.CommitAsync();
+                }
 
                 return Result.Ok();
             }
             catch (Exception ex)
             {
-                await transaction.RollbackAsync();
+                if (transaction != null)
+                {
+                    await transaction.RollbackAsync();
+                }
                 return Result.Fail($"Database transaction error saving permissions: {ex.Message}");
             }
         }
