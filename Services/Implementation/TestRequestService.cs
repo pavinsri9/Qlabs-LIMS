@@ -77,9 +77,15 @@ namespace Qlabs.Services.Implementation
                     .Where(w => dto.WashCareIds.Contains(w.WashCareInstructionId) && !w.IsDelete)
                     .ToListAsync();
 
+                if (dto.TestIds == null || !dto.TestIds.Any())
+                    return Result.Fail<TestRequestResponseDto>("Please select at least one test.");
+
                 var tests = await _context.Tests
                     .Where(t => dto.TestIds.Contains(t.Id) && !t.IsDelete)
                     .ToListAsync();
+
+                if (!tests.Any())
+                    return Result.Fail<TestRequestResponseDto>("Please select at least one valid test.");
 
                 var customerReviews = await _context.CustomerReviews
                     .Where(cr => dto.CustomerReviewIds.Contains(cr.CustomerReviewId) && !cr.IsDelete)
@@ -368,10 +374,17 @@ namespace Qlabs.Services.Implementation
                     }
                 }
 
-                entity.Tests.Clear();
+                if (dto.TestIds == null || !dto.TestIds.Any())
+                    return Result.Fail<TestRequestResponseDto>("Please select at least one test.");
+
                 var tests = await _context.Tests
                     .Where(t => dto.TestIds.Contains(t.Id) && !t.IsDelete)
                     .ToListAsync();
+
+                if (!tests.Any())
+                    return Result.Fail<TestRequestResponseDto>("Please select at least one valid test.");
+
+                entity.Tests.Clear();
                 foreach (var t in tests) entity.Tests.Add(t);
 
                 entity.CustomerReviews.Clear();

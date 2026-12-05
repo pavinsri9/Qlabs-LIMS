@@ -30,7 +30,7 @@ namespace Qlabs.Repositories.Implementation
             await _context.SaveChangesAsync();
         }
 
-        public async Task<(IEnumerable<AuditLogResponseDto> Items, int TotalCount)> GetPagedAsync(AuditLogFilterDto filter)
+        private IQueryable<AuditLogResponseDto> BuildFilteredQuery(AuditLogFilterDto filter)
         {
             var baseQuery = from a in _context.AuditLogs.AsNoTracking()
                             join u in _context.Users.AsNoTracking() on a.UserBioId equals u.UserBioId into userJoin
@@ -76,29 +76,43 @@ namespace Qlabs.Repositories.Implementation
                     (hasBioIdTerm && x.a.UserBioId == bioIdTerm));
             }
 
+            return baseQuery.Select(x => new AuditLogResponseDto
+            {
+                AuditLogId = x.a.AuditLogId,
+                UserBioId = x.a.UserBioId,
+                UserName = x.UserName,
+                Screen = x.a.Screen,
+                Action = x.a.Action.ToString(),
+                Description = x.a.Description,
+                CreatedDate = x.a.CreatedDate
+            });
+        }
+
+        public async Task<(IEnumerable<AuditLogResponseDto> Items, int TotalCount)> GetPagedAsync(AuditLogFilterDto filter)
+        {
+            var query = BuildFilteredQuery(filter);
+
             var pageNumber = filter.PageNumber < 1 ? 1 : filter.PageNumber;
             var pageSize = filter.PageSize < 1 ? 20 : (filter.PageSize > 200 ? 200 : filter.PageSize);
 
-            var totalCount = await baseQuery.CountAsync();
+            var totalCount = await query.CountAsync();
 
-            var items = await baseQuery
-                .OrderByDescending(x => x.a.CreatedDate)
-                .ThenByDescending(x => x.a.AuditLogId)
-                .Select(x => new AuditLogResponseDto
-                {
-                    AuditLogId = x.a.AuditLogId,
-                    UserBioId = x.a.UserBioId,
-                    UserName = x.UserName,
-                    Screen = x.a.Screen,
-                    Action = x.a.Action.ToString(),
-                    Description = x.a.Description,
-                    CreatedDate = x.a.CreatedDate
-                })
+            var items = await query
+                .OrderByDescending(x => x.CreatedDate)
+                .ThenByDescending(x => x.AuditLogId)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
 
             return (items, totalCount);
+        }
+
+        public async Task<IEnumerable<AuditLogResponseDto>> GetAllForExportAsync(AuditLogFilterDto filter)
+        {
+            return await BuildFilteredQuery(filter)
+                .OrderByDescending(x => x.CreatedDate)
+                .ThenByDescending(x => x.AuditLogId)
+                .ToListAsync();
         }
     }
 }

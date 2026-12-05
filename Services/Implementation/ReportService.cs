@@ -586,6 +586,25 @@ namespace Testing_Module.Services.Implementation
                     return Result.Fail<TestReportDetailResponseDto>("Approved test reports cannot be edited or modified. Only Draft, Pending, or Rejected reports can be edited.");
                 }
 
+                // Prevent creating an empty Test Report record when no test data, method, description, or remark was entered
+                if (existingReport == null)
+                {
+                    var hasAnySectionData = dto.Sections != null && dto.Sections.Any(s =>
+                        (s.Cells != null && s.Cells.Any(c => !string.IsNullOrWhiteSpace(c.Value))) ||
+                        !string.IsNullOrWhiteSpace(s.Remarks) ||
+                        !string.IsNullOrWhiteSpace(s.Description) ||
+                        (s.TestMethodId.HasValue && s.TestMethodId.Value > 0));
+
+                    var hasHeaderData = !string.IsNullOrWhiteSpace(dto.Remarks) ||
+                                        (dto.TestMethodId.HasValue && dto.TestMethodId.Value > 0);
+
+                    if (!hasAnySectionData && !hasHeaderData)
+                    {
+                        return Result.Fail<TestReportDetailResponseDto>(
+                            "Please enter at least one test result value, test method, description, or remark before saving.");
+                    }
+                }
+
                 TestReport report;
 
                 if (existingReport == null)

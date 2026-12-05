@@ -58,6 +58,8 @@ namespace Qlabs.API.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            modelBuilder.HasDefaultSchema("qlabs");
+
             // Automatically applies all IEntityTypeConfiguration<T> implementations
             // found in this assembly (RoleConfiguration, UserConfiguration, MenuConfiguration, etc.)
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

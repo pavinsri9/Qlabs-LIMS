@@ -38,6 +38,16 @@ namespace Qlabs.Controllers
             });
         }
 
+        [HttpGet("export")]
+        public async Task<IActionResult> ExportLogs([FromQuery] AuditLogFilterDto filter)
+        {
+            var result = await _auditLogService.GetExportLogsAsync(filter);
+            if (result.IsFailed)
+                return BadRequest(result.Errors.Select(e => e.Message));
+
+            return Ok(result.Value);
+        }
+
         [HttpGet("actions")]
         public IActionResult GetActions()
         {

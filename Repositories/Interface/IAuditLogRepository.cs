@@ -10,5 +10,6 @@ namespace Qlabs.Repositories.Interface
         void Add(AuditLog auditLog);
         Task AddAsync(AuditLog auditLog);
         Task<(IEnumerable<AuditLogResponseDto> Items, int TotalCount)> GetPagedAsync(AuditLogFilterDto filter);
+        Task<IEnumerable<AuditLogResponseDto>> GetAllForExportAsync(AuditLogFilterDto filter);
     }
 }
