@@ -17,6 +17,7 @@ namespace Qlabs.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
+                .HasDefaultSchema("qlabs")
                 .HasAnnotation("ProductVersion", "10.0.8")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
@@ -34,7 +35,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("TestRequestId");
 
-                    b.ToTable("CustomerReviewTestRequest");
+                    b.ToTable("CustomerReviewTestRequest", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.API.Models.Entites.Role", b =>
@@ -74,7 +75,7 @@ namespace Qlabs.Migrations
 
                     b.HasKey("RoleId");
 
-                    b.ToTable("Roles", (string)null);
+                    b.ToTable("Roles", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.AuditLog", b =>
@@ -113,7 +114,47 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("UserBioId", "CreatedDate");
 
-                    b.ToTable("AuditLogs", (string)null);
+                    b.ToTable("AuditLogs", "qlabs");
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.ColorClassification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClassificationName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ColorClassifications", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.ColorFastness", b =>
@@ -153,7 +194,7 @@ namespace Qlabs.Migrations
 
                     b.HasKey("ColorFastnessId");
 
-                    b.ToTable("ColorFastnesses", (string)null);
+                    b.ToTable("ColorFastnesses", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.CustomerReview", b =>
@@ -193,7 +234,7 @@ namespace Qlabs.Migrations
 
                     b.HasKey("CustomerReviewId");
 
-                    b.ToTable("CustomerReviews", (string)null);
+                    b.ToTable("CustomerReviews", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.Division", b =>
@@ -252,7 +293,7 @@ namespace Qlabs.Migrations
 
                     b.HasKey("DivisionId");
 
-                    b.ToTable("Divisions", (string)null);
+                    b.ToTable("Divisions", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.Feature", b =>
@@ -318,7 +359,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("ParentFeatureId");
 
-                    b.ToTable("Features", (string)null);
+                    b.ToTable("Features", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.FeaturePermissionType", b =>
@@ -361,7 +402,7 @@ namespace Qlabs.Migrations
                     b.HasIndex("FeatureId", "PermissionTypeId")
                         .IsUnique();
 
-                    b.ToTable("FeaturePermissionTypes", (string)null);
+                    b.ToTable("FeaturePermissionTypes", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.LabLocation", b =>
@@ -428,7 +469,7 @@ namespace Qlabs.Migrations
 
                     b.HasKey("LabLocationId");
 
-                    b.ToTable("LabLocations", (string)null);
+                    b.ToTable("LabLocations", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.PermissionType", b =>
@@ -476,7 +517,7 @@ namespace Qlabs.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
-                    b.ToTable("PermissionTypes", (string)null);
+                    b.ToTable("PermissionTypes", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.PrintType", b =>
@@ -516,7 +557,7 @@ namespace Qlabs.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("PrintTypes", (string)null);
+                    b.ToTable("PrintTypes", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.RoleFeaturePermission", b =>
@@ -569,7 +610,7 @@ namespace Qlabs.Migrations
                     b.HasIndex("RoleId", "FeatureId", "PermissionTypeId")
                         .IsUnique();
 
-                    b.ToTable("RoleFeaturePermissions", (string)null);
+                    b.ToTable("RoleFeaturePermissions", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.RoleMapping", b =>
@@ -609,7 +650,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RoleMappings", (string)null);
+                    b.ToTable("RoleMappings", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.SampleFieldCategoryMapping", b =>
@@ -651,7 +692,7 @@ namespace Qlabs.Migrations
                         .IsUnique()
                         .HasFilter("\"IsDelete\" = false");
 
-                    b.ToTable("SampleFieldCategoryMappings", (string)null);
+                    b.ToTable("SampleFieldCategoryMappings", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.SampleFieldMaster", b =>
@@ -707,7 +748,7 @@ namespace Qlabs.Migrations
                         .IsUnique()
                         .HasFilter("\"IsDelete\" = false");
 
-                    b.ToTable("SampleFieldMasters", (string)null);
+                    b.ToTable("SampleFieldMasters", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.SampleType", b =>
@@ -747,7 +788,7 @@ namespace Qlabs.Migrations
 
                     b.HasKey("SampleId");
 
-                    b.ToTable("SampleTypes", (string)null);
+                    b.ToTable("SampleTypes", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.Test", b =>
@@ -799,7 +840,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("ReportTemplateId");
 
-                    b.ToTable("Tests", (string)null);
+                    b.ToTable("Tests", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.TestMethod", b =>
@@ -848,7 +889,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("TestStandardId");
 
-                    b.ToTable("TestMethods", (string)null);
+                    b.ToTable("TestMethods", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.TestRequest", b =>
@@ -859,10 +900,6 @@ namespace Qlabs.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("TestRequestId"));
 
-                    b.Property<string>("Address")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
                     b.Property<int>("ApplicantBioId")
                         .HasColumnType("integer");
 
@@ -870,6 +907,15 @@ namespace Qlabs.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<int?>("ColorClassificationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ConcernAddressId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ConcernId")
+                        .HasColumnType("integer");
 
                     b.Property<long?>("ContactNumber")
                         .HasColumnType("bigint");
@@ -997,10 +1043,6 @@ namespace Qlabs.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<string>("SampleDescription")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
                     b.Property<int>("SampleTypeId")
                         .HasColumnType("integer");
 
@@ -1039,6 +1081,8 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("BarCode");
 
+                    b.HasIndex("ColorClassificationId");
+
                     b.HasIndex("DivisionId");
 
                     b.HasIndex("JobNo");
@@ -1055,7 +1099,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("TestStandardId");
 
-                    b.ToTable("TestRequests", (string)null);
+                    b.ToTable("TestRequests", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.TestRequestWashCareImage", b =>
@@ -1086,7 +1130,7 @@ namespace Qlabs.Migrations
 
                     b.HasKey("TestRequestId", "ImageFileName");
 
-                    b.ToTable("TestRequestWashCareImages", (string)null);
+                    b.ToTable("TestRequestWashCareImages", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.TestStage", b =>
@@ -1126,7 +1170,7 @@ namespace Qlabs.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("TestStages", (string)null);
+                    b.ToTable("TestStages", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.TestStandard", b =>
@@ -1166,7 +1210,7 @@ namespace Qlabs.Migrations
 
                     b.HasKey("TestStandardId");
 
-                    b.ToTable("TestStandards", (string)null);
+                    b.ToTable("TestStandards", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.Users", b =>
@@ -1217,7 +1261,7 @@ namespace Qlabs.Migrations
                     b.HasIndex("UserBioId")
                         .IsUnique();
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.WashCareInstruction", b =>
@@ -1260,7 +1304,7 @@ namespace Qlabs.Migrations
 
                     b.HasKey("WashCareInstructionId");
 
-                    b.ToTable("WashCareInstructions", (string)null);
+                    b.ToTable("WashCareInstructions", "qlabs");
                 });
 
             modelBuilder.Entity("Qlabs_Api_main.Models.Entity.Level", b =>
@@ -1300,7 +1344,7 @@ namespace Qlabs.Migrations
 
                     b.HasKey("LevelId");
 
-                    b.ToTable("Levels", (string)null);
+                    b.ToTable("Levels", "qlabs");
                 });
 
             modelBuilder.Entity("TestRequestWashCareInstruction", b =>
@@ -1315,7 +1359,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("WashCaresWashCareInstructionId");
 
-                    b.ToTable("TestRequestWashCareInstruction");
+                    b.ToTable("TestRequestWashCareInstruction", "qlabs");
                 });
 
             modelBuilder.Entity("TestTestRequest", b =>
@@ -1330,7 +1374,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("TestsId");
 
-                    b.ToTable("TestTestRequest");
+                    b.ToTable("TestTestRequest", "qlabs");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.ReportCell", b =>
@@ -1379,7 +1423,7 @@ namespace Qlabs.Migrations
                     b.HasIndex("TestReportSectionId", "ReportRowId", "ReportColumnId")
                         .IsUnique();
 
-                    b.ToTable("ReportCells", (string)null);
+                    b.ToTable("ReportCells", "qlabs");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.ReportColumn", b =>
@@ -1435,7 +1479,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("TestReportSectionId");
 
-                    b.ToTable("ReportColumns", (string)null);
+                    b.ToTable("ReportColumns", "qlabs");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.ReportRow", b =>
@@ -1487,7 +1531,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("TestReportSectionId");
 
-                    b.ToTable("ReportRows", (string)null);
+                    b.ToTable("ReportRows", "qlabs");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.ReportTemplate", b =>
@@ -1539,7 +1583,7 @@ namespace Qlabs.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ReportTemplates", (string)null);
+                    b.ToTable("ReportTemplates", "qlabs");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.SampleDetails", b =>
@@ -1590,7 +1634,7 @@ namespace Qlabs.Migrations
                         .IsUnique()
                         .HasFilter("\"IsDelete\" = false");
 
-                    b.ToTable("SampleDetails", (string)null);
+                    b.ToTable("SampleDetails", "qlabs");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.TemplateColumn", b =>
@@ -1642,7 +1686,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("TemplateId");
 
-                    b.ToTable("TemplateColumns", (string)null);
+                    b.ToTable("TemplateColumns", "qlabs");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.TemplateRow", b =>
@@ -1690,7 +1734,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("TemplateId");
 
-                    b.ToTable("TemplateRows", (string)null);
+                    b.ToTable("TemplateRows", "qlabs");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.TestReport", b =>
@@ -1783,7 +1827,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("TestRequestId");
 
-                    b.ToTable("TestReports", (string)null);
+                    b.ToTable("TestReports", "qlabs");
                 });
 
             modelBuilder.Entity("Testing_Module.Models.Entity.TestReportSection", b =>
@@ -1852,7 +1896,7 @@ namespace Qlabs.Migrations
 
                     b.HasIndex("TestReportId");
 
-                    b.ToTable("TestReportSections", (string)null);
+                    b.ToTable("TestReportSections", "qlabs");
                 });
 
             modelBuilder.Entity("CustomerReviewTestRequest", b =>
@@ -1987,6 +2031,11 @@ namespace Qlabs.Migrations
 
             modelBuilder.Entity("Qlabs.Models.Entity.TestRequest", b =>
                 {
+                    b.HasOne("Qlabs.Models.Entity.ColorClassification", "ColorClassification")
+                        .WithMany()
+                        .HasForeignKey("ColorClassificationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Qlabs.Models.Entity.Division", "Division")
                         .WithMany()
                         .HasForeignKey("DivisionId")
@@ -2024,6 +2073,8 @@ namespace Qlabs.Migrations
                         .HasForeignKey("TestStandardId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("ColorClassification");
 
                     b.Navigation("Division");
 
