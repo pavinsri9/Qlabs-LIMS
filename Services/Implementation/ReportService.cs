@@ -44,7 +44,19 @@ namespace Testing_Module.Services.Implementation
             return await GetReportByBarcodeOrRequestIdAsync(barCode, null);
         }
 
-        public async Task<Result<TestReportDetailResponseDto>> GetReportByBarcodeOrRequestIdAsync(string? barCode, int? testRequestId, int? reportId = null)
+        private static async Task<Result<T>> SafeExecuteExternalCallAsync<T>(Func<Task<Result<T>>> action, string label)
+        {
+            try
+            {
+                return await action();
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<T>($"{label} failed: {ex.Message}");
+            }
+        }
+
+        public async Task<Result<TestReportDetailResponseDto>> GetReportByBarcodeOrRequestIdAsync(string? barCode, int? testRequestId, int? reportId = null, bool includeExternal = true)
         {
             try
             {
@@ -123,30 +135,46 @@ namespace Testing_Module.Services.Implementation
                 int? approvedBioId = existingReport?.ApprovedBy;
                 int? rejectedBioId = existingReport?.RejectedBy;
 
-                // 3. Launch ALL External / ERP Calls in Parallel (HTTP only, safe for concurrent execution)
-                var fabricTask = _internalApiService.GetFabricDetailsAsync(testRequest.JobId.ToString());
-                var comboTask = _internalApiService.GetOrderComboAsync(
-                    testRequest.JobId.ToString(),
-                    testRequest.JobNoId,
-                    testRequest.FabricId.ToString());
+                // 3. Launch External / ERP Calls in Parallel only when includeExternal = true
+                Result<List<FabricDetailsDto>> fabricResult = Result.Ok(new List<FabricDetailsDto>());
+                Result<OrderComboResponseDto> comboResult = Result.Ok(new OrderComboResponseDto());
+                Result<List<ConcernDetailsDto>> concernsResult = Result.Ok(new List<ConcernDetailsDto>());
+                Result<List<ConcernAddressDto>> addressResult = Result.Ok(new List<ConcernAddressDto>());
+                Result<List<WashCareImageItemDto>> washCareImagesResult = Result.Ok(new List<WashCareImageItemDto>());
 
-                var concernsTask = (loc != null && loc.ConcernId > 0)
-                    ? _internalApiService.GetConcernDetailsAsync()
-                    : Task.FromResult(Result.Ok(new List<ConcernDetailsDto>()));
+                if (includeExternal)
+                {
+                    var fabricTask = testRequest.JobId > 0
+                        ? SafeExecuteExternalCallAsync(() => _internalApiService.GetFabricDetailsAsync(testRequest.JobId.ToString()), "FabricDetails")
+                        : Task.FromResult(Result.Ok(new List<FabricDetailsDto>()));
 
-                var concernAddressTask = (loc != null && loc.ConcernId > 0 && loc.ConcernAddressId > 0)
-                    ? _internalApiService.GetConcernAddressAsync(loc.ConcernId, loc.ConcernAddressId)
-                    : Task.FromResult(Result.Ok(new List<ConcernAddressDto>()));
+                    var comboTask = testRequest.JobId > 0 || !string.IsNullOrWhiteSpace(testRequest.JobNoId)
+                        ? SafeExecuteExternalCallAsync(() => _internalApiService.GetOrderComboAsync(
+                            testRequest.JobId > 0 ? testRequest.JobId.ToString() : string.Empty,
+                            testRequest.JobNoId ?? string.Empty,
+                            testRequest.FabricId > 0 ? testRequest.FabricId.ToString() : string.Empty), "OrderCombo")
+                        : Task.FromResult(Result.Ok(new OrderComboResponseDto()));
 
-                var washCareImagesTask = _internalApiService.GetWashCareImagesByJobNoAsync(testRequest.JobNo);
+                    var concernsTask = (loc != null && loc.ConcernId > 0)
+                        ? SafeExecuteExternalCallAsync(() => _internalApiService.GetConcernDetailsAsync(), "ConcernDetails")
+                        : Task.FromResult(Result.Ok(new List<ConcernDetailsDto>()));
 
-                await Task.WhenAll(fabricTask, comboTask, concernsTask, concernAddressTask, washCareImagesTask);
+                    var concernAddressTask = (loc != null && loc.ConcernId > 0 && loc.ConcernAddressId > 0)
+                        ? SafeExecuteExternalCallAsync(() => _internalApiService.GetConcernAddressAsync(loc.ConcernId, loc.ConcernAddressId), "ConcernAddress")
+                        : Task.FromResult(Result.Ok(new List<ConcernAddressDto>()));
 
-                var fabricResult = await fabricTask;
-                var comboResult = await comboTask;
-                var concernsResult = await concernsTask;
-                var addressResult = await concernAddressTask;
-                var washCareImagesResult = await washCareImagesTask;
+                    var washCareImagesTask = !string.IsNullOrWhiteSpace(testRequest.JobNo)
+                        ? SafeExecuteExternalCallAsync(() => _internalApiService.GetWashCareImagesByJobNoAsync(testRequest.JobNo), "WashCareImages")
+                        : Task.FromResult(Result.Ok(new List<WashCareImageItemDto>()));
+
+                    await Task.WhenAll(fabricTask, comboTask, concernsTask, concernAddressTask, washCareImagesTask);
+
+                    fabricResult = await fabricTask;
+                    comboResult = await comboTask;
+                    concernsResult = await concernsTask;
+                    addressResult = await concernAddressTask;
+                    washCareImagesResult = await washCareImagesTask;
+                }
 
                 // Resolve CreatedBy, CheckedBy, ApprovedBy & RejectedBy in parallel HTTP + single SQL join query
                 var bioIdList = new[] { createdBioId, checkedBioId ?? 0, approvedBioId ?? 0, rejectedBioId ?? 0 }
@@ -154,7 +182,7 @@ namespace Testing_Module.Services.Implementation
                     .Distinct()
                     .ToList();
 
-                var userDisplayMap = await GetUserDisplayNamesAndRolesAsync(bioIdList);
+                var userDisplayMap = await GetUserDisplayNamesAndRolesAsync(bioIdList, includeExternalNames: includeExternal);
 
                 var createdByDisplay = userDisplayMap.TryGetValue(createdBioId, out var cd) ? cd : (createdBioId > 0 ? createdBioId.ToString() : null);
                 var checkedByDisplay = checkedBioId.HasValue && userDisplayMap.TryGetValue(checkedBioId.Value, out var chd) ? chd : checkedBioId?.ToString();
@@ -535,6 +563,255 @@ namespace Testing_Module.Services.Implementation
         }
 
         // ------------------------------------------------------------------ //
+        //  GET EXTERNAL ERP ENRICHMENT ONLY (Lazy-loaded after fast report grid)
+        // ------------------------------------------------------------------ //
+        public async Task<Result<ReportExternalDetailsDto>> GetReportExternalDetailsAsync(string? barCode, int? testRequestId, int? reportId = null)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(barCode) && (!testRequestId.HasValue || testRequestId.Value <= 0) && (!reportId.HasValue || reportId.Value <= 0))
+                    return Result.Fail<ReportExternalDetailsDto>("Barcode, Test Request ID, or Report ID is required.");
+
+                int? resolvedReportId = reportId;
+                int? reportLabLocationId = null;
+                int? reportCreatedBy = null;
+                int? reportCheckedBy = null;
+                int? reportApprovedBy = null;
+                int? reportRejectedBy = null;
+
+                if (reportId.HasValue && reportId.Value > 0)
+                {
+                    var repInfo = await _context.TestReports
+                        .AsNoTracking()
+                        .Where(r => r.Id == reportId.Value && !r.IsDelete)
+                        .Select(r => new
+                        {
+                            r.Id,
+                            r.TestRequestId,
+                            r.BarCode,
+                            r.LabLocationId,
+                            r.CreatedBy,
+                            r.CheckedBy,
+                            r.ApprovedBy,
+                            r.RejectedBy
+                        })
+                        .FirstOrDefaultAsync();
+
+                    if (repInfo == null)
+                        return Result.Fail<ReportExternalDetailsDto>($"Test report with ID '{reportId.Value}' was not found.");
+
+                    resolvedReportId = repInfo.Id;
+                    reportLabLocationId = repInfo.LabLocationId;
+                    reportCreatedBy = repInfo.CreatedBy;
+                    reportCheckedBy = repInfo.CheckedBy;
+                    reportApprovedBy = repInfo.ApprovedBy;
+                    reportRejectedBy = repInfo.RejectedBy;
+
+                    if (!testRequestId.HasValue || testRequestId.Value <= 0)
+                        testRequestId = repInfo.TestRequestId;
+
+                    if (string.IsNullOrWhiteSpace(barCode))
+                        barCode = repInfo.BarCode;
+                }
+
+                var reqQuery = _context.TestRequests
+                    .AsNoTracking()
+                    .Where(tr => !tr.IsDelete);
+
+                var reqInfo = (testRequestId.HasValue && testRequestId.Value > 0)
+                    ? await reqQuery
+                        .Where(tr => tr.TestRequestId == testRequestId.Value)
+                        .Select(tr => new
+                        {
+                            tr.TestRequestId,
+                            tr.BarCode,
+                            tr.JobId,
+                            tr.JobNoId,
+                            tr.FabricId,
+                            tr.JobNo,
+                            tr.ApplicantBioId,
+                            WashCareImageFileNames = tr.WashCareImages.Select(img => img.ImageFileName).ToList()
+                        })
+                        .FirstOrDefaultAsync()
+                    : await reqQuery
+                        .Where(tr => tr.BarCode == barCode)
+                        .Select(tr => new
+                        {
+                            tr.TestRequestId,
+                            tr.BarCode,
+                            tr.JobId,
+                            tr.JobNoId,
+                            tr.FabricId,
+                            tr.JobNo,
+                            tr.ApplicantBioId,
+                            WashCareImageFileNames = tr.WashCareImages.Select(img => img.ImageFileName).ToList()
+                        })
+                        .FirstOrDefaultAsync();
+
+                if (reqInfo == null)
+                    return Result.Fail<ReportExternalDetailsDto>("Test request was not found.");
+
+                if (!resolvedReportId.HasValue)
+                {
+                    var repInfo = await _context.TestReports
+                        .AsNoTracking()
+                        .Where(r => !r.IsDelete && (r.TestRequestId == reqInfo.TestRequestId || r.BarCode == reqInfo.BarCode))
+                        .Select(r => new
+                        {
+                            r.Id,
+                            r.LabLocationId,
+                            r.CreatedBy,
+                            r.CheckedBy,
+                            r.ApprovedBy,
+                            r.RejectedBy
+                        })
+                        .FirstOrDefaultAsync();
+
+                    if (repInfo != null)
+                    {
+                        resolvedReportId = repInfo.Id;
+                        reportLabLocationId = repInfo.LabLocationId;
+                        reportCreatedBy = repInfo.CreatedBy;
+                        reportCheckedBy = repInfo.CheckedBy;
+                        reportApprovedBy = repInfo.ApprovedBy;
+                        reportRejectedBy = repInfo.RejectedBy;
+                    }
+                }
+
+                LabLocation? loc = null;
+                if (reportLabLocationId.HasValue)
+                {
+                    loc = await _context.LabLocations
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(l => l.LabLocationId == reportLabLocationId.Value && !l.IsDelete);
+                }
+                if (loc == null)
+                {
+                    loc = await _context.LabLocations
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(l => !l.IsDelete);
+                }
+
+                int createdBioId = reportCreatedBy ?? reqInfo.ApplicantBioId;
+                int? checkedBioId = reportCheckedBy;
+                int? approvedBioId = reportApprovedBy;
+                int? rejectedBioId = reportRejectedBy;
+
+                var bioIdList = new[] { createdBioId, checkedBioId ?? 0, approvedBioId ?? 0, rejectedBioId ?? 0 }
+                    .Where(b => b > 0)
+                    .Distinct()
+                    .ToList();
+
+                // Execute every InternalAPIService call individually & safely in parallel
+                var fabricTask = reqInfo.JobId > 0
+                    ? SafeExecuteExternalCallAsync(() => _internalApiService.GetFabricDetailsAsync(reqInfo.JobId.ToString()), "FabricDetails")
+                    : Task.FromResult(Result.Ok(new List<FabricDetailsDto>()));
+
+                var comboTask = reqInfo.JobId > 0 || !string.IsNullOrWhiteSpace(reqInfo.JobNoId)
+                    ? SafeExecuteExternalCallAsync(() => _internalApiService.GetOrderComboAsync(
+                        reqInfo.JobId > 0 ? reqInfo.JobId.ToString() : string.Empty,
+                        reqInfo.JobNoId ?? string.Empty,
+                        reqInfo.FabricId > 0 ? reqInfo.FabricId.ToString() : string.Empty), "OrderCombo")
+                    : Task.FromResult(Result.Ok(new OrderComboResponseDto()));
+
+                var concernsTask = (loc != null && loc.ConcernId > 0)
+                    ? SafeExecuteExternalCallAsync(() => _internalApiService.GetConcernDetailsAsync(), "ConcernDetails")
+                    : Task.FromResult(Result.Ok(new List<ConcernDetailsDto>()));
+
+                var concernAddressTask = (loc != null && loc.ConcernId > 0 && loc.ConcernAddressId > 0)
+                    ? SafeExecuteExternalCallAsync(() => _internalApiService.GetConcernAddressAsync(loc.ConcernId, loc.ConcernAddressId), "ConcernAddress")
+                    : Task.FromResult(Result.Ok(new List<ConcernAddressDto>()));
+
+                var washCareImagesTask = !string.IsNullOrWhiteSpace(reqInfo.JobNo) && reqInfo.WashCareImageFileNames.Count > 0
+                    ? SafeExecuteExternalCallAsync(() => _internalApiService.GetWashCareImagesByJobNoAsync(reqInfo.JobNo), "WashCareImages")
+                    : Task.FromResult(Result.Ok(new List<WashCareImageItemDto>()));
+
+                var userDisplayTask = GetUserDisplayNamesAndRolesAsync(bioIdList, includeExternalNames: true);
+
+                await Task.WhenAll(fabricTask, comboTask, concernsTask, concernAddressTask, washCareImagesTask, userDisplayTask);
+
+                var fabricResult = await fabricTask;
+                var comboResult = await comboTask;
+                var concernsResult = await concernsTask;
+                var addressResult = await concernAddressTask;
+                var washCareImagesResult = await washCareImagesTask;
+                var userDisplayMap = await userDisplayTask;
+
+                var fabricList = fabricResult.IsSuccess ? fabricResult.Value : null;
+                var orderCombo = comboResult.IsSuccess ? comboResult.Value : null;
+                var matchedFabric = fabricList?.FirstOrDefault(f => f.FabricId == reqInfo.FabricId)
+                                    ?? fabricList?.FirstOrDefault();
+                var jobHeader = orderCombo?.JobDetails?.FirstOrDefault();
+
+                var externalWashCareList = washCareImagesResult.IsSuccess ? washCareImagesResult.Value : null;
+                var reportWashCareImages = reqInfo.WashCareImageFileNames.Select(fileName =>
+                {
+                    var matched = externalWashCareList?.FirstOrDefault(x =>
+                        string.Equals(x.ImageFileName, fileName, StringComparison.OrdinalIgnoreCase));
+                    return new ReportWashCareImageDto(
+                        fileName,
+                        matched?.WashCareGroup,
+                        matched?.Instruction
+                    );
+                }).ToList();
+
+                string? concernName = null;
+                if (loc != null && concernsResult.IsSuccess && concernsResult.Value != null)
+                {
+                    var match = concernsResult.Value.FirstOrDefault(c => c.ConcernId == loc.ConcernId);
+                    if (match != null)
+                    {
+                        concernName = !string.IsNullOrWhiteSpace(match.ConcernName)
+                            ? match.ConcernName
+                            : match.DisplayName;
+                    }
+                }
+
+                string? concernAddress = null;
+                if (loc != null && addressResult.IsSuccess && addressResult.Value != null)
+                {
+                    var match = addressResult.Value.FirstOrDefault(a => a.AddressId == loc.ConcernAddressId)
+                                ?? addressResult.Value.FirstOrDefault();
+                    if (match != null)
+                    {
+                        concernAddress = match.FullAddress;
+                    }
+                }
+
+                var createdByDisplay = userDisplayMap.TryGetValue(createdBioId, out var cd) ? cd : (createdBioId > 0 ? createdBioId.ToString() : null);
+                var checkedByDisplay = checkedBioId.HasValue && userDisplayMap.TryGetValue(checkedBioId.Value, out var chd) ? chd : checkedBioId?.ToString();
+                var approvedByDisplay = approvedBioId.HasValue && userDisplayMap.TryGetValue(approvedBioId.Value, out var ad) ? ad : approvedBioId?.ToString();
+                var rejectedByDisplay = rejectedBioId.HasValue && userDisplayMap.TryGetValue(rejectedBioId.Value, out var rd) ? rd : rejectedBioId?.ToString();
+
+                return Result.Ok(new ReportExternalDetailsDto(
+                    reqInfo.TestRequestId,
+                    resolvedReportId,
+                    jobHeader?.StyleNo,
+                    jobHeader?.Buyer,
+                    jobHeader?.AgeGroup,
+                    orderCombo?.Combos ?? new List<ComboDto>(),
+                    matchedFabric?.Gsm,
+                    matchedFabric?.IsType,
+                    matchedFabric?.FabricFullName,
+                    matchedFabric?.Yarn ?? matchedFabric?.FabricYarn,
+                    matchedFabric?.Ratio,
+                    jobHeader?.OrderNo,
+                    reportWashCareImages,
+                    concernName,
+                    concernAddress,
+                    createdByDisplay,
+                    checkedByDisplay,
+                    approvedByDisplay,
+                    rejectedByDisplay
+                ));
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<ReportExternalDetailsDto>($"Error loading external sample details: {ex.Message}");
+            }
+        }
+
+        // ------------------------------------------------------------------ //
         //  SAVE OR SUBMIT REPORT (Draft = 0, Pending = 1)
         // ------------------------------------------------------------------ //
         public async Task<Result<TestReportDetailResponseDto>> SaveOrSubmitReportAsync(CreateOrUpdateTestReportRequestDto dto, int userBioId)
@@ -854,13 +1131,13 @@ namespace Testing_Module.Services.Implementation
         // ------------------------------------------------------------------ //
         //  GET REPORT BY ID
         // ------------------------------------------------------------------ //
-        public async Task<Result<TestReportDetailResponseDto>> GetReportByIdAsync(int id)
+        public async Task<Result<TestReportDetailResponseDto>> GetReportByIdAsync(int id, bool includeExternal = true)
         {
             var report = await _reportRepository.GetByIdAsync(id);
             if (report == null)
                 return Result.Fail<TestReportDetailResponseDto>($"Test report with ID {id} was not found.");
 
-            return await GetReportByBarcodeOrRequestIdAsync(report.BarCode, report.TestRequestId, report.Id);
+            return await GetReportByBarcodeOrRequestIdAsync(report.BarCode, report.TestRequestId, report.Id, includeExternal);
         }
 
         // ------------------------------------------------------------------ //
@@ -1322,7 +1599,7 @@ namespace Testing_Module.Services.Implementation
         //  Fetches external names in parallel HTTP tasks (with IMemoryCache)
         //  Fetches local DB roles in a single LINQ outer-join query
         // ------------------------------------------------------------------ //
-        private async Task<Dictionary<int, string>> GetUserDisplayNamesAndRolesAsync(IEnumerable<int> bioIds)
+        private async Task<Dictionary<int, string>> GetUserDisplayNamesAndRolesAsync(IEnumerable<int> bioIds, bool includeExternalNames = true)
         {
             var result = new Dictionary<int, string>();
             var idList = bioIds?.Where(b => b > 0).Distinct().ToList();
@@ -1330,14 +1607,18 @@ namespace Testing_Module.Services.Implementation
 
             try
             {
-                // 1. Fetch external names concurrently in parallel
-                var nameTasks = idList.Select(async bioId =>
+                // 1. Fetch external names concurrently in parallel (safely guarded per BioId)
+                var nameMap = new Dictionary<int, string?>();
+                if (includeExternalNames)
                 {
-                    var r = await _internalApiService.GetNameByBioIdAsync(bioId);
-                    return (BioId: bioId, Name: r.IsSuccess && !string.IsNullOrWhiteSpace(r.Value?.EmpName) ? r.Value.EmpName : null);
-                });
-                var names = await Task.WhenAll(nameTasks);
-                var nameMap = names.ToDictionary(x => x.BioId, x => x.Name);
+                    var nameTasks = idList.Select(async bioId =>
+                    {
+                        var r = await SafeExecuteExternalCallAsync(() => _internalApiService.GetNameByBioIdAsync(bioId), $"UserBio:{bioId}");
+                        return (BioId: bioId, Name: r.IsSuccess && !string.IsNullOrWhiteSpace(r.Value?.EmpName) ? r.Value.EmpName : null);
+                    });
+                    var names = await Task.WhenAll(nameTasks);
+                    nameMap = names.ToDictionary(x => x.BioId, x => x.Name);
+                }
 
                 // 2. Fetch all roles in a single database LINQ join query
                 var roleMap = await (

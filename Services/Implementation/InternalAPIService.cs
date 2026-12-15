@@ -246,6 +246,9 @@ namespace Qlabs.Services.Implementation
 
         public async Task<Result<OrderComboResponseDto>> GetOrderComboAsync(string jobId, string jobNoId, string fabricId)
         {
+            if (string.IsNullOrWhiteSpace(jobId) && string.IsNullOrWhiteSpace(jobNoId))
+                return Result.Ok(new OrderComboResponseDto());
+
             string cacheKey = $"internal_api_order_combo_{jobId?.Trim()}_{jobNoId?.Trim()}_{fabricId?.Trim()}";
             if (_cache.TryGetValue(cacheKey, out OrderComboResponseDto? cached) && cached != null)
                 return Result.Ok(cached);

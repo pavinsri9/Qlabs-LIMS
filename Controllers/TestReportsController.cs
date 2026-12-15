@@ -23,10 +23,29 @@ namespace Testing_Module.Controllers
             _reportService = reportService;
         }
 
-        // GET api/test-reports/by-barcode?barcode=...&testRequestId=...&reportId=...
+        // GET api/test-reports/by-barcode?barcode=...&testRequestId=...&reportId=...&includeExternal=true
         [HttpGet("by-barcode")]
         [RequirePermission("TEST_RESULT", "VIEW")]
         public async Task<IActionResult> GetReportByBarcode(
+            [FromQuery] string? barcode = null,
+            [FromQuery] int? testRequestId = null,
+            [FromQuery] int? reportId = null,
+            [FromQuery] bool includeExternal = true)
+        {
+            if (string.IsNullOrWhiteSpace(barcode) && (!testRequestId.HasValue || testRequestId.Value <= 0) && (!reportId.HasValue || reportId.Value <= 0))
+                return BadRequest(new { Message = "Either barcode, testRequestId, or reportId must be provided." });
+
+            var result = await _reportService.GetReportByBarcodeOrRequestIdAsync(barcode, testRequestId, reportId, includeExternal);
+            if (result.IsFailed)
+                return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Test report not found." });
+
+            return Ok(result.Value);
+        }
+
+        // GET api/test-reports/external-details?barcode=...&testRequestId=...&reportId=...
+        [HttpGet("external-details")]
+        [RequirePermission("TEST_RESULT", "VIEW")]
+        public async Task<IActionResult> GetReportExternalDetails(
             [FromQuery] string? barcode = null,
             [FromQuery] int? testRequestId = null,
             [FromQuery] int? reportId = null)
@@ -34,9 +53,9 @@ namespace Testing_Module.Controllers
             if (string.IsNullOrWhiteSpace(barcode) && (!testRequestId.HasValue || testRequestId.Value <= 0) && (!reportId.HasValue || reportId.Value <= 0))
                 return BadRequest(new { Message = "Either barcode, testRequestId, or reportId must be provided." });
 
-            var result = await _reportService.GetReportByBarcodeOrRequestIdAsync(barcode, testRequestId, reportId);
+            var result = await _reportService.GetReportExternalDetailsAsync(barcode, testRequestId, reportId);
             if (result.IsFailed)
-                return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Test report not found." });
+                return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Test request not found." });
 
             return Ok(result.Value);
         }
@@ -68,9 +87,9 @@ namespace Testing_Module.Controllers
         // GET api/test-reports/{id}
         [HttpGet("{id:int}")]
         [RequirePermission("TEST_RESULT", "VIEW")]
-        public async Task<IActionResult> GetReportById(int id)
+        public async Task<IActionResult> GetReportById(int id, [FromQuery] bool includeExternal = true)
         {
-            var result = await _reportService.GetReportByIdAsync(id);
+            var result = await _reportService.GetReportByIdAsync(id, includeExternal);
             if (result.IsFailed)
                 return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Test report not found." });
 

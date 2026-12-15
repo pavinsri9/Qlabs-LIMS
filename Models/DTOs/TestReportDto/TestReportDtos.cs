@@ -160,6 +160,28 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? Instruction = null
     );
 
+    public record ReportExternalDetailsDto(
+        int TestRequestId,
+        int? ReportId,
+        string? StyleNo,
+        string? Buyer,
+        string? AgeGroup,
+        List<ComboDto> Combos,
+        string? Gsm,
+        string? IsType,
+        string? FabricFullName,
+        string? Yarn,
+        string? Ratio,
+        string? OrderNo,
+        List<ReportWashCareImageDto>? WashCareImages,
+        string? ConcernName,
+        string? ConcernAddress,
+        string? CreatedBy,
+        string? CheckedBy,
+        string? ApprovedBy,
+        string? RejectedBy
+    );
+
     public record ReportSampleDetailsDto(
         string? JobNo,
         string? StyleNo,
