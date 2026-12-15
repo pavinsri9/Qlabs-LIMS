@@ -18,6 +18,7 @@ namespace Qlabs.Models.Common
         public const string WashCare = "Wash Care Master";
         public const string Level = "Level Master";
         public const string PrintType = "Print Type Master";
+        public const string ColorClassification = "Color Classification Master";
         public const string TestStage = "Test Stage Master";
         public const string TestRequest = "Test Request";
         public const string TestResult = "Laboratory Results Center";

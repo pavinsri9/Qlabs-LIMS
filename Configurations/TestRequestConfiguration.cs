@@ -71,9 +71,6 @@ namespace Qlabs.Configurations
             builder.Property(tr => tr.SampleColor)
                 .HasMaxLength(500);
 
-            builder.Property(tr => tr.SampleDescription)
-                .HasMaxLength(500);
-
             builder.Property(tr => tr.WashLaunderingTemperature)
                 .HasMaxLength(100);
 
@@ -94,9 +91,6 @@ namespace Qlabs.Configurations
 
             builder.Property(tr => tr.ContactPersonName)
                 .HasMaxLength(200);
-
-            builder.Property(tr => tr.Address)
-                .HasMaxLength(500);
 
             builder.Property(tr => tr.FmName)
                 .HasMaxLength(200);
@@ -138,6 +132,12 @@ namespace Qlabs.Configurations
             builder.HasOne(tr => tr.PrintTypeNav)
                 .WithMany()
                 .HasForeignKey(tr => tr.PrintTypeId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            builder.HasOne(tr => tr.ColorClassification)
+                .WithMany()
+                .HasForeignKey(tr => tr.ColorClassificationId)
                 .IsRequired(false)
                 .OnDelete(DeleteBehavior.SetNull);
 

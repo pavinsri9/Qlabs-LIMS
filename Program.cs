@@ -82,6 +82,9 @@ builder.Services.AddScoped<ITestStageService, TestStageService>();
 builder.Services.AddScoped<IPrintTypeRepository, PrintTypeRepository>();
 builder.Services.AddScoped<IPrintTypeService, PrintTypeService>();
 
+builder.Services.AddScoped<IColorClassificationRepository, ColorClassificationRepository>();
+builder.Services.AddScoped<IColorClassificationService, ColorClassificationService>();
+
 builder.Services.AddScoped<IDivisionRepository, DivisionRepository>();
 builder.Services.AddScoped<IDivisionService, DivisionService>();
 

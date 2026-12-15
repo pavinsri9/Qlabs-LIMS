@@ -400,7 +400,6 @@ namespace Testing_Module.Services.Implementation
                     testRequest.SampleType?.SampleName,
                     jobHeader?.OrderNo,
                     testRequest.SampleColor,
-                    testRequest.SampleDescription,
                     testRequest.DcNo,
                     testRequest.Dia,
                     testRequest.Lot,

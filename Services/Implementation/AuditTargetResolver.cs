@@ -69,6 +69,15 @@ namespace Qlabs.Services.Implementation
             return string.IsNullOrWhiteSpace(name) ? $"Print Type #{id}" : name;
         }
 
+        public async Task<string> ResolveColorClassificationAsync(int id)
+        {
+            var name = await _context.ColorClassifications.AsNoTracking().IgnoreQueryFilters()
+                .Where(x => x.Id == id)
+                .Select(x => x.ClassificationName)
+                .FirstOrDefaultAsync();
+            return string.IsNullOrWhiteSpace(name) ? $"Color Classification #{id}" : name;
+        }
+
         public async Task<string> ResolveSampleTypeAsync(int id)
         {
             var name = await _context.SampleTypes.AsNoTracking().IgnoreQueryFilters()

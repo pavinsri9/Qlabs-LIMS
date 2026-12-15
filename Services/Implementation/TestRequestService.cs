@@ -72,6 +72,14 @@ namespace Qlabs.Services.Implementation
                         return Result.Fail<TestRequestResponseDto>($"Division with ID {dto.DivisionId.Value} does not exist.");
                 }
 
+                // Validate ColorClassification existence if provided
+                if (dto.ColorClassificationId.HasValue && dto.ColorClassificationId.Value > 0)
+                {
+                    var colorClassificationExists = await _context.ColorClassifications.AnyAsync(cc => cc.Id == dto.ColorClassificationId.Value && !cc.IsDelete);
+                    if (!colorClassificationExists)
+                        return Result.Fail<TestRequestResponseDto>($"ColorClassification with ID {dto.ColorClassificationId.Value} does not exist.");
+                }
+
                 // Load relationships
                 var washCares = await _context.WashCareInstructions
                     .Where(w => dto.WashCareIds.Contains(w.WashCareInstructionId) && !w.IsDelete)
@@ -118,8 +126,9 @@ namespace Qlabs.Services.Implementation
                     // Customer Details
                     ApplicantBioId      = dto.ApplicantBioId > 0 ? dto.ApplicantBioId : dto.UserBioId,
                     DivisionId          = dto.DivisionId > 0 ? dto.DivisionId : (dto.ApplicantId > 0 ? dto.ApplicantId : null),
+                    ConcernId           = dto.ConcernId > 0 ? dto.ConcernId : null,
+                    ConcernAddressId    = dto.ConcernAddressId > 0 ? dto.ConcernAddressId : null,
                     ContactPersonName   = dto.ContactPersonName,
-                    Address             = dto.Address,
                     FmName              = dto.FmName,
                     Email               = dto.Email,
                     ContactNumber       = dto.ContactNumber,
@@ -136,9 +145,9 @@ namespace Qlabs.Services.Implementation
                     Destination         = dto.Destination,
                     Others              = dto.Others,
                     PrintTypeId         = dto.PrintTypeId,
+                    ColorClassificationId = dto.ColorClassificationId > 0 ? dto.ColorClassificationId : null,
                     PrintColor          = dto.PrintColor,
                     SampleColor         = dto.SampleColor,
-                    SampleDescription   = dto.SampleDescription,
                     ServiceTime         = dto.ServiceTime,
                     RequireDate         = dto.RequireDate,
                     RequireTime         = dto.RequireTime,
@@ -166,21 +175,8 @@ namespace Qlabs.Services.Implementation
                     return Result.Fail<TestRequestResponseDto>(createResult.Errors);
 
                 var createdEntity = await _repository.GetByIdAsync(createResult.Value.TestRequestId) ?? createResult.Value;
-
-                var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
-                var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
-                var applicantResult = createdEntity.ApplicantBioId > 0
-                    ? await _internalApiService.GetNameByBioIdAsync(createdEntity.ApplicantBioId)
-                    : null;
-                var washCareImagesResult = await _internalApiService.GetWashCareImagesByJobNoAsync(createdEntity.JobNo);
-
-                return Result.Ok(MapToResponseDto(
-                    createdEntity,
-                    fabricResult.IsSuccess ? fabricResult.Value : null,
-                    comboResult.IsSuccess ? comboResult.Value : null,
-                    false,
-                    applicantResult?.Value?.EmpName,
-                    washCareImagesResult.IsSuccess ? washCareImagesResult.Value : null));
+                var responseDto = await BuildEnrichedResponseAsync(createdEntity, isReportApproved: false, filterFabricById: false);
+                return Result.Ok(responseDto);
             }
             catch (Exception ex)
             {
@@ -224,34 +220,8 @@ namespace Qlabs.Services.Implementation
                     .AsNoTracking()
                     .AnyAsync(r => !r.IsDelete && r.Status == TestReportStatus.Approved && r.TestRequestId == entity.TestRequestId);
 
-                var jobIdStr = entity.JobId.ToString();
-
-                // Fetch fabric details, combo details, applicant name, and wash care images concurrently (HTTP external APIs)
-                var fabricTask = _internalApiService.GetFabricDetailsAsync(jobIdStr);
-                var comboTask = _internalApiService.GetOrderComboAsync(jobIdStr, entity.JobNoId ?? string.Empty, entity.FabricId.ToString());
-                var applicantTask = entity.ApplicantBioId > 0
-                    ? _internalApiService.GetNameByBioIdAsync(entity.ApplicantBioId)
-                    : Task.FromResult(Result.Ok(new UserDetailsDto()));
-                var washCareTask = _internalApiService.GetWashCareImagesByJobNoAsync(entity.JobNo);
-
-                await Task.WhenAll(fabricTask, comboTask, applicantTask, washCareTask);
-
-                var fabricResult = await fabricTask;
-                var fabricList = fabricResult.IsSuccess && fabricResult.Value != null
-                    ? fabricResult.Value.Where(f => f.FabricId == entity.FabricId).ToList()
-                    : null;
-
-                var comboResult = await comboTask;
-                var applicantResult = await applicantTask;
-                var washCareResult = await washCareTask;
-
-                return Result.Ok(MapToResponseDto(
-                    entity,
-                    fabricList,
-                    comboResult.IsSuccess ? comboResult.Value : null,
-                    isApproved,
-                    applicantResult.IsSuccess ? applicantResult.Value?.EmpName : null,
-                    washCareResult.IsSuccess ? washCareResult.Value : null));
+                var responseDto = await BuildEnrichedResponseAsync(entity, isReportApproved: isApproved, filterFabricById: true);
+                return Result.Ok(responseDto);
             }
             catch (Exception ex)
             {
@@ -307,6 +277,14 @@ namespace Qlabs.Services.Implementation
                     var divisionExists = await _context.Divisions.AnyAsync(d => d.DivisionId == dto.DivisionId.Value && !d.IsDelete);
                     if (!divisionExists)
                         return Result.Fail<TestRequestResponseDto>($"Division with ID {dto.DivisionId.Value} does not exist.");
+                }
+
+                // Validate ColorClassification existence if provided
+                if (dto.ColorClassificationId.HasValue && dto.ColorClassificationId.Value > 0)
+                {
+                    var colorClassificationExists = await _context.ColorClassifications.AnyAsync(cc => cc.Id == dto.ColorClassificationId.Value && !cc.IsDelete);
+                    if (!colorClassificationExists)
+                        return Result.Fail<TestRequestResponseDto>($"ColorClassification with ID {dto.ColorClassificationId.Value} does not exist.");
                 }
 
                 // Update relationships
@@ -399,11 +377,19 @@ namespace Qlabs.Services.Implementation
                 entity.TestStageId         = dto.TestStageId;
                 entity.LevelId             = dto.LevelId > 0 ? dto.LevelId : null;
 
+                if (dto.ColorClassificationId.HasValue && dto.ColorClassificationId.Value > 0)
+                {
+                    var colorClassificationExists = await _context.ColorClassifications.AnyAsync(cc => cc.Id == dto.ColorClassificationId.Value && !cc.IsDelete);
+                    if (!colorClassificationExists)
+                        return Result.Fail<TestRequestResponseDto>($"ColorClassification with ID {dto.ColorClassificationId.Value} does not exist.");
+                }
+
                 // Customer Details
                 entity.ApplicantBioId      = dto.ApplicantBioId > 0 ? dto.ApplicantBioId : dto.UserBioId;
                 entity.DivisionId          = dto.DivisionId > 0 ? dto.DivisionId : (dto.ApplicantId > 0 ? dto.ApplicantId : null);
+                entity.ConcernId           = dto.ConcernId > 0 ? dto.ConcernId : null;
+                entity.ConcernAddressId    = dto.ConcernAddressId > 0 ? dto.ConcernAddressId : null;
                 entity.ContactPersonName   = dto.ContactPersonName;
-                entity.Address             = dto.Address;
                 entity.FmName              = dto.FmName;
                 entity.Email               = dto.Email;
                 entity.ContactNumber       = dto.ContactNumber;
@@ -420,9 +406,9 @@ namespace Qlabs.Services.Implementation
                 entity.Destination         = dto.Destination;
                 entity.Others              = dto.Others;
                 entity.PrintTypeId         = dto.PrintTypeId;
+                entity.ColorClassificationId = dto.ColorClassificationId > 0 ? dto.ColorClassificationId : null;
                 entity.PrintColor          = dto.PrintColor;
                 entity.SampleColor         = dto.SampleColor;
-                entity.SampleDescription   = dto.SampleDescription;
                 entity.ServiceTime         = dto.ServiceTime;
                 entity.RequireDate         = dto.RequireDate;
                 entity.RequireTime         = dto.RequireTime;
@@ -445,21 +431,9 @@ namespace Qlabs.Services.Implementation
                 // Synchronize with existing TestReport if one exists and is NOT Approved
                 await SynchronizeTestReportSectionsAsync(entity, userBioId);
 
-                var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
-                var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
-
-                var applicantResult = entity.ApplicantBioId > 0
-                    ? await _internalApiService.GetNameByBioIdAsync(entity.ApplicantBioId)
-                    : null;
-                var washCareImagesResult = await _internalApiService.GetWashCareImagesByJobNoAsync(entity.JobNo);
-
-                return Result.Ok(MapToResponseDto(
-                    entity,
-                    fabricResult.IsSuccess ? fabricResult.Value : null,
-                    comboResult.IsSuccess ? comboResult.Value : null,
-                    false,
-                    applicantResult?.Value?.EmpName,
-                    washCareImagesResult.IsSuccess ? washCareImagesResult.Value : null));
+                var reloaded = await _repository.GetByIdAsync(entity.TestRequestId, asNoTracking: true) ?? entity;
+                var responseDto = await BuildEnrichedResponseAsync(reloaded, isReportApproved: false, filterFabricById: false);
+                return Result.Ok(responseDto);
             }
             catch (Exception ex)
             {
@@ -617,17 +591,8 @@ namespace Qlabs.Services.Implementation
                 if (updateResult.IsFailed)
                     return Result.Fail<TestRequestResponseDto>(updateResult.Errors);
 
-                var fabricResult = await _internalApiService.GetFabricDetailsAsync(entity.JobId.ToString());
-                var comboResult = await _internalApiService.GetOrderComboAsync(entity.JobId.ToString(), entity.JobNoId, entity.FabricId.ToString());
-                var washCareImagesResult = await _internalApiService.GetWashCareImagesByJobNoAsync(entity.JobNo);
-
-                return Result.Ok(MapToResponseDto(
-                    entity,
-                    fabricResult.IsSuccess ? fabricResult.Value : null,
-                    comboResult.IsSuccess ? comboResult.Value : null,
-                    false,
-                    null,
-                    washCareImagesResult.IsSuccess ? washCareImagesResult.Value : null));
+                var responseDto = await BuildEnrichedResponseAsync(entity, isReportApproved: false, filterFabricById: false);
+                return Result.Ok(responseDto);
             }
             catch (Exception ex)
             {
@@ -684,13 +649,84 @@ namespace Qlabs.Services.Implementation
         //  PRIVATE HELPER FOR MERGING DB DATA & INTERNAL API RESPONSE
         // ------------------------------------------------------------------ //
 
+        private async Task<TestRequestResponseDto> BuildEnrichedResponseAsync(
+            TestRequest entity,
+            bool isReportApproved = false,
+            bool filterFabricById = false)
+        {
+            var jobIdStr = entity.JobId.ToString();
+
+            var fabricTask = _internalApiService.GetFabricDetailsAsync(jobIdStr);
+            var comboTask = _internalApiService.GetOrderComboAsync(jobIdStr, entity.JobNoId ?? string.Empty, entity.FabricId.ToString());
+            var applicantTask = entity.ApplicantBioId > 0
+                ? _internalApiService.GetNameByBioIdAsync(entity.ApplicantBioId)
+                : Task.FromResult(Result.Ok(new UserDetailsDto()));
+            var washCareTask = !string.IsNullOrWhiteSpace(entity.JobNo)
+                ? _internalApiService.GetWashCareImagesByJobNoAsync(entity.JobNo)
+                : Task.FromResult(Result.Ok(new List<WashCareImageItemDto>()));
+            var concernsTask = entity.ConcernId.HasValue && entity.ConcernId.Value > 0
+                ? _internalApiService.GetConcernDetailsAsync()
+                : Task.FromResult(Result.Ok(new List<ConcernDetailsDto>()));
+            var concernAddressTask = entity.ConcernId.HasValue && entity.ConcernId.Value > 0 && entity.ConcernAddressId.HasValue && entity.ConcernAddressId.Value > 0
+                ? _internalApiService.GetConcernAddressAsync(entity.ConcernId.Value, entity.ConcernAddressId.Value)
+                : Task.FromResult(Result.Ok(new List<ConcernAddressDto>()));
+
+            await Task.WhenAll(fabricTask, comboTask, applicantTask, washCareTask, concernsTask, concernAddressTask);
+
+            var fabricResult = await fabricTask;
+            var fabricList = fabricResult.IsSuccess && fabricResult.Value != null
+                ? (filterFabricById ? fabricResult.Value.Where(f => f.FabricId == entity.FabricId).ToList() : fabricResult.Value)
+                : null;
+
+            var comboResult = await comboTask;
+            var applicantResult = await applicantTask;
+            var washCareResult = await washCareTask;
+            var concernsResult = await concernsTask;
+            var concernAddressResult = await concernAddressTask;
+
+            string? facilityName = null;
+            if (entity.ConcernId.HasValue && entity.ConcernId.Value > 0 && concernsResult.IsSuccess && concernsResult.Value != null)
+            {
+                var concernMatch = concernsResult.Value.FirstOrDefault(c => c.ConcernId == entity.ConcernId.Value);
+                if (concernMatch != null)
+                {
+                    facilityName = !string.IsNullOrWhiteSpace(concernMatch.ConcernName)
+                        ? concernMatch.ConcernName
+                        : concernMatch.DisplayName;
+                }
+            }
+
+            string? facilityAddress = null;
+            if (entity.ConcernAddressId.HasValue && entity.ConcernAddressId.Value > 0 && concernAddressResult.IsSuccess && concernAddressResult.Value != null)
+            {
+                var addrMatch = concernAddressResult.Value.FirstOrDefault(a => a.AddressId == entity.ConcernAddressId.Value)
+                                ?? concernAddressResult.Value.FirstOrDefault();
+                if (addrMatch != null)
+                {
+                    facilityAddress = addrMatch.FullAddress;
+                }
+            }
+
+            return MapToResponseDto(
+                entity,
+                fabricList,
+                comboResult.IsSuccess ? comboResult.Value : null,
+                isReportApproved,
+                applicantResult.IsSuccess ? applicantResult.Value?.EmpName : null,
+                washCareResult.IsSuccess ? washCareResult.Value : null,
+                facilityName,
+                facilityAddress);
+        }
+
         private static TestRequestResponseDto MapToResponseDto(
             TestRequest entity,
             List<FabricDetailsDto>? fabricDetails,
             OrderComboResponseDto? comboDetails,
             bool isReportApproved = false,
             string? applicantName = null,
-            List<WashCareImageItemDto>? externalWashCareImages = null)
+            List<WashCareImageItemDto>? externalWashCareImages = null,
+            string? facilityName = null,
+            string? facilityAddress = null)
         {
             var header = comboDetails?.JobDetails?.FirstOrDefault();
 
@@ -716,8 +752,11 @@ namespace Qlabs.Services.Implementation
                 DivisionId          = entity.DivisionId,
                 DivisionHeadName    = entity.Division?.Name,
                 DivisionCategory    = entity.Division?.Category.ToString(),
+                ConcernId           = entity.ConcernId,
+                FacilityName        = facilityName,
+                ConcernAddressId    = entity.ConcernAddressId,
+                FacilityAddress     = facilityAddress,
                 ContactPersonName   = entity.ContactPersonName,
-                Address             = entity.Address,
                 FmName              = entity.FmName,
                 Email               = entity.Email,
                 ContactNumber       = entity.ContactNumber,
@@ -748,11 +787,12 @@ namespace Qlabs.Services.Implementation
                 FusingMachineNo      = entity.FusingMachineNo,
 
                 // DB-stored fields
-                PrintTypeId         = entity.PrintTypeId,
-                PrintTypeName       = entity.PrintTypeNav?.PrintTyp,
-                PrintColor          = entity.PrintColor,
-                SampleColor         = entity.SampleColor,
-                SampleDescription   = entity.SampleDescription,
+                PrintTypeId             = entity.PrintTypeId,
+                PrintTypeName           = entity.PrintTypeNav?.PrintTyp,
+                ColorClassificationId   = entity.ColorClassificationId,
+                ColorClassificationName = entity.ColorClassification?.ClassificationName,
+                PrintColor              = entity.PrintColor,
+                SampleColor             = entity.SampleColor,
 
                 // Combined Internal API Objects
                 FabricDetails       = fabricDetails ?? new List<FabricDetailsDto>(),

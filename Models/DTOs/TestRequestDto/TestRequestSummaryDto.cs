@@ -53,6 +53,8 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         }
 
         public string? ContactPersonName { get; set; }
+        public int? ConcernId { get; set; }
+        public int? ConcernAddressId { get; set; }
         public string? FmName { get; set; }
         public long? ContactNumber { get; set; }
 
@@ -65,8 +67,9 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string? Destination { get; set; }
         public int? PrintTypeId { get; set; }
         public string? PrintTypeName { get; set; }
+        public int? ColorClassificationId { get; set; }
+        public string? ColorClassificationName { get; set; }
         public string? SampleColor { get; set; }
-        public string? SampleDescription { get; set; }
 
         public int? NumberOfWashes { get; set; }
         public string? WashLaunderingTemperature { get; set; }

@@ -198,7 +198,6 @@ namespace Testing_Module.Models.DTOs.TestReportDto
         string? SampleTypeName = null,
         string? OrderNo = null,
         string? SampleColor = null,
-        string? SampleDescription = null,
         string? DcNo = null,
         string? Dia = null,
         string? Lot = null,

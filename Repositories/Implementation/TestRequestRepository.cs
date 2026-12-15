@@ -64,6 +64,8 @@ namespace Qlabs.Repositories.Implementation
                     DivisionHeadName = x.Division != null ? x.Division.Name : null,
                     DivisionCategory = x.Division != null ? x.Division.Category.ToString() : null,
                     ContactPersonName = x.ContactPersonName,
+                    ConcernId        = x.ConcernId,
+                    ConcernAddressId = x.ConcernAddressId,
                     FmName           = x.FmName,
                     ContactNumber    = x.ContactNumber,
 
@@ -75,8 +77,9 @@ namespace Qlabs.Repositories.Implementation
                     Destination      = x.Destination,
                     PrintTypeId      = x.PrintTypeId,
                     PrintTypeName    = x.PrintTypeNav != null ? x.PrintTypeNav.PrintTyp : null,
+                    ColorClassificationId = x.ColorClassificationId,
+                    ColorClassificationName = x.ColorClassification != null ? x.ColorClassification.ClassificationName : null,
                     SampleColor      = x.SampleColor,
-                    SampleDescription = x.SampleDescription,
 
                     NumberOfWashes   = x.NumberOfWashes,
                     WashLaunderingTemperature = x.WashLaunderingTemperature,
@@ -130,6 +133,7 @@ namespace Qlabs.Repositories.Implementation
                 .Include(x => x.TestStage)
                 .Include(x => x.Level)
                 .Include(x => x.PrintTypeNav)
+                .Include(x => x.ColorClassification)
                 .Include(x => x.WashCares)
                 .Include(x => x.WashCareImages)
                 .Include(x => x.Tests)
@@ -149,6 +153,7 @@ namespace Qlabs.Repositories.Implementation
                 .Include(x => x.TestStage)
                 .Include(x => x.Level)
                 .Include(x => x.PrintTypeNav)
+                .Include(x => x.ColorClassification)
                 .Include(x => x.ReferenceTestRequest)
                 .Include(x => x.WashCares)
                 .Include(x => x.WashCareImages)

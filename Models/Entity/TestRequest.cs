@@ -36,8 +36,9 @@ namespace Qlabs.Models.Entity
 
         public int? DivisionId { get; set; }
         public virtual Division? Division { get; set; }
+        public int? ConcernId { get; set; }
+        public int? ConcernAddressId { get; set; }
         public string? ContactPersonName { get; set; } = string.Empty;
-        public string? Address { get; set; } = string.Empty;
         public string? FmName { get; set; } = string.Empty;
         public string? Email { get; set; } = string.Empty;
         public long? ContactNumber { get; set; }
@@ -59,9 +60,10 @@ namespace Qlabs.Models.Entity
         public string? Others { get; set; }
         public int? PrintTypeId { get; set; }
         public virtual PrintType? PrintTypeNav { get; set; }
+        public int? ColorClassificationId { get; set; }
+        public virtual ColorClassification? ColorClassification { get; set; }
         public string? PrintColor { get; set; }
         public string? SampleColor { get; set; }
-        public string? SampleDescription { get; set; }
         //Test urgent status//
         public int ServiceTime { get; set; }        
         public DateOnly RequireDate { get; set; } 
