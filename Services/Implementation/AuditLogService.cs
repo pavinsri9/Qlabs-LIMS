@@ -209,5 +209,18 @@ namespace Qlabs.Services.Implementation
                 return Result.Fail<(IEnumerable<AuditLogResponseDto> Items, int TotalCount)>($"Failed to retrieve audit logs: {ex.Message}");
             }
         }
+
+        public async Task<Result<IEnumerable<AuditLogResponseDto>>> GetExportLogsAsync(AuditLogFilterDto filter)
+        {
+            try
+            {
+                var items = await _repository.GetAllForExportAsync(filter);
+                return Result.Ok(items);
+            }
+            catch (Exception ex)
+            {
+                return Result.Fail<IEnumerable<AuditLogResponseDto>>($"Failed to export audit logs: {ex.Message}");
+            }
+        }
     }
 }

@@ -29,6 +29,7 @@ namespace Qlabs.API.Data
         public DbSet<TestMethod> TestMethods { get; set; }
         public DbSet<TestStage> TestStages { get; set; }
         public DbSet<PrintType> PrintTypes { get; set; }
+        public DbSet<ColorClassification> ColorClassifications { get; set; }
         public DbSet<Division> Divisions { get; set; }
         // --- RBAC: Policy-Based Permission System ---
         public DbSet<Feature> Features { get; set; }
@@ -57,6 +58,8 @@ namespace Qlabs.API.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.HasDefaultSchema("qlabs");
 
             // Automatically applies all IEntityTypeConfiguration<T> implementations
             // found in this assembly (RoleConfiguration, UserConfiguration, MenuConfiguration, etc.)

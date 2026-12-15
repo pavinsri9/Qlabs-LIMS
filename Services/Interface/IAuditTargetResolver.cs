@@ -14,6 +14,7 @@ namespace Qlabs.Services.Interface
         Task<string> ResolveLevelAsync(int id);
         Task<string> ResolvePermissionTypeAsync(int id);
         Task<string> ResolvePrintTypeAsync(int id);
+        Task<string> ResolveColorClassificationAsync(int id);
         Task<string> ResolveSampleTypeAsync(int id);
         Task<string> ResolveTestAsync(int id);
         Task<string> ResolveTestMethodAsync(int id);

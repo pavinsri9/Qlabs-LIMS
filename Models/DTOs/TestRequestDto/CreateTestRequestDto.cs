@@ -24,8 +24,9 @@ namespace Qlabs.Models.DTOs.TestRequestDto
             get => DivisionId;
             set => DivisionId = value;
         }
+        public int? ConcernId { get; set; }
+        public int? ConcernAddressId { get; set; }
         public string? ContactPersonName { get; set; }
-        public string? Address { get; set; }
         public string? FmName { get; set; }
         public string? Email { get; set; }
         public long? ContactNumber { get; set; }
@@ -43,9 +44,9 @@ namespace Qlabs.Models.DTOs.TestRequestDto
         public string? Destination { get; set; }
         public string? Others { get; set; }
         public int? PrintTypeId { get; set; }       // nullable FK to PrintType master
+        public int? ColorClassificationId { get; set; } // nullable FK to ColorClassification master
         public string? PrintColor { get; set; }
         public string? SampleColor { get; set; }        // new — stored from combos API selection
-        public string? SampleDescription { get; set; }  // new — stored from fabricFullName
         public int ServiceTime { get; set; }
         public DateOnly RequireDate { get; set; }
         public TimeOnly RequireTime { get; set; }

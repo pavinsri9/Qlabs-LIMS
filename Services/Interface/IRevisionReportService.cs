@@ -10,7 +10,7 @@ namespace Testing_Module.Services.Interface
         Task<Result<List<ReportSummaryDto>>> GetRevisionsAsync(int? status = null, int? labLocationId = null);
         Task<Result<List<EligibleOriginalReportDto>>> GetEligibleOriginalReportsAsync();
         Task<Result<TestReportDetailResponseDto>> CreateRevisionFromOriginalAsync(int originalReportId, int createdBioId);
-        Task<Result<TestReportDetailResponseDto>> GetRevisionByIdAsync(int id);
+        Task<Result<TestReportDetailResponseDto>> GetRevisionByIdAsync(int id, bool includeExternal = true);
         Task<Result<RevisionComparisonDto>> GetRevisionComparisonAsync(int revisionReportId);
         Task<Result<TestReportDetailResponseDto>> UpdateRevisionReportAsync(int revisionReportId, CreateOrUpdateTestReportRequestDto dto, int updatedBioId);
         Task<Result<TestReportDetailResponseDto>> CheckRevisionAsync(int revisionReportId, CheckTestReportDto? dto, int checkedBioId);

@@ -51,5 +51,6 @@ namespace Qlabs.Services.Interface
             string description);
 
         Task<Result<(IEnumerable<AuditLogResponseDto> Items, int TotalCount)>> GetPagedLogsAsync(AuditLogFilterDto filter);
+        Task<Result<IEnumerable<AuditLogResponseDto>>> GetExportLogsAsync(AuditLogFilterDto filter);
     }
 }

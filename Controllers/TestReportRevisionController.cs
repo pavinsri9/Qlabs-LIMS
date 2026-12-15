@@ -71,9 +71,9 @@ namespace Testing_Module.Controllers
         // GET api/test-report-revisions/{id}
         [HttpGet("{id:int}")]
         [RequirePermission("REVISION", "VIEW")]
-        public async Task<IActionResult> GetById(int id)
+        public async Task<IActionResult> GetById(int id, [FromQuery] bool includeExternal = true)
         {
-            var result = await _revisionService.GetRevisionByIdAsync(id);
+            var result = await _revisionService.GetRevisionByIdAsync(id, includeExternal);
             if (result.IsFailed)
                 return NotFound(new { Message = result.Errors.FirstOrDefault()?.Message ?? "Revision report not found." });
 

@@ -296,7 +296,7 @@ namespace Testing_Module.Services.Implementation
         }
 
         // 4. GET REVISION BY ID
-        public async Task<Result<TestReportDetailResponseDto>> GetRevisionByIdAsync(int id)
+        public async Task<Result<TestReportDetailResponseDto>> GetRevisionByIdAsync(int id, bool includeExternal = true)
         {
             var report = await _context.TestReports
                 .Include(r => r.TestRequest)
@@ -305,7 +305,7 @@ namespace Testing_Module.Services.Implementation
             if (report == null)
                 return Result.Fail<TestReportDetailResponseDto>($"Revision report with ID {id} not found.");
 
-            return await _reportService.GetReportByIdAsync(id);
+            return await _reportService.GetReportByIdAsync(id, includeExternal);
         }
 
         // 5. GET REVISION COMPARISON (Original vs Revision side-by-side with difference flags)

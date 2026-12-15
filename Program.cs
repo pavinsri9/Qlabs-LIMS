@@ -82,6 +82,9 @@ builder.Services.AddScoped<ITestStageService, TestStageService>();
 builder.Services.AddScoped<IPrintTypeRepository, PrintTypeRepository>();
 builder.Services.AddScoped<IPrintTypeService, PrintTypeService>();
 
+builder.Services.AddScoped<IColorClassificationRepository, ColorClassificationRepository>();
+builder.Services.AddScoped<IColorClassificationService, ColorClassificationService>();
+
 builder.Services.AddScoped<IDivisionRepository, DivisionRepository>();
 builder.Services.AddScoped<IDivisionService, DivisionService>();
 
@@ -149,7 +152,8 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "qlabs")));
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
