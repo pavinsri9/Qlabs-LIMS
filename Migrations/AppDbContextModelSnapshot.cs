@@ -117,6 +117,46 @@ namespace Qlabs.Migrations
                     b.ToTable("AuditLogs", "qlabs");
                 });
 
+            modelBuilder.Entity("Qlabs.Models.Entity.ColorClassification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClassificationName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsDelete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UpdatedBy")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ColorClassifications", "qlabs");
+                });
+
             modelBuilder.Entity("Qlabs.Models.Entity.ColorFastness", b =>
                 {
                     b.Property<int>("ColorFastnessId")
@@ -860,10 +900,6 @@ namespace Qlabs.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("TestRequestId"));
 
-                    b.Property<string>("Address")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
                     b.Property<int>("ApplicantBioId")
                         .HasColumnType("integer");
 
@@ -871,6 +907,15 @@ namespace Qlabs.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<int?>("ColorClassificationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ConcernAddressId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ConcernId")
+                        .HasColumnType("integer");
 
                     b.Property<long?>("ContactNumber")
                         .HasColumnType("bigint");
@@ -998,10 +1043,6 @@ namespace Qlabs.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<string>("SampleDescription")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
                     b.Property<int>("SampleTypeId")
                         .HasColumnType("integer");
 
@@ -1039,6 +1080,8 @@ namespace Qlabs.Migrations
                     b.HasKey("TestRequestId");
 
                     b.HasIndex("BarCode");
+
+                    b.HasIndex("ColorClassificationId");
 
                     b.HasIndex("DivisionId");
 
@@ -1988,6 +2031,11 @@ namespace Qlabs.Migrations
 
             modelBuilder.Entity("Qlabs.Models.Entity.TestRequest", b =>
                 {
+                    b.HasOne("Qlabs.Models.Entity.ColorClassification", "ColorClassification")
+                        .WithMany()
+                        .HasForeignKey("ColorClassificationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Qlabs.Models.Entity.Division", "Division")
                         .WithMany()
                         .HasForeignKey("DivisionId")
@@ -2025,6 +2073,8 @@ namespace Qlabs.Migrations
                         .HasForeignKey("TestStandardId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("ColorClassification");
 
                     b.Navigation("Division");
 
