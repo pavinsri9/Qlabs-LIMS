@@ -38,7 +38,7 @@ namespace Qlabs.Services.Implementation
             {
                 var user = await _userRepository.GetByUserBioIdAsync(loginDTO.UserBioId);
 
-                if (user == null)
+                if (user == null || !user.Status)
                     return Result.Fail<LoginResponseDto>("User not found or is inactive.");
 
                 // Verify password
@@ -86,7 +86,8 @@ namespace Qlabs.Services.Implementation
             }
             catch (Exception ex)
             {
-                return Result.Fail<LoginResponseDto>($"Unexpected authentication error: {ex.Message}");
+                var detail = ex.InnerException?.Message ?? ex.Message;
+                return Result.Fail<LoginResponseDto>($"Unexpected authentication error: {detail}");
             }
         }
 

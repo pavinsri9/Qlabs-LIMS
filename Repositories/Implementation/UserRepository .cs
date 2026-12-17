@@ -45,15 +45,8 @@ namespace Qlabs.Repositories.Implementation
 
         public async Task<Users?> GetByUserBioIdAsync(int userBioId)
         {
-            try
-            {    
-                return await _context.Users
-                    .FirstOrDefaultAsync(u => u.UserBioId == userBioId && !u.IsDelete);
-            }
-            catch
-            {
-                return null;
-            }
+            return await _context.Users
+                .FirstOrDefaultAsync(u => u.UserBioId == userBioId && !u.IsDelete);
         }
 
         public async Task<IEnumerable<Users>> GetAllUsersAsync(UserFilterDTO filterDTO)

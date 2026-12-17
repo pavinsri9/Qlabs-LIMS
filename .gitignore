@@ -1,9 +1,20 @@
 # .NET build outputs
+<<<<<<< HEAD
 bin/
 obj/
 **/bin/
 **/obj/
 publish/
+=======
+[Bb]in/
+[Oo]bj/
+**/[Bb]in/
+**/[Oo]bj/
+publish/
+build/
+dist/
+out/
+>>>>>>> development
 
 # Visual Studio / IDE
 .vs/
