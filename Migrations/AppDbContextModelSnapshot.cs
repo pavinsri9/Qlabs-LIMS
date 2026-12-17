@@ -472,6 +472,55 @@ namespace Qlabs.Migrations
                     b.ToTable("LabLocations", "qlabs");
                 });
 
+            modelBuilder.Entity("Qlabs.Models.Entity.LoginHistory", b =>
+                {
+                    b.Property<int>("LoginHistoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("LoginHistoryId"));
+
+                    b.Property<DateTime>("LoginDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LogoutDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LogoutType")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("SystemIP")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasDefaultValue("");
+
+                    b.Property<int>("UserBioId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("UsersId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("LoginHistoryId");
+
+                    b.HasIndex("LoginDateTime");
+
+                    b.HasIndex("LogoutDateTime");
+
+                    b.HasIndex("UserBioId");
+
+                    b.HasIndex("UsersId");
+
+                    b.ToTable("LoginHistories", "qlabs");
+                });
+
             modelBuilder.Entity("Qlabs.Models.Entity.PermissionType", b =>
                 {
                     b.Property<int>("Id")
@@ -1941,6 +1990,16 @@ namespace Qlabs.Migrations
                     b.Navigation("Feature");
 
                     b.Navigation("PermissionType");
+                });
+
+            modelBuilder.Entity("Qlabs.Models.Entity.LoginHistory", b =>
+                {
+                    b.HasOne("Qlabs.Models.Entity.Users", "User")
+                        .WithMany()
+                        .HasForeignKey("UsersId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Qlabs.Models.Entity.RoleFeaturePermission", b =>
