@@ -55,6 +55,9 @@ namespace Qlabs.API.Data
         // --- Audit Log Module ---
         public DbSet<AuditLog> AuditLogs { get; set; }
 
+        // --- Login History Module ---
+        public DbSet<LoginHistory> LoginHistories { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

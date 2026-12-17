@@ -25,5 +25,6 @@ namespace Qlabs.Models.Common
         public const string ReportTemplate = "Template Preview & Editor";
         public const string SampleField = "Sample Field Master";
         public const string Auth = "Authentication";
+        public const string LoginHistory = "Login History";
     }
 }

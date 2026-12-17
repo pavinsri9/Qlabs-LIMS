@@ -123,6 +123,11 @@ builder.Services.AddScoped<ISampleDetailsService, SampleDetailsService>();
 // --- Dashboard Analytics ---
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 
+// --- Login History & Session Tracking ---
+builder.Services.AddSingleton<PendingBeaconLogoutService>();
+builder.Services.AddScoped<ILoginHistoryRepository, LoginHistoryRepository>();
+builder.Services.AddScoped<ILoginHistoryService, LoginHistoryService>();
+
 
 
 var jwtSettings = builder.Configuration.GetSection("Jwt");
@@ -152,7 +157,7 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(
-        builder.Configuration.GetConnectionString("ProductionConnection"),
+        builder.Configuration.GetConnectionString("DefaultConnection"),
         npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "qlabs")));
 
 builder.Services.AddEndpointsApiExplorer();
