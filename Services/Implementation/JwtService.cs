@@ -28,13 +28,17 @@ namespace Qlabs.Services.Implementation
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyStr));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
+            var nowUtc = DateTime.UtcNow;
+            var issuedAtUnix = new DateTimeOffset(nowUtc).ToUnixTimeSeconds();
+
             var claims = new List<Claim>
             {
                 new Claim("UserId", user.UsersId.ToString()),
                 new Claim("UserBioId", user.UserBioId.ToString()),
                 new Claim(ClaimTypes.NameIdentifier, user.UsersId.ToString()),
                 new Claim("RoleId", roleId.ToString()),
-                new Claim("TokenType", "auth")
+                new Claim("TokenType", "auth"),
+                new Claim(JwtRegisteredClaimNames.Iat, issuedAtUnix.ToString(), ClaimValueTypes.Integer64)
             };
 
             double expiryInMinutes = double.TryParse(jwtSettings["ExpiryInMinutes"], out var minutes) ? minutes : 60;
@@ -43,7 +47,7 @@ namespace Qlabs.Services.Implementation
                 issuer: issuer,
                 audience: audience,
                 claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(expiryInMinutes),
+                expires: nowUtc.AddMinutes(expiryInMinutes),
                 signingCredentials: creds
             );
 

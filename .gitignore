@@ -1,0 +1,22 @@
+# .NET build outputs
+[Bb]in/
+[Oo]bj/
+**/[Bb]in/
+**/[Oo]bj/
+publish/
+build/
+dist/
+out/
+
+# Visual Studio / IDE
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Logs & OS files
+logs/
+*.log
+.DS_Store
+Thumbs.db
