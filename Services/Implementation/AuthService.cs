@@ -16,20 +16,23 @@ namespace Qlabs.Services.Implementation
         private readonly IRoleMappingService _roleMappingService;
         private readonly IJwtService _jwtService;
         private readonly IRoleFeaturePermissionService _roleFeaturePermissionService;
+        private readonly ILoginHistoryService _loginHistoryService;
 
         public AuthService(
             IUserRepository userRepository,
             IRoleMappingService roleMappingService,
             IJwtService jwtService,
-            IRoleFeaturePermissionService roleFeaturePermissionService)
+            IRoleFeaturePermissionService roleFeaturePermissionService,
+            ILoginHistoryService loginHistoryService)
         {
             _userRepository = userRepository;
             _roleMappingService = roleMappingService;
             _jwtService = jwtService;
             _roleFeaturePermissionService = roleFeaturePermissionService;
+            _loginHistoryService = loginHistoryService;
         }
 
-        public async Task<Result<LoginResponseDto>> LoginAsync(LoginDTO loginDTO)
+        public async Task<Result<LoginResponseDto>> LoginAsync(LoginDTO loginDTO, string systemIp = "")
         {
             try
             {
@@ -56,6 +59,20 @@ namespace Qlabs.Services.Implementation
                     : new List<int>();
 
                 string roleName = roleResult.IsSuccess && roleResult.Value?.RoleName != null ? roleResult.Value.RoleName : "Operator";
+
+                // Log login history non-blockingly so authentication succeeds even if logging fails
+                try
+                {
+                    await _loginHistoryService.LogLoginAsync(
+                        user.UsersId,
+                        user.UserBioId,
+                        user.UserName ?? string.Empty,
+                        systemIp);
+                }
+                catch
+                {
+                    // Intentionally ignored so login succeeds if history logging fails
+                }
 
                 return Result.Ok(new LoginResponseDto
                 {

@@ -22,11 +22,21 @@ namespace Qlabs.Controllers
             _authService = authService;
         }
 
+        private string GetClientIp()
+        {
+            string forwardedIp = HttpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault() ?? "";
+            if (!string.IsNullOrWhiteSpace(forwardedIp))
+            {
+                return forwardedIp.Split(',')[0].Trim();
+            }
+            return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "";
+        }
+
         [AllowAnonymous]
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDTO loginDTO)
         {
-            var result = await _authService.LoginAsync(loginDTO);
+            var result = await _authService.LoginAsync(loginDTO, GetClientIp());
 
             if (result.IsFailed)
             {
