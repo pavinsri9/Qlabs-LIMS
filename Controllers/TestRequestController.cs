@@ -36,7 +36,13 @@ namespace Qlabs.Controllers
             if (result.IsFailed)
                 return BadRequest(result.Errors.Select(e => e.Message));
 
-            return Ok(new { Message = "Successfully saved" });
+            return Ok(new
+            {
+                Message = "Successfully saved",
+                TestRequestId = result.Value.TestRequestId,
+                TestRequestNo = !string.IsNullOrWhiteSpace(result.Value.TestReportNo) ? result.Value.TestReportNo : result.Value.BarCode,
+                TestReportNo = result.Value.TestReportNo
+            });
         }
 
         // GET /api/TestRequest
@@ -99,7 +105,13 @@ namespace Qlabs.Controllers
                     Message = result.Errors.FirstOrDefault()?.Message ?? "Failed to update test request."
                 });
 
-            return Ok(new { Message = "Successfully updated" });
+            return Ok(new
+            {
+                Message = "Successfully updated",
+                TestRequestId = result.Value.TestRequestId,
+                TestRequestNo = !string.IsNullOrWhiteSpace(result.Value.TestReportNo) ? result.Value.TestReportNo : result.Value.BarCode,
+                TestReportNo = result.Value.TestReportNo
+            });
         }
 
         // PUT /api/TestRequest/{id}/status
@@ -119,7 +131,13 @@ namespace Qlabs.Controllers
                     Message = result.Errors.FirstOrDefault()?.Message ?? "Failed to update test request status."
                 });
 
-            return Ok(new { Message = "Successfully updated" });
+            return Ok(new
+            {
+                Message = "Successfully updated",
+                TestRequestId = result.Value.TestRequestId,
+                TestRequestNo = !string.IsNullOrWhiteSpace(result.Value.TestReportNo) ? result.Value.TestReportNo : result.Value.BarCode,
+                TestReportNo = result.Value.TestReportNo
+            });
         }
 
         // DELETE /api/TestRequest/{id}
